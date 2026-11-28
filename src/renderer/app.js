@@ -468,6 +468,7 @@ function renderHead(id) {
   }
   head.appendChild(el('span', 'spacer'));
   if (typeof headExtras === 'function') headExtras(head, s); // compact button, queue (flow.js)
+  if (typeof paneQueue === 'function') paneQueue(p, s); // pending jobs under the header (flow.js)
   if (s.alive) {
     // An antenna only; the state is in its look: grey = off, coloured with a green dot = on, blinking = switching.
     const rc = el('button', `rc${s.remote ? ' on' : ''}${s.rcBusy ? ' busy' : ''}`, '📡');

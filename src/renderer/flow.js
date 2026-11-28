@@ -33,6 +33,15 @@ setInterval(async () => {
 
 // ------------------------------------------------------------------ queue popover
 
+// Unsent text in each session's queue box. Kept apart from the popover, which is thrown away
+// whenever it closes (a click on another pane) or re-renders; survives restarts too.
+const queueDrafts = new Map(Object.entries(JSON.parse(localStorage.getItem('queueDrafts') || '{}')));
+function setQueueDraft(id, text) {
+  if (text) queueDrafts.set(id, text);
+  else queueDrafts.delete(id);
+  localStorage.setItem('queueDrafts', JSON.stringify(Object.fromEntries(queueDrafts)));
+}
+
 function openQueue(id, anchor) {
   closeModelMenu();
   const s = S.byId.get(id);
@@ -70,15 +79,27 @@ function openQueue(id, anchor) {
       box.appendChild(it);
     });
     const ta = el('textarea', 'input q-input');
+    ta.value = queueDrafts.get(id) || '';
     ta.rows = 2;
     ta.placeholder = 'Sonraki iş… (Enter: ekle · ⇧Enter: yeni satır)';
+    // Clear the box before the await: the state update the enqueue triggers re-renders the popover
+    // and copies whatever text is still in the box into the new one.
+    const add = async () => {
+      const t = ta.value.trim();
+      if (!t) return;
+      ta.value = '';
+      setQueueDraft(id, '');
+      sync();
+      await ork.call('enqueue', id, t, false);
+    };
+    ta.oninput = () => {
+      setQueueDraft(id, ta.value);
+      sync();
+    };
     ta.onkeydown = async (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        const t = ta.value.trim();
-        if (!t) return;
-        await ork.call('enqueue', id, t, false);
-        ta.value = '';
+        await add();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         closeModelMenu();
@@ -88,25 +109,33 @@ function openQueue(id, anchor) {
     const actions = el('div', 'pop-actions');
     const pause = el('button', 'btn ghost', cur.queuePaused ? '▶ Devam ettir' : '⏸ Duraklat');
     pause.onclick = () => ork.call('pauseQueue', id, !cur.queuePaused);
-    const now = el('button', 'btn primary', 'Sıradakini şimdi gönder');
-    now.disabled = !cur.queue.length;
+    // Text in the box: the button adds it (same as Enter). Empty box: it sends the next queued job.
+    const now = el('button', 'btn primary');
+    const sync = () => {
+      const typed = !!ta.value.trim();
+      now.textContent = typed ? 'Kuyruğa ekle ↵' : 'Sıradakini şimdi gönder';
+      now.disabled = !typed && !cur.queue.length;
+    };
     now.onclick = async () => {
+      if (ta.value.trim()) return add();
       if (promptDraft(id)) return toast('Yazı kutusunda gönderilmemiş metin var; önce onu gönder ya da sil.');
       const r = await ork.call('sendQueued', id, true);
       if (!r.ok) toast(r.reason);
     };
+    sync();
     actions.append(pause, now);
     box.appendChild(actions);
-    box.appendChild(el('div', 'pop-note', 'Claude bir işi bitirince (yeşil) sıradaki kendiliğinden gider. İzin beklerken ya da yazı kutusunda metin varken beklenir.'));
-    return ta;
+    box.appendChild(el('div', 'pop-note', 'Enter ya da "Kuyruğa ekle" ile eklenir. Claude bir işi bitirince (yeşil) sıradaki kendiliğinden gider; izin beklerken ya da terminalin yazı kutusunda metin varken beklenir.'));
+    return { ta, sync };
   };
-  const ta = render();
+  const { ta } = render();
   box._rerender = () => {
     const focused = document.activeElement && document.activeElement.classList.contains('q-input');
-    const val = box.querySelector('.q-input') ? box.querySelector('.q-input').value : '';
-    const t = render();
-    t.value = val;
-    if (focused) t.focus();
+    const r = render(); // the text comes back from queueDrafts
+    if (focused) {
+      r.ta.focus();
+      r.ta.setSelectionRange(r.ta.value.length, r.ta.value.length);
+    }
   };
   document.body.appendChild(box);
   const r = anchor.getBoundingClientRect();
@@ -203,6 +232,58 @@ function headExtras(head, s) {
     openQueue(s.id, q);
   };
   head.appendChild(q);
+}
+
+// Jobs still waiting in the queue, as a strip between a pane's header and its terminal.
+// Rebuilt only when the queue changes, since every rebuild resizes the terminal below it.
+const QUEUE_STRIP_MAX = 3;
+function paneQueue(p, s) {
+  const q = s.queue || [];
+  let strip = p.querySelector('.pane-queue');
+  if (!q.length) {
+    if (strip) strip.remove();
+    return;
+  }
+  const key = JSON.stringify([s.queuePaused, q.map((x) => [x.id, x.text, x.notBefore || 0])]);
+  if (strip && strip.dataset.key === key) return;
+  if (!strip) {
+    strip = el('div', 'pane-queue');
+    p.querySelector('.pane-head').after(strip);
+  }
+  strip.dataset.key = key;
+  strip.textContent = '';
+  q.slice(0, QUEUE_STRIP_MAX).forEach((x, i) => {
+    const row = el('div', 'pq-item');
+    let mark = i === 0 ? (s.queuePaused ? '⏸' : '≡') : '';
+    if (x.kind === 'resume') mark = '⏰';
+    else if (x.notBefore && x.notBefore > Date.now()) mark = '⏰';
+    row.appendChild(el('span', 'pq-mark', mark));
+    row.appendChild(el('span', 'pq-n', `${i + 1}.`));
+    const when = x.notBefore && x.notBefore > Date.now() ? ` (${hhmm(x.notBefore)} sonrası)` : '';
+    const t = el('span', 'pq-text', x.text + when);
+    t.title = `${x.text}\nTıkla: kuyruğu aç`;
+    t.onclick = (e) => {
+      e.stopPropagation();
+      const qb = p.querySelector('.pane-head .qbtn');
+      openQueue(s.id, qb || t);
+    };
+    const del = el('button', 'pq-del', '×');
+    del.title = 'Kuyruktan çıkar';
+    del.onclick = (e) => {
+      e.stopPropagation();
+      ork.call('dequeue', s.id, x.id);
+    };
+    row.append(t, del);
+    strip.appendChild(row);
+  });
+  if (q.length > QUEUE_STRIP_MAX) {
+    const more = el('div', 'pq-more', `+${q.length - QUEUE_STRIP_MAX} iş daha`);
+    more.onclick = (e) => {
+      e.stopPropagation();
+      openQueue(s.id, p.querySelector('.pane-head .qbtn') || more);
+    };
+    strip.appendChild(more);
+  }
 }
 
 // Lines under a session row: limit pause, queue.

@@ -419,3 +419,15 @@ select.input { appearance: auto; padding: 6px 8px; }
 .quick-new { flex: none; width: 24px; height: 24px; margin-left: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; transition: background .12s, color .12s, border-color .12s; }
 .quick-new:hover { background: var(--panel-2); color: var(--text); border-color: #d97757; }
 .side-head #side-count { margin-left: auto; }
+
+/* Pending queue jobs between a pane's header and its terminal (flow.js paneQueue) */
+.pane-queue { flex-shrink: 0; padding: 3px 10px 4px; background: #131a22; border-bottom: 1px solid var(--line); font: 11px/1.5 var(--mono); color: var(--blue); }
+.pane-queue .pq-item { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pane-queue .pq-mark { width: 1.4em; flex-shrink: 0; text-align: center; }
+.pane-queue .pq-n { color: var(--muted); flex-shrink: 0; }
+.pane-queue .pq-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.pane-queue .pq-text:hover { color: var(--text); }
+.pane-queue .pq-del { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0 4px; font-size: 12px; flex-shrink: 0; }
+.pane-queue .pq-del:hover { color: #ff9a9c; }
+.pane-queue .pq-more { color: var(--muted); cursor: pointer; padding-left: calc(1.4em + 6px); }
+.pane-queue .pq-more:hover { color: var(--text); }
