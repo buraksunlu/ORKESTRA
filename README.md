@@ -1,4 +1,4 @@
-# Orkestra 🎼
+# ORKESTRA 🎼
 
 A macOS desktop app that runs several [Claude Code](https://claude.com/claude-code) sessions in a single window.
 
@@ -6,7 +6,7 @@ A macOS desktop app that runs several [Claude Code](https://claude.com/claude-co
 
 Once you have 3-4 Claude Code sessions going, each one lives in its own terminal window. You hop between windows to find out which one finished, which one is waiting for a permission, and how much of your usage limit is left — and every window repeats the same status line at the bottom.
 
-Orkestra puts it all on one screen:
+ORKESTRA puts it all on one screen:
 
 - **Left:** every session, with project, branch, changed-file count and state.
 - **Right:** the 1-6 sessions you pick, as real Claude Code terminals split side by side and stacked.
@@ -31,11 +31,11 @@ npm start              # run in development mode
 npm run install-app    # or build, ad-hoc sign and install to /Applications/Orkestra.app
 ```
 
-`install-app` signs the app ad hoc, so no Apple developer account is needed. To update, quit Orkestra and run it again.
+`install-app` signs the app ad hoc, so no Apple developer account is needed. To update, quit ORKESTRA and run it again.
 
 ## Quick start
 
-1. Open Orkestra and press **⌘N** to start a session: pick a project (new conversation, worktree, or resume an old one).
+1. Open ORKESTRA and press **⌘N** to start a session: pick a project (new conversation, worktree, or resume an old one).
 2. Start a few more and place them on the right by clicking or dragging them from the list.
 3. Work on something else. When a session finishes or asks for permission you get a Mac notification and a Dock badge.
 4. Press **⌘J** to jump to the next session waiting for you. Approve or reject permissions right from its row with ✓ / ✕.
@@ -51,7 +51,7 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 
 - **Glow and notifications.** Green glow: done. Orange glow: waiting for permission or an answer. A Mac notification and Dock badge appear while the app is in the background.
 - **Background work awareness.** If Claude ends its turn but a command or agent it started is still running, the session is not "done": a yellow "◌ 1 command running in background" shows (hover for details). When that finishes and Claude completes, you get the green glow and notification.
-- **No status line inside sessions.** Orkestra replaces it with the shared bar.
+- **No status line inside sessions.** ORKESTRA replaces it with the shared bar.
 - **Last message.** A finished session's row shows Claude's last message, and so does the notification.
 - **Menu bar.** A conductor icon with what is waiting (🟠 permission, 🟢 done) and the 5h limit percentage. Click for sessions and workspaces.
 - **Answer permissions in place.** A waiting row shows what is requested (`Bash: npm install …`, `Edit: ~/…/x.js`) with **✓ Approve / ✕ Reject**. Approve picks "1. Yes" in Claude Code's dialog; Reject sends Esc. The buttons only appear while the permission dialog is really on that session's screen and never touch Claude's own multiple-choice questions.
@@ -62,6 +62,7 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 - **Queue (⌘⇧L).** Line up jobs for a session; each is sent when Claude finishes the previous one. It waits during permission prompts or when there is unsent text in the input box. Reorder, remove, pause, "send now". The queue survives restarts.
 - **Resume after a limit.** When "You've hit your session/weekly limit" appears, the session is marked ⏸ and a "continue where you left off" message is queued, sent automatically a minute after the reset. Can be turned off from the menu bar.
 - **Compact (⌘⇧K).** Every pane header shows the context percentage; click it to send `/compact` (queued if Claude is busy). It turns orange / red as context fills up; right-click to set the threshold (30 / 50 / 75 % / off).
+- **When to /clear.** Next to the context percentage, a small badge says what to do: 🟢 fresh, 🟡 fine, ♻️ `/clear` (prompt cache went cold, so the next message re-sends the whole context at full price), 🟠 `/clear` (context 60 %+), 🔴 new chat (80 %+). Hover it for the cache minutes left.
 - **Reply from a notification.** Answer a "done" notification inline; approve or reject permission notifications with buttons.
 - **Prevent sleep.** The Mac stays awake while a session is running or waiting (the display may still sleep). Can be turned off from the menu bar.
 - **Search all conversations (⌘⇧F).** Searches your messages and Claude's replies in open and closed conversations; click a result to switch to it or reopen it.

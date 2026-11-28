@@ -170,6 +170,14 @@ function headExtras(head, s) {
   const st = s.status || {};
   const warn = ctxWarn();
   const ctx = st.ctx;
+  // When to /clear or start a new chat (advice.js): emoji, plus a word once action is due.
+  const adv = !s.compacting && Advice.advise(ctx, st.cache);
+  if (adv) {
+    const b = el('span', `advice ${adv.level}`, adv.label ? `${adv.emoji} ${adv.label}` : adv.emoji);
+    const cache = adv.cacheLeftMin != null ? `sıcak, ${adv.cacheLeftMin} dk kaldı` : adv.cold ? 'soğuk' : 'bilinmiyor';
+    b.title = `${adv.tip}\nContext: %${ctx} · Cache: ${cache}`;
+    head.appendChild(b);
+  }
   let cls = 'cbtn';
   if (s.compacting) cls += ' busy';
   else if (ctx != null && warn && ctx >= warn) cls += ctx >= Math.max(80, warn + 25) ? ' hot' : ' warm';

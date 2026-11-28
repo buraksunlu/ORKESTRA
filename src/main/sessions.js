@@ -456,6 +456,13 @@ class SessionManager extends EventEmitter {
       effort: d.effort && d.effort.level,
       ctx: typeof cw.used_percentage === 'number' ? Math.floor(cw.used_percentage) : null,
       cost: d.cost && typeof d.cost.total_cost_usd === 'number' ? d.cost.total_cost_usd : null,
+      cache: d.prompt_cache
+        ? {
+            seen: !!d.prompt_cache.caching_observed,
+            warm: typeof d.prompt_cache.warm === 'boolean' ? d.prompt_cache.warm : null,
+            expiresAt: typeof d.prompt_cache.expires_at === 'number' ? d.prompt_cache.expires_at : null,
+          }
+        : null,
       dir: (d.workspace && d.workspace.current_dir) || d.cwd || null,
       projectDir: (d.workspace && d.workspace.project_dir) || null,
     };

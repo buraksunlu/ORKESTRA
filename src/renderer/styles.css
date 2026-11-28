@@ -337,6 +337,9 @@ select.input { appearance: auto; padding: 6px 8px; }
 .pane-head .cbtn:hover, .pane-head .qbtn:hover { color: var(--text); border-color: var(--muted); }
 .pane-head .cbtn.warm { color: var(--orange); border-color: #6a4527; background: #2a1f16; animation: ctxPulse 2.4s ease-in-out infinite; }
 .pane-head .cbtn.hot { color: #ff9a9c; border-color: #6b2f30; background: #2e1718; animation: ctxPulse 1.2s ease-in-out infinite; }
+.pane-head .advice { font: 11px var(--mono); flex-shrink: 0; cursor: default; white-space: nowrap; }
+.pane-head .advice.cold, .pane-head .advice.clear { color: var(--orange); }
+.pane-head .advice.new { color: #ff9a9c; font-weight: 600; }
 .pane-head .cbtn.busy { color: var(--blue); border-color: #2f5574; }
 .pane-head .qbtn.has { color: var(--blue); border-color: #2f5574; }
 .pane-head .qbtn.paused { color: var(--orange); border-color: #6a4527; }
