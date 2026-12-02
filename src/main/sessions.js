@@ -844,8 +844,7 @@ function realFolder(dir) {
 
 // What a session in a worktree shows: its branch against the main branch and the files it shares.
 function worktreeView(info, own) {
-  const entries = info.worktrees.map((wt) => ({ key: wt.path, label: wt.branch || path.basename(wt.path), files: wt.files, mainChanged: wt.mainChanged }));
-  const shared = worktrees.sharedFiles(entries, info.mainBranch || 'ana dal');
+  const shared = worktrees.sharedByWorktree(info);
   return {
     path: own.path,
     branch: own.branch,

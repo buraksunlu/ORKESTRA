@@ -12,6 +12,7 @@ const workspace = require('./workspace');
 const catalog = require('./catalog');
 const spaces = require('./spaces');
 const { gitDiff } = require('./git');
+const worktrees = require('./worktrees');
 const { searchConversations } = require('./search');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
@@ -488,6 +489,23 @@ const calls = {
     return mgr.create({ cwd, name: 'Masaüstü' });
   },
   restart: (id) => mgr.restart(id),
+  // ---- worktrees (parallel agents in one repository) ----
+  repoView: (id) => repoView(id),
+  landWorktree: (id) => mgr.land(id),
+  landWorktreePath: (worktreePath) => mgr.landPath(worktreePath),
+  unmergedSummary: (worktreePath) => {
+    const found = mgr.findWorktree(worktreePath);
+    if (!found || !found.info.mainBranch) return { commits: 0, dirtyFiles: [] };
+    return worktrees.unmergedSummary(found.info.mainFolder, found.info.mainBranch, worktreePath, found.wt.branch);
+  },
+  discardWorktree: (worktreePath, force) => mgr.discardWorktree(worktreePath, { force: !!force }),
+  // A new agent in its own worktree of the same project, named like the ⌘N default.
+  parallelAgent: (id) => {
+    const s = mgr.sessions.get(id);
+    if (!s) return null;
+    const name = `is-${Math.random().toString(36).slice(2, 6)}`;
+    return calls.newSession({ cwd: s.cwd, worktree: name, model: s.model, effort: s.effort });
+  },
   renameSession: (id, name) => {
     const r = mgr.rename(id, name);
     scheduleSave();
@@ -620,6 +638,33 @@ const calls = {
   },
 };
 
+// What the ⎇ window shows for the repository of a session: every worktree, its state and its session if open.
+function repoView(id) {
+  const s = mgr.sessions.get(id);
+  if (!s) return null;
+  const cached = mgr.repoCache.get(mgr.dirOf(s));
+  const info = cached && cached.info;
+  if (!info) return null;
+  const shared = worktrees.sharedByWorktree(info);
+  const items = info.worktrees.map((wt) => {
+    const session = mgr.list().find((other) => other.wt && other.wt.path === wt.path);
+    return {
+      path: wt.path,
+      branch: wt.branch,
+      ahead: wt.ahead,
+      behind: wt.behind,
+      changed: wt.files.length,
+      shared: shared[wt.path],
+      sessionId: session ? session.id : null,
+      sessionName: session ? session.name : null,
+      state: session ? session.state : null,
+      landing: session && session.landing ? { phase: session.landing.phase, reason: session.landing.reason || null } : null,
+      merged: wt.ahead === 0,
+    };
+  });
+  return { project: path.basename(info.mainFolder), mainFolder: info.mainFolder, mainBranch: info.mainBranch, items };
+}
+
 ipcMain.handle('call', (_e, name, ...args) => {
   const fn = calls[name];
   if (!fn) throw new Error(`unknown call ${name}`);
@@ -737,6 +782,7 @@ app.whenReady().then(() => {
     scheduleSave();
   });
   mgr.on('waiting', onWaiting);
+  mgr.on('notice', (text) => send('notice', text));
   mgr.on('limit', (s, hit) => {
     const at = new Date(hit.resetsAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
     const what = hit.kind === 'weekly' ? 'Haftalık limit' : '5 saatlik limit';

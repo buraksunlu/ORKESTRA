@@ -1,7 +1,7 @@
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-const ALLOWED_EVENTS = new Set(['state', 'pty-data', 'pty-reset', 'command', 'focus-session', 'init']);
+const ALLOWED_EVENTS = new Set(['state', 'pty-data', 'pty-reset', 'command', 'focus-session', 'init', 'notice']);
 
 contextBridge.exposeInMainWorld('ork', {
   on(channel, fn) {

@@ -36,6 +36,18 @@ function sharedFiles(entries, mainLabel) {
   return result;
 }
 
+// sharedFiles for every worktree of a repository (a repoInfo result), each labelled by its branch name
+// (or folder name when it has no branch). Returns { [worktree path]: [{ file, with }] }.
+function sharedByWorktree(info) {
+  const entries = info.worktrees.map((wt) => ({
+    key: wt.path,
+    label: wt.branch || wt.path.split('/').pop(),
+    files: wt.files,
+    mainChanged: wt.mainChanged,
+  }));
+  return sharedFiles(entries, info.mainBranch || 'ana dal');
+}
+
 // Whether a worktree's branch can be fast-forwarded onto the main branch now. The first failing fact wins,
 // so the reason names what to fix first.
 function landingCheck({ dirty, merging, mainIsAncestor, mainFolderBranch, mainBranch }) {
@@ -166,6 +178,7 @@ async function removeWorktree(mainFolder, worktreePath, branch, { force }) {
 module.exports = {
   parseWorktreeList,
   sharedFiles,
+  sharedByWorktree,
   landingCheck,
   LAND_PROMPT,
   repoInfo,

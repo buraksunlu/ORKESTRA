@@ -31,6 +31,19 @@ test('shared files: between worktrees and with the main branch', () => {
   assert.deepEqual(shared.b, [{ file: 'x.cs', with: ['is-a'] }]);
 });
 
+test('shared files for a whole repository, labelled by branch', () => {
+  const info = {
+    mainBranch: 'main',
+    worktrees: [
+      { path: '/r/a', branch: 'wt-a', files: ['x.cs'], mainChanged: ['x.cs'] },
+      { path: '/r/b', branch: null, files: ['x.cs'], mainChanged: [] },
+    ],
+  };
+  const shared = W.sharedByWorktree(info);
+  assert.deepEqual(shared['/r/a'], [{ file: 'x.cs', with: ['b', 'main'] }]);
+  assert.deepEqual(shared['/r/b'], [{ file: 'x.cs', with: ['wt-a'] }]);
+});
+
 test('landing check: every blocking fact has its own reason', () => {
   const good = { dirty: false, merging: false, mainIsAncestor: true, mainFolderBranch: 'main', mainBranch: 'main' };
   assert.deepEqual(W.landingCheck(good), { ok: true });
