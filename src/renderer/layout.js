@@ -68,6 +68,21 @@ const Layout = (() => {
   // Leaves `keep` says no to are dropped.
   const prune = (n, keep) => map(n, (id) => (keep(id) ? id : null));
   const remove = (n, id) => prune(n, (x) => x !== id);
+
+  // The arrangement for a chosen set of sessions (saving a workspace): chosen panes already on screen
+  // keep their places, the others are added next to the last pane. `alsoKeep` lets other panes stay,
+  // such as a chosen session's diff. With none of them on screen, the default arrangement.
+  function select(n, ids, alsoKeep = () => false) {
+    const onScreen = ids.filter((id) => has(n, id));
+    if (!onScreen.length) return build(ids);
+    let tree = prune(n, (key) => ids.includes(key) || alsoKeep(key));
+    for (const id of ids) {
+      if (has(tree, id)) continue;
+      const last = leaves(tree).slice(-1)[0];
+      tree = insert(tree, last, id, 'right');
+    }
+    return tree;
+  }
   const replace = (n, a, b) => map(n, (x) => (x === a ? b : x));
   const swap = (n, a, b) => map(n, (x) => (x === a ? b : x === b ? a : x));
 
@@ -132,7 +147,7 @@ const Layout = (() => {
     return tidy(split(n.dir, keep.map((x) => x[0]), norm(keep.map((x) => (Number.isFinite(x[1]) ? x[1] : 1)))));
   }
 
-  return { leaf, split, leaves, has, build, map, prune, remove, replace, swap, insert, move, at, resize, valid, tidy };
+  return { leaf, split, leaves, has, build, map, prune, remove, select, replace, swap, insert, move, at, resize, valid, tidy };
 })();
 
 if (typeof module !== 'undefined') module.exports = Layout;

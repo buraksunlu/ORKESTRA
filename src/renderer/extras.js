@@ -408,12 +408,12 @@ function renderSpaces() {
   const head = el('div', 'sp-head');
   head.appendChild(el('span', '', 'Çalışma alanları'));
   const add = el('button', 'sp-add', '＋');
-  add.title = 'Ekrandaki oturumları çalışma alanı olarak kaydet (⌘⇧S)';
+  add.title = 'Çalışma alanı kaydet: oturumları seç (⌘⇧S)';
   add.onclick = () => modalSpace.show();
   head.appendChild(add);
   box.appendChild(head);
   if (!list.length) {
-    const hint = el('div', 'sp-hint muted', 'Ekrandaki 1-4 oturumu kaydet, sonra tek tıkla geri getir.');
+    const hint = el('div', 'sp-hint muted', 'İstediğin oturumları seçip kaydet, sonra tek tıkla geri getir.');
     hint.onclick = () => modalSpace.show();
     box.appendChild(hint);
     return;
@@ -524,29 +524,65 @@ async function openSpace(id) {
   if (r.missing && r.missing.length) toast(`Klasörü bulunamadığı için açılamadı: ${r.missing.join(', ')}`, 6000);
 }
 
+// Save a workspace from any sessions in the sidebar, not only the ones on screen; or rename one.
 const modalSpace = {
   open: false,
   rename: null,
+  chosen: [], // ids of the sessions to save, in the order they were ticked
   show(opts = {}) {
     this.rename = opts.rename || null;
-    if (!this.rename && !S.visible.length) return toast('Önce kaydetmek istediğin oturumları ekrana getir.');
+    if (!this.rename && !S.sessions.length) return toast('Kaydedilecek oturum yok; önce ⌘N ile bir oturum aç.');
     this.open = true;
     $('#modal-space').hidden = false;
-    $('#sp-title').textContent = this.rename ? 'Çalışma alanını yeniden adlandır' : 'Ekrandakileri çalışma alanı olarak kaydet';
-    const box = $('#sp-targets');
-    box.textContent = '';
+    $('#sp-title').textContent = this.rename ? 'Çalışma alanını yeniden adlandır' : 'Çalışma alanı kaydet';
+    $('#sp-pick').hidden = !!this.rename;
     if (!this.rename) {
-      for (const id of S.visible) {
-        const s = S.byId.get(id);
-        if (s) box.appendChild(el('span', 'chip2', s.name));
-      }
+      this.chosen = S.visible.slice(0, MAX_PANES);
+      this.renderPicker();
     }
-    box.hidden = !!this.rename;
     const input = $('#sp-name');
     input.value = this.rename ? this.rename.name : '';
     this.hint();
     input.focus();
     input.select();
+  },
+  // Every session, grouped like the sidebar, each with a tick box.
+  renderPicker() {
+    const list = $('#sp-list');
+    const scroll = list.scrollTop;
+    list.textContent = '';
+    for (const group of sessionGroups()) {
+      if (group.title) list.appendChild(el('div', 'spk-group', group.title));
+      for (const s of group.items) list.appendChild(this.pickRow(s));
+    }
+    list.scrollTop = scroll;
+    $('#sp-count').textContent = `${this.chosen.length}/${MAX_PANES} seçildi`;
+    $('#sp-save').disabled = !this.chosen.length;
+  },
+  pickRow(s) {
+    const picked = this.chosen.includes(s.id);
+    const full = !picked && this.chosen.length >= MAX_PANES;
+    const row = el('label', `spk-row${full ? ' full' : ''}`);
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = picked;
+    box.disabled = full;
+    box.onchange = () => this.toggle(s.id);
+    row.append(box, el('span', 'spk-name', s.name), el('span', 'spk-info', pickInfo(s)));
+    if (full) row.title = `Bir çalışma alanında en fazla ${MAX_PANES} oturum olur.`;
+    return row;
+  },
+  toggle(id) {
+    if (this.chosen.includes(id)) {
+      this.chosen = this.chosen.filter((x) => x !== id);
+    } else if (this.chosen.length < MAX_PANES) {
+      this.chosen.push(id);
+    }
+    this.renderPicker();
+  },
+  pick(ids) {
+    this.chosen = ids.slice(0, MAX_PANES);
+    this.renderPicker();
   },
   hint() {
     const v = $('#sp-name').value.trim().toLocaleLowerCase('tr');
@@ -564,12 +600,33 @@ const modalSpace = {
     if (!name) return;
     let r;
     if (this.rename) r = await ork.call('renameSpace', this.rename.id, name);
-    else r = await ork.call('saveSpace', name, S.visible, layoutFor());
+    else r = await this.saveChosen(name);
     if (r && r.error) return toast(r.error);
     this.hide();
     toast(this.rename ? 'Yeniden adlandırıldı.' : `“${name}” kaydedildi. Sol üstten ya da Çalışma alanları menüsünden aç.`, 4500);
   },
+  // Chosen sessions already on screen keep their arrangement (and their diff panes); the rest join them.
+  saveChosen(name) {
+    const ids = this.chosen.filter((id) => S.byId.has(id));
+    if (!ids.length) return { error: 'En az bir oturum seç.' };
+    const keepDiff = (key) => isDiff(key) && ids.includes(diffSession(key));
+    const tree = Layout.select(S.tree, ids, keepDiff);
+    const members = Layout.leaves(tree).filter((key) => !isDiff(key));
+    return ork.call('saveSpace', name, members, { tree });
+  },
 };
+
+// One line under a session's name in the picker: its folder, whether it is on screen, its state.
+function pickInfo(s) {
+  const parts = [`📁 ${dirLabel(s)}`];
+  if (S.visible.includes(s.id)) parts.push('ekranda');
+  const state = chipText(s);
+  if (state) parts.push(state);
+  return parts.join(' · ');
+}
+
+$('#sp-screen').onclick = () => modalSpace.pick(S.visible);
+$('#sp-none').onclick = () => modalSpace.pick([]);
 $('#sp-save').onclick = () => modalSpace.save();
 $('#sp-cancel').onclick = () => modalSpace.hide();
 $('#sp-name').addEventListener('input', () => modalSpace.hint());

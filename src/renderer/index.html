@@ -78,7 +78,15 @@
   <div id="modal-space" class="modal" hidden>
     <div class="modal-card">
       <div id="sp-title" class="modal-title"></div>
-      <div id="sp-targets" class="chips"></div>
+      <div id="sp-pick">
+        <div class="spk-bar">
+          <span id="sp-count" class="muted"></span>
+          <span class="spk-gap"></span>
+          <button id="sp-screen" class="btn ghost small">Ekrandakiler</button>
+          <button id="sp-none" class="btn ghost small">Temizle</button>
+        </div>
+        <div id="sp-list" class="spk-list"></div>
+      </div>
       <input id="sp-name" class="input" placeholder="Ad, örn. Backend" autocomplete="off" spellcheck="false">
       <div class="modal-actions">
         <span id="sp-note" class="muted"></span>

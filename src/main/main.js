@@ -672,7 +672,7 @@ function menu() {
     {
       label: 'Çalışma alanları',
       submenu: [
-        { label: 'Ekrandakileri çalışma alanı olarak kaydet…', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('saveSpace') },
+        { label: 'Çalışma alanı kaydet…', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('saveSpace') },
         { type: 'separator' },
         ...((ws.spaces || []).length
           ? ws.spaces.map((x, i) => ({

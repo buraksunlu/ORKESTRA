@@ -68,3 +68,16 @@ test('trees from disk are checked', () => {
   assert.equal(shape(v), 'row(a,b)');
   assert.equal(shape(L.valid({ k: 'split', dir: 'row', kids: [{ k: 'leaf', id: 'a' }] })), 'a');
 });
+
+test('narrowing the screen to a chosen set keeps its panes in place and adds the rest', () => {
+  const screen = L.build(['a', 'b', 'c', 'd']); // col(row(a,b),row(c,d))
+  const keepDiffOf = (ids) => (k) => k.startsWith('diff:') && ids.includes(k.slice(5));
+  // b and d stay where they are, e (in the list, not on screen) joins them
+  assert.equal(shape(L.select(screen, ['b', 'd', 'e'])), 'col(b,row(d,e))');
+  // nothing chosen is on screen: the default arrangement
+  assert.equal(shape(L.select(screen, ['x', 'y', 'z', 'w'])), 'col(row(x,y),row(z,w))');
+  // a chosen session's diff pane stays with it
+  const withDiff = L.insert(L.build(['a', 'b']), 'a', 'diff:a', 'bottom');
+  assert.equal(shape(L.select(withDiff, ['a'], keepDiffOf(['a']))), 'col(a,diff:a)');
+  assert.equal(L.select(screen, []), null);
+});

@@ -57,7 +57,7 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 - **Answer permissions in place.** A waiting row shows what is requested (`Bash: npm install …`, `Edit: ~/…/x.js`) with **✓ Approve / ✕ Reject**. Approve picks "1. Yes" in Claude Code's dialog; Reject sends Esc. The buttons only appear while the permission dialog is really on that session's screen and never touch Claude's own multiple-choice questions.
 - **Changes view (⌘⇧D).** Click `✏️ N` on a row or pane header to open that session's uncommitted changes (including new files) as a colored diff in its own pane. It refreshes when the session finishes a job or the changed-file count changes. Click a line number (⇧-click for a range), write a comment, press ⌘Enter, and it goes to that session's Claude together with the file, lines and change.
 - **Flexible layout.** Up to 6 panes, split horizontally and vertically. Drag the dividers to resize (double-click equalizes the group). Drag a pane by its header onto another pane's **edge** to dock it there, onto its **middle** to swap. Each pane remembers its own font size (⌘+ / ⌘- / ⌘0).
-- **Workspaces.** Save what is on screen under a name (⌘⇧S or the ＋ at the top left). Click its chip or press ⌘⌥1-9 to restore all sessions in the saved layout; closed ones resume from where they left off. Right-click to update, rename or delete.
+- **Workspaces.** Save a set of up to six sessions under a name (⌘⇧S or the ＋ at the top left): tick any sessions from the sidebar, not only the ones on screen. Those already on screen keep their layout. Click its chip or press ⌘⌥1-9 to restore all sessions in the saved layout; closed ones resume from where they left off. Right-click to update, rename or delete.
 - **Quick switch (⌘K).** Fuzzy-find workspaces, open sessions (name, branch, folder) and projects — typing letters in order is enough. The last row searches all conversations.
 - **Queue (⌘⇧L).** Line up jobs for a session; each is sent when Claude finishes the previous one. It waits during permission prompts or when there is unsent text in the input box. Reorder, remove, pause, "send now". The queue survives restarts.
 - **Resume after a limit.** When "You've hit your session/weekly limit" appears, the session is marked ⏸ and a "continue where you left off" message is queued, sent automatically a minute after the reset. Can be turned off from the menu bar.
@@ -89,7 +89,7 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 | ⌘⇧K | Compact the focused session (`/compact`) |
 | ⌘K | Quick switch: workspace, session, project |
 | ⌘⇧F | Search all conversations |
-| ⌘⇧S / ⌘⌥1-9 | Save the screen as a workspace / open a workspace |
+| ⌘⇧S / ⌘⌥1-9 | Save sessions as a workspace / open a workspace |
 | ⌘W / ⌘⇧W | Remove from screen / close the session |
 | ⌘B | Toggle the sidebar |
 | ⌘+ / ⌘- / ⌘0 | Font size of the focused pane (terminal or diff) |
