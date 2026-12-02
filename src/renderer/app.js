@@ -528,19 +528,23 @@ function promptDraft(id) {
   const t = terms.get(id);
   if (!t) return '';
   const b = t.term.buffer.active;
-  const lines = [];
+  const rows = [];
+  const cell = b.getNullCell();
   for (let y = b.viewportY; y < b.viewportY + t.term.rows; y++) {
     const l = b.getLine(y);
-    lines.push(l ? l.translateToString(true) : '');
-  }
-  for (let i = lines.length - 1; i > 0; i--) {
-    const m = lines[i].match(/^\s*❯\s?(.*)$/);
-    if (m && /^\s*─{6,}/.test(lines[i - 1])) {
-      const text = m[1].trim();
-      return /^Try "/.test(text) ? '' : text;
+    if (!l) {
+      rows.push({ text: '', typed: '' });
+      continue;
     }
+    // Dim cells are Claude Code's grey hints (a suggested next prompt), not typed text.
+    let typed = '';
+    for (let x = 0; x < l.length; x++) {
+      l.getCell(x, cell);
+      if (cell.getWidth() && !cell.isDim()) typed += cell.getChars() || ' ';
+    }
+    rows.push({ text: l.translateToString(true), typed });
   }
-  return '';
+  return PromptBox.draft(rows);
 }
 
 async function toggleRemote(id) {
