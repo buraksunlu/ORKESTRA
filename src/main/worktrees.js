@@ -59,4 +59,118 @@ function LAND_PROMPT(mainBranch) {
   ].join(' ');
 }
 
-module.exports = { parseWorktreeList, sharedFiles, landingCheck, LAND_PROMPT };
+// ---- git commands -------------------------------------------------------------------------------
+
+const { execFile } = require('child_process');
+
+// Runs git in `cwd`. Resolves (never rejects) with ok, stdout and stderr: stderr carries git's own
+// explanation when it refuses something, which is what the user is shown.
+function gitResult(cwd, args) {
+  return new Promise((resolve) => {
+    const options = { timeout: 15000, maxBuffer: 4 * 1024 * 1024 };
+    execFile('git', ['-C', cwd, '--no-optional-locks', ...args], options, (error, stdout, stderr) => {
+      resolve({ ok: !error, stdout: String(stdout || ''), stderr: String(stderr || '').trim() });
+    });
+  });
+}
+
+async function gitOutput(cwd, args) {
+  const result = await gitResult(cwd, args);
+  return result.ok ? result.stdout.trim() : null;
+}
+
+const nonEmptyLines = (text) =>
+  String(text || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+// Files with uncommitted changes (edited, staged or new). A rename "old -> new" counts as the new name.
+async function uncommittedFiles(dir) {
+  const status = await gitResult(dir, ['status', '--porcelain', '-uall']);
+  return status.stdout
+    .split('\n')
+    .filter((line) => line.trim())
+    .map((line) => line.slice(3).split(' -> ').pop().replace(/^"(.*)"$/, '$1'));
+}
+
+// One worktree compared with the main branch: commits ahead/behind, files it changed (committed since the
+// common ancestor, plus uncommitted), and files the main branch changed since that ancestor.
+async function worktreeState(entry, mainBranch) {
+  const dirtyFiles = await uncommittedFiles(entry.path);
+  const state = { path: entry.path, branch: entry.branch, ahead: 0, behind: 0, files: [...dirtyFiles].sort(), mainChanged: [] };
+  if (!entry.branch || !mainBranch) return state;
+  const counts = await gitOutput(entry.path, ['rev-list', '--left-right', '--count', `${mainBranch}...${entry.branch}`]);
+  if (counts) [state.behind, state.ahead] = counts.split(/\s+/).map(Number);
+  const mergeBase = await gitOutput(entry.path, ['merge-base', mainBranch, entry.branch]);
+  if (!mergeBase) return state;
+  const committed = nonEmptyLines(await gitOutput(entry.path, ['diff', '--name-only', `${mergeBase}..${entry.branch}`]));
+  state.files = [...new Set([...committed, ...dirtyFiles])].sort();
+  state.mainChanged = nonEmptyLines(await gitOutput(entry.path, ['diff', '--name-only', `${mergeBase}..${mainBranch}`])).sort();
+  return state;
+}
+
+// The repository `dir` belongs to: its main folder, the branch open there, and every other worktree.
+// null when `dir` is not in a git repository.
+async function repoInfo(dir) {
+  const commonDir = await gitOutput(dir, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+  if (!commonDir) return null;
+  const list = parseWorktreeList(await gitOutput(dir, ['worktree', 'list', '--porcelain']));
+  const mainEntry = list.find((entry) => entry.isMain);
+  if (!mainEntry) return null;
+  const worktrees = [];
+  for (const entry of list.filter((item) => !item.isMain)) worktrees.push(await worktreeState(entry, mainEntry.branch));
+  return { commonDir, mainFolder: mainEntry.path, mainBranch: mainEntry.branch, worktrees };
+}
+
+// The facts landingCheck decides on, read after the agent's turn.
+async function landingFacts(worktreePath, mainFolder, mainBranch, branch) {
+  const merging = (await gitResult(worktreePath, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'])).ok;
+  const dirty = (await uncommittedFiles(worktreePath)).length > 0;
+  const mainIsAncestor = (await gitResult(worktreePath, ['merge-base', '--is-ancestor', mainBranch, branch])).ok;
+  const mainFolderBranch = (await gitOutput(mainFolder, ['branch', '--show-current'])) || null;
+  return { dirty, merging, mainIsAncestor, mainFolderBranch, mainBranch };
+}
+
+// Moves the main folder's branch forward to `branch`. --ff-only cannot create a conflict: git refuses
+// instead, and also refuses when it would overwrite uncommitted changes in the main folder.
+async function fastForward(mainFolder, branch) {
+  const count = await gitOutput(mainFolder, ['rev-list', '--count', `HEAD..${branch}`]);
+  const merged = await gitResult(mainFolder, ['merge', '--ff-only', branch]);
+  if (!merged.ok) return { ok: false, commits: 0, error: merged.stderr || 'git merge --ff-only başarısız oldu.' };
+  return { ok: true, commits: Number(count) || 0 };
+}
+
+// What deleting an unlanded worktree would lose: its commits not on the main branch, its uncommitted files.
+async function unmergedSummary(mainFolder, mainBranch, worktreePath, branch) {
+  const count = branch ? await gitOutput(mainFolder, ['rev-list', '--count', `${mainBranch}..${branch}`]) : '0';
+  return { commits: Number(count) || 0, dirtyFiles: (await uncommittedFiles(worktreePath)).sort() };
+}
+
+// Removes a worktree folder and its branch. Without `force` nothing is removed unless the branch is already
+// in the main folder's branch and the folder has nothing uncommitted (git's own checks do the latter).
+async function removeWorktree(mainFolder, worktreePath, branch, { force }) {
+  if (!force && branch) {
+    const landed = (await gitResult(mainFolder, ['merge-base', '--is-ancestor', branch, 'HEAD'])).ok;
+    if (!landed) return { ok: false, error: `${branch} dalı henüz ana dala alınmadı.` };
+  }
+  const removeArgs = force ? ['worktree', 'remove', '--force', worktreePath] : ['worktree', 'remove', worktreePath];
+  const removed = await gitResult(mainFolder, removeArgs);
+  if (!removed.ok) return { ok: false, error: removed.stderr };
+  if (!branch) return { ok: true };
+  const deleted = await gitResult(mainFolder, ['branch', force ? '-D' : '-d', branch]);
+  if (!deleted.ok) return { ok: false, error: deleted.stderr };
+  return { ok: true };
+}
+
+module.exports = {
+  parseWorktreeList,
+  sharedFiles,
+  landingCheck,
+  LAND_PROMPT,
+  repoInfo,
+  landingFacts,
+  fastForward,
+  unmergedSummary,
+  removeWorktree,
+};
