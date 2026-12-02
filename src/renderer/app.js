@@ -270,6 +270,7 @@ function sessionRow(s, num) {
   const g = s.git;
   let l2 = g ? `🌿 ${g.branch}${g.changed ? `  ✏️ ${g.changed}` : ''}` : `📁 ${dirLabel(s)}`;
   if (s.remote) l2 += '  📡';
+  if (typeof worktreeRowMark === 'function') l2 += worktreeRowMark(s); // ⎇ ↑n ⚠ (worktrees.js)
   const l2el = el('div', 'l2', l2);
   if (g && g.changed) {
     l2el.classList.add('has-diff');
@@ -466,6 +467,7 @@ function renderHead(id) {
     if (s.bg && s.bg.length) c.title = bgTitle(s);
     head.appendChild(c);
   }
+  if (typeof worktreeHead === 'function') worktreeHead(head, s); // ⎇ and ⚠ (worktrees.js)
   head.appendChild(el('span', 'spacer'));
   if (typeof headExtras === 'function') headExtras(head, s); // compact button, queue (flow.js)
   if (typeof paneQueue === 'function') paneQueue(p, s); // pending jobs under the header (flow.js)

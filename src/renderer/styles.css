@@ -443,3 +443,22 @@ select.input { appearance: auto; padding: 6px 8px; }
 .spk-row input { grid-row: 1 / 3; margin: 0; }
 .spk-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spk-info { grid-column: 2; font: 11px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Parallel agents in worktrees (worktrees.js): ⎇ button, ⚠ warning, the ⎇ window */
+.pane-head .wt-btn { font: 11px var(--mono); color: var(--muted); background: transparent; border: 1px dashed var(--line); border-radius: 6px; padding: 1px 7px; cursor: pointer; flex-shrink: 0; }
+.pane-head .wt-btn.on { color: var(--blue); border-style: solid; }
+.pane-head .wt-btn:hover { color: var(--text); border-color: var(--muted); }
+.pane-head .wt-warn { font: 11px var(--mono); color: var(--orange); flex-shrink: 0; cursor: default; }
+.pane-head .wt-landing { font: 11px var(--mono); color: var(--blue); flex-shrink: 0; }
+.pane-head .wt-landing.blocked { color: #ff9a9c; cursor: default; }
+.wt-pop { width: 420px; max-height: 70vh; overflow-y: auto; }
+.wt-heading { font-size: 12px; color: var(--muted); margin: 4px; }
+.wt-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wt-item { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #151a20; display: flex; flex-direction: column; gap: 3px; }
+.wt-name { font: 12.5px var(--mono); }
+.wt-meta { font: 11px var(--mono); }
+.wt-shared { font: 11px var(--mono); color: var(--orange); }
+.wt-blocked { font-size: 12px; color: #ff9a9c; }
+.wt-actions { display: flex; gap: 6px; margin-top: 4px; }
+.btn.danger { background: #5a1f22; border-color: #8a3034; }
+.btn.danger:hover { background: #6b2529; }

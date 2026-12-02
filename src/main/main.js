@@ -503,8 +503,11 @@ const calls = {
   parallelAgent: (id) => {
     const s = mgr.sessions.get(id);
     if (!s) return null;
+    // From inside a worktree, the new one still starts from the project's main folder.
+    const cached = mgr.repoCache.get(mgr.dirOf(s));
+    const cwd = cached && cached.info ? cached.info.mainFolder : s.cwd;
     const name = `is-${Math.random().toString(36).slice(2, 6)}`;
-    return calls.newSession({ cwd: s.cwd, worktree: name, model: s.model, effort: s.effort });
+    return calls.newSession({ cwd, worktree: name, model: s.model, effort: s.effort });
   },
   renameSession: (id, name) => {
     const r = mgr.rename(id, name);
