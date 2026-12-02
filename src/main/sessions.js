@@ -11,6 +11,7 @@ const { mergeLimits } = require('./limits');
 const { cleanMessage, summarizeTool, parseLimit } = require('./text');
 const { transcriptExists } = require('./history');
 const { gitInfo } = require('./git');
+const worktrees = require('./worktrees');
 
 // Variables a parent Claude Code session (or another terminal) sets; a fresh claude must not inherit them.
 const STRIP_ENV = [
@@ -41,7 +42,12 @@ class SessionManager extends EventEmitter {
     this.sessions = new Map();
     this.order = [];
     this.limits = null; // account-wide rate limits from the newest status line
-    this.gitTimer = setInterval(() => this.refreshAllGit(), 8000);
+    this.gitTimer = setInterval(() => {
+      this.refreshAllGit();
+      this.refreshWorktrees();
+    }, 8000);
+    this.repoCache = new Map(); // folder -> { info: worktrees.repoInfo result or null, at: time read }
+    this.landingChains = new Map(); // main folder -> promise: landings on one repository run one at a time
     this.remoteTimer = setInterval(() => this.refreshRemote(), 2000);
   }
 
@@ -176,6 +182,7 @@ class SessionManager extends EventEmitter {
     if (!force && (s.queuePaused || (item.notBefore && item.notBefore > now))) return { ok: false, reason: 'Bekliyor.' };
     s.queue.shift();
     if (item.kind === 'resume') s.limitHit = null;
+    if (s.landing && s.landing.itemId === item.id) s.landing.sent = true;
     this._type(s, item.text);
     // Slash commands send no UserPromptSubmit: mark the session busy now, and if no hook at all follows
     // (most built-in commands), settle back to idle after a few seconds.
@@ -403,6 +410,7 @@ class SessionManager extends EventEmitter {
           this._checkLimit(s, data.last_assistant_message);
         }
         this._apply(s, { type: 'stop', tasks: data && data.background_tasks });
+        if (s.landing && s.landing.sent) this._finishLanding(s);
         break;
       case 'stopfail': {
         // The turn ended on an API error (usage limit, network...). Claude is not working any more.
@@ -414,6 +422,7 @@ class SessionManager extends EventEmitter {
         }
         this._checkLimit(s, text);
         this._apply(s, { type: 'stop' });
+        if (s.landing && s.landing.sent) this._landingBlocked(s, 'Ajanın turu bir hatayla bitti.');
         break;
       }
       case 'precompact':
@@ -489,6 +498,113 @@ class SessionManager extends EventEmitter {
 
   refreshAllGit() {
     for (const s of this.sessions.values()) if (s.pty) this.refreshGit(s);
+  }
+
+  // ---- worktrees: shared files, "ana dala al", removal ------------------------------------------
+
+  // Reads the repository of every running session (each folder at most every 30 s unless `force`) and
+  // sets s.wt for sessions in a worktree, s.worktreeCount for sessions in a repository's main folder.
+  async refreshWorktrees({ force = false } = {}) {
+    const running = this.list().filter((s) => s.pty || force);
+    for (const s of running) {
+      const info = await this._repoInfoFor(this.dirOf(s), force);
+      this._applyRepoInfo(s, info);
+    }
+  }
+
+  async _repoInfoFor(dir, force) {
+    const cached = this.repoCache.get(dir);
+    if (cached && !force && Date.now() - cached.at < 30000) return cached.info;
+    const info = await worktrees.repoInfo(dir);
+    this.repoCache.set(dir, { info, at: Date.now() });
+    return info;
+  }
+
+  _applyRepoInfo(s, info) {
+    const before = JSON.stringify([s.wt, s.worktreeCount]);
+    s.wt = null;
+    s.worktreeCount = 0;
+    if (info) {
+      const folder = realFolder(this.dirOf(s));
+      const own = info.worktrees.find((wt) => wt.path === folder);
+      if (own) s.wt = worktreeView(info, own);
+      else if (folder === info.mainFolder) s.worktreeCount = info.worktrees.length;
+    }
+    if (JSON.stringify([s.wt, s.worktreeCount]) !== before) this._changed();
+  }
+
+  // The worktree at `worktreePath`, with its repository, from what was last read.
+  findWorktree(worktreePath) {
+    for (const { info } of this.repoCache.values()) {
+      const wt = info && info.worktrees.find((item) => item.path === worktreePath);
+      if (wt) return { info, wt };
+    }
+    return null;
+  }
+
+  // Step 1 of "ana dala al": ask the worktree's agent to merge the main branch in and fix conflicts.
+  async land(id) {
+    const s = this.sessions.get(id);
+    if (!s) return { ok: false, reason: 'Oturum bulunamadı.' };
+    if (!s.wt) return { ok: false, reason: "Bu oturum bir worktree'de değil." };
+    if (!s.wt.mainBranch) return { ok: false, reason: 'Ana klasör bir dalda değil (detached HEAD); ana dal belirlenemedi.' };
+    if (!s.pty) this.restart(id);
+    const itemId = this.enqueue(id, worktrees.LAND_PROMPT(s.wt.mainBranch), { front: true });
+    s.landing = { phase: 'agent', itemId, sent: false };
+    if (!s.queuePaused) this.sendQueued(id, { force: true }); // sends now if the session is free
+    this._changed();
+    return { ok: true };
+  }
+
+  // "Ana dala al" for a worktree that has no session here: open one in its folder first.
+  async landPath(worktreePath) {
+    const found = this.findWorktree(worktreePath);
+    if (!found) return { ok: false, reason: 'Worktree bulunamadı.' };
+    const name = `${path.basename(found.info.mainFolder)} ⎇ ${found.wt.branch || path.basename(worktreePath)}`;
+    const id = this.create({ cwd: worktreePath, name });
+    await this.refreshWorktrees({ force: true });
+    const result = await this.land(id);
+    return { ...result, id };
+  }
+
+  // Step 2, after the agent's turn: check, then fast-forward the main branch. One landing per repository at a time.
+  _finishLanding(s) {
+    s.landing.sent = false;
+    const wt = s.wt;
+    if (!wt) return this._landingBlocked(s, 'Worktree bilgisi okunamadı.');
+    const previous = this.landingChains.get(wt.mainFolder) || Promise.resolve();
+    const next = previous.then(() => this._landNow(s, wt));
+    this.landingChains.set(wt.mainFolder, next);
+    return next;
+  }
+
+  async _landNow(s, wt) {
+    const facts = await worktrees.landingFacts(wt.path, wt.mainFolder, wt.mainBranch, wt.branch);
+    const check = worktrees.landingCheck(facts);
+    if (!check.ok) return this._landingBlocked(s, check.reason);
+    const result = await worktrees.fastForward(wt.mainFolder, wt.branch);
+    if (!result.ok) return this._landingBlocked(s, result.error);
+    s.landing = null;
+    this.emit('notice', `✓ ${s.name} ana dala alındı (${result.commits} commit)`);
+    await this.refreshWorktrees({ force: true });
+    this._changed();
+  }
+
+  _landingBlocked(s, reason) {
+    s.landing = { phase: 'blocked', reason };
+    this.emit('notice', `⚠ ${s.name}: ${reason}`);
+    this._changed();
+  }
+
+  // Removes a worktree folder and branch; its sessions close only once git has removed it.
+  async discardWorktree(worktreePath, { force = false } = {}) {
+    const found = this.findWorktree(worktreePath);
+    if (!found) return { ok: false, error: 'Worktree bulunamadı.' };
+    const result = await worktrees.removeWorktree(found.info.mainFolder, worktreePath, found.wt.branch, { force });
+    if (!result.ok) return result;
+    for (const s of this.list()) if (realFolder(this.dirOf(s)) === worktreePath) this.remove(s.id);
+    await this.refreshWorktrees({ force: true });
+    return { ok: true };
   }
 
   _changed() {
@@ -681,6 +797,9 @@ class SessionManager extends EventEmitter {
       queuePaused: s.queuePaused,
       limitHit: s.limitHit,
       compacting: !!s.compacting,
+      wt: s.wt || null,
+      worktreeCount: s.worktreeCount || 0,
+      landing: s.landing ? { phase: s.landing.phase, reason: s.landing.reason || null } : null,
       bg: s.bg || null,
       exitCode: s.exitCode,
       status: s.status,
@@ -712,6 +831,31 @@ class SessionManager extends EventEmitter {
       alive: !!s.pty || s.state !== 'exited',
     }));
   }
+}
+
+// A folder as git reports it (symlinks resolved, e.g. /tmp -> /private/tmp on macOS).
+function realFolder(dir) {
+  try {
+    return fs.realpathSync(dir);
+  } catch {
+    return dir;
+  }
+}
+
+// What a session in a worktree shows: its branch against the main branch and the files it shares.
+function worktreeView(info, own) {
+  const entries = info.worktrees.map((wt) => ({ key: wt.path, label: wt.branch || path.basename(wt.path), files: wt.files, mainChanged: wt.mainChanged }));
+  const shared = worktrees.sharedFiles(entries, info.mainBranch || 'ana dal');
+  return {
+    path: own.path,
+    branch: own.branch,
+    mainBranch: info.mainBranch,
+    mainFolder: info.mainFolder,
+    ahead: own.ahead,
+    behind: own.behind,
+    changed: own.files.length,
+    shared: shared[own.path],
+  };
 }
 
 module.exports = { SessionManager, cleanEnv };

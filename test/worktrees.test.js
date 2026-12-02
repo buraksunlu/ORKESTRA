@@ -158,3 +158,113 @@ test('safe removal works once the branch is landed', async () => {
   assert.equal(result.ok, true);
   assert.equal(fs.existsSync(worktree), false);
 });
+
+// ---- SessionManager: "ana dala al" ----------------------------------------------------------------
+
+const { SessionManager } = require('../src/main/sessions');
+
+// A manager with one fake session (no real claude): typed text is collected, timers are off.
+function managerWithSession(dir) {
+  const manager = new SessionManager({ claude: '/usr/bin/true', PATH: process.env.PATH, settingsPath: '/dev/null', inboxDir: '/tmp' });
+  clearInterval(manager.gitTimer);
+  clearInterval(manager.remoteTimer);
+  const typed = [];
+  const session = manager._newRecord({ id: 'w1', cwd: dir, name: 'proje ⎇ wt-a' });
+  session.pty = { write: (data) => typed.push(data) };
+  session.state = 'done';
+  manager.sessions.set('w1', session);
+  manager.order.push('w1');
+  return { manager, session, typed };
+}
+
+test('landing: only the stop after the land prompt was typed triggers the check', async () => {
+  const { manager, session } = managerWithSession('/tmp');
+  session.wt = { path: '/tmp', branch: 'wt-a', mainBranch: 'main', mainFolder: '/tmp' };
+  let checks = 0;
+  manager._finishLanding = async () => {
+    checks++;
+  };
+  session.state = 'running'; // busy with an earlier job: the land prompt waits at the front of the queue
+  assert.equal((await manager.land('w1')).ok, true);
+  assert.equal(session.landing.phase, 'agent');
+  assert.match(session.queue[0].text, /git merge main/);
+  manager.handleEvent({ session: 'w1', kind: 'stop', data: {} }); // the earlier job ends
+  assert.equal(checks, 0);
+  assert.equal(manager.sendQueued('w1').ok, true); // the land prompt is typed now
+  manager.handleEvent({ session: 'w1', kind: 'stop', data: {} });
+  assert.equal(checks, 1);
+  clearTimeout(manager._pending);
+});
+
+test('landing on a closed session restarts it first', async () => {
+  const { manager, session } = managerWithSession('/tmp');
+  session.wt = { path: '/tmp', branch: 'wt-a', mainBranch: 'main', mainFolder: '/tmp' };
+  session.pty = null;
+  const restarted = [];
+  manager.restart = (id) => restarted.push(id);
+  assert.equal((await manager.land('w1')).ok, true);
+  assert.deepEqual(restarted, ['w1']);
+  assert.match(session.queue[0].text, /git merge main/);
+  clearTimeout(manager._pending);
+});
+
+test('landing needs a worktree with a main branch', async () => {
+  const { manager, session } = managerWithSession('/tmp');
+  assert.equal((await manager.land('w1')).ok, false);
+  session.wt = { path: '/tmp', branch: 'wt-a', mainBranch: null, mainFolder: '/tmp' };
+  assert.match((await manager.land('w1')).reason, /dal/);
+  clearTimeout(manager._pending);
+});
+
+test('after the agent leaves a conflict, landing is blocked and main is untouched', async () => {
+  const { main, worktree } = makeRepo();
+  commitFile(worktree, 'a.txt', 'agent version\n');
+  commitFile(main, 'a.txt', 'main version\n');
+  try {
+    git(worktree, 'merge', '-q', '--no-edit', 'main');
+  } catch {}
+  const { manager, session } = managerWithSession(worktree);
+  session.liveCwd = worktree;
+  await manager.refreshWorktrees({ force: true });
+  const mainHead = git(main, 'rev-parse', 'HEAD');
+  session.landing = { phase: 'agent', sent: true };
+  await manager._finishLanding(session);
+  assert.equal(session.landing.phase, 'blocked');
+  assert.match(session.landing.reason, /çakışma/);
+  assert.equal(git(main, 'rev-parse', 'HEAD'), mainHead);
+  clearTimeout(manager._pending);
+});
+
+test('after the agent merged main in, the branch lands and a notice says so', async () => {
+  const { main, worktree } = makeRepo();
+  commitFile(worktree, 'a.txt', 'agent work\n');
+  commitFile(main, 'b.txt', 'main work\n');
+  git(worktree, 'merge', '-q', '--no-edit', 'main');
+  const { manager, session } = managerWithSession(worktree);
+  session.liveCwd = worktree;
+  await manager.refreshWorktrees({ force: true });
+  assert.equal(session.wt.branch, 'wt-a');
+  assert.equal(session.wt.mainBranch, 'main');
+  const notices = [];
+  manager.on('notice', (text) => notices.push(text));
+  session.landing = { phase: 'agent', sent: true };
+  await manager._finishLanding(session);
+  assert.equal(session.landing, null);
+  assert.equal(git(main, 'rev-parse', 'HEAD'), git(worktree, 'rev-parse', 'HEAD'));
+  assert.match(notices[0], /ana dala alındı \(2 commit\)/);
+  clearTimeout(manager._pending);
+});
+
+test('shared files show on both worktree sessions', async () => {
+  const { main, worktree } = makeRepo();
+  const second = path.join(path.dirname(main), 'wb');
+  git(main, 'worktree', 'add', '-q', '-b', 'wt-b', second);
+  commitFile(worktree, 'a.txt', 'from a\n');
+  fs.writeFileSync(path.join(second, 'a.txt'), 'from b, not committed\n');
+  const { manager, session } = managerWithSession(worktree);
+  session.liveCwd = worktree;
+  await manager.refreshWorktrees({ force: true });
+  assert.deepEqual(session.wt.shared, [{ file: 'a.txt', with: ['wt-b'] }]);
+  assert.equal(session.wt.changed, 1);
+  clearTimeout(manager._pending);
+});
