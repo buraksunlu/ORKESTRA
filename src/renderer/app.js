@@ -1468,7 +1468,7 @@ const modalNew = {
     pendingShow = id;
     if (S.byId.has(id)) {
       pendingShow = null;
-      showInFocusedOrAdd(id);
+      showNew(id);
     }
   },
 };
@@ -1481,12 +1481,15 @@ async function quickSession() {
   pendingShow = id;
   if (S.byId.has(id)) {
     pendingShow = null;
-    showInFocusedOrAdd(id);
+    showNew(id);
   }
 }
-function showInFocusedOrAdd(id) {
-  // a new session goes into the focused pane (design), or a new pane when the screen is empty
-  showInFocused(id);
+function showNew(id) {
+  // A new session always splits the screen next to the focused pane; only with every pane taken
+  // does it go in the focused pane's place (that session keeps running in the list).
+  const full = !Layout.has(S.tree, id) && Layout.leaves(S.tree).length >= MAX_PANES;
+  show(id);
+  if (full) toast(`Ekran dolu (${MAX_PANES} bölme): yeni oturum odaktaki bölmenin yerine açıldı.`, 4000);
 }
 
 $('#np-search').addEventListener('input', (e) => modalNew.filter(e.target.value));
@@ -1694,7 +1697,7 @@ ork.on('state', (snap) => {
   if (pendingShow && S.byId.has(pendingShow)) {
     const id = pendingShow;
     pendingShow = null;
-    showInFocusedOrAdd(id);
+    showNew(id);
   }
   if (!restored) restoreView();
 });
