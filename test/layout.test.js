@@ -81,3 +81,14 @@ test('narrowing the screen to a chosen set keeps its panes in place and adds the
   assert.equal(shape(L.select(withDiff, ['a'], keepDiffOf(['a']))), 'col(a,diff:a)');
   assert.equal(L.select(screen, []), null);
 });
+
+test('a new pane splits the biggest pane; among equals, the preferred (focused) one', () => {
+  // a on the left, b and c stacked on the right: a is the biggest, so a 4th pane splits a, not c
+  const threePanes = L.insert(L.build(['a', 'b']), 'b', 'c', 'bottom'); // row(a,col(b,c))
+  assert.equal(L.biggest(threePanes, 'c'), 'a');
+  // two equal panes: the focused one
+  assert.equal(L.biggest(L.build(['a', 'b']), 'b'), 'b');
+  // focus not on any of the biggest: the first of them
+  assert.equal(L.biggest(L.build(['a', 'b', 'c', 'd']), 'x'), 'a');
+  assert.equal(L.biggest(null, 'a'), null);
+});

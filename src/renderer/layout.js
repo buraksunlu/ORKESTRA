@@ -69,6 +69,29 @@ const Layout = (() => {
   const prune = (n, keep) => map(n, (id) => (keep(id) ? id : null));
   const remove = (n, id) => prune(n, (x) => x !== id);
 
+  // Share of the whole screen each pane takes, e.g. { a: 0.5, b: 0.25, c: 0.25 }.
+  function areas(n, share = 1, out = {}) {
+    if (!n) return out;
+    if (n.k === 'leaf') {
+      out[n.id] = share;
+      return out;
+    }
+    n.kids.forEach((kid, index) => areas(kid, share * n.sizes[index], out));
+    return out;
+  }
+
+  // The pane a new one should split: the biggest, so the screen stays balanced. Among panes of equal size
+  // (within rounding), `preferred` (the focused pane) if it is one of them, otherwise the first.
+  function biggest(n, preferred) {
+    const shares = areas(n);
+    const keys = Object.keys(shares);
+    if (!keys.length) return null;
+    const largest = Math.max(...keys.map((key) => shares[key]));
+    const candidates = keys.filter((key) => largest - shares[key] < 1e-6);
+    if (candidates.includes(preferred)) return preferred;
+    return candidates[0];
+  }
+
   // The arrangement for a chosen set of sessions (saving a workspace): chosen panes already on screen
   // keep their places, the others are added next to the last pane. `alsoKeep` lets other panes stay,
   // such as a chosen session's diff. With none of them on screen, the default arrangement.
@@ -147,7 +170,7 @@ const Layout = (() => {
     return tidy(split(n.dir, keep.map((x) => x[0]), norm(keep.map((x) => (Number.isFinite(x[1]) ? x[1] : 1)))));
   }
 
-  return { leaf, split, leaves, has, build, map, prune, remove, select, replace, swap, insert, move, at, resize, valid, tidy };
+  return { leaf, split, leaves, has, build, map, prune, remove, select, biggest, replace, swap, insert, move, at, resize, valid, tidy };
 })();
 
 if (typeof module !== 'undefined') module.exports = Layout;

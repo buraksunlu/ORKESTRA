@@ -917,14 +917,19 @@ function sideFor(key) {
   return r.width >= r.height * 1.1 ? 'right' : 'bottom';
 }
 
-// Puts a session on screen: as a new pane next to the focused one while there is room, otherwise in its place.
+// Puts a session on screen: while there is room, as a new pane splitting the biggest pane (the focused one
+// among equals), so the screen stays balanced; with every pane taken, in the focused pane's place.
 function show(id) {
   if (!S.byId.has(id)) return;
   if (!Layout.has(S.tree, id)) {
     const keys = Layout.leaves(S.tree);
-    const target = keys.includes(S.focusedKey) ? S.focusedKey : keys[keys.length - 1];
-    if (!keys.length || keys.length < MAX_PANES) setTree(Layout.insert(S.tree, target, id, sideFor(target)));
-    else setTree(Layout.replace(S.tree, target, id));
+    const focusedOrLast = keys.includes(S.focusedKey) ? S.focusedKey : keys[keys.length - 1];
+    if (keys.length >= MAX_PANES) {
+      setTree(Layout.replace(S.tree, focusedOrLast, id));
+    } else {
+      const target = Layout.biggest(S.tree, focusedOrLast);
+      setTree(Layout.insert(S.tree, target, id, sideFor(target)));
+    }
     renderGrid();
   }
   setFocused(id);
