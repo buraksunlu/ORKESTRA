@@ -49,7 +49,8 @@ test('landing check: every blocking fact has its own reason', () => {
   assert.deepEqual(W.landingCheck(good), { ok: true });
   assert.match(W.landingCheck({ ...good, merging: true }).reason, /çakışma/);
   assert.match(W.landingCheck({ ...good, dirty: true }).reason, /commit/);
-  assert.match(W.landingCheck({ ...good, mainIsAncestor: false }).reason, /ana dal/);
+  // The agent may not have merged at all (it stopped to ask something): the reason must not claim main moved.
+  assert.match(W.landingCheck({ ...good, mainIsAncestor: false }).reason, /alınmamış/);
   assert.match(W.landingCheck({ ...good, mainFolderBranch: 'feature' }).reason, /main/);
 });
 

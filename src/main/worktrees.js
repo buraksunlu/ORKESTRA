@@ -54,7 +54,7 @@ function landingCheck({ dirty, merging, mainIsAncestor, mainFolderBranch, mainBr
   if (merging) return { ok: false, reason: 'Ajan çakışmayı çözmeden bitirdi.' };
   if (dirty) return { ok: false, reason: "Worktree'de commit'lenmemiş değişiklik var." };
   if (mainFolderBranch !== mainBranch) return { ok: false, reason: `Ana klasör artık ${mainBranch} dalında değil.` };
-  if (!mainIsAncestor) return { ok: false, reason: 'Bu arada ana dal ilerledi; tekrar dene.' };
+  if (!mainIsAncestor) return { ok: false, reason: 'Ana dal bu dala alınmamış: ajan birleştirmeyi yapmadı ya da ana dal bu arada ilerledi. Tekrar dene.' };
   return { ok: true };
 }
 
