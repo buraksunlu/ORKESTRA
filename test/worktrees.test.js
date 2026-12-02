@@ -281,3 +281,18 @@ test('shared files show on both worktree sessions', async () => {
   assert.equal(session.wt.changed, 1);
   clearTimeout(manager._pending);
 });
+
+test('a locked worktree (as claude may leave it) can still be removed', async () => {
+  const { main, worktree } = makeRepo();
+  commitFile(worktree, 'a.txt', 'landed work\n');
+  assert.equal((await W.fastForward(main, 'wt-a')).ok, true);
+  git(main, 'worktree', 'lock', worktree);
+  assert.equal((await W.removeWorktree(main, worktree, 'wt-a', { force: false })).ok, true);
+  assert.equal(fs.existsSync(worktree), false);
+
+  const second = makeRepo();
+  commitFile(second.worktree, 'a.txt', 'unlanded work\n');
+  git(second.main, 'worktree', 'lock', second.worktree);
+  assert.equal((await W.removeWorktree(second.main, second.worktree, 'wt-a', { force: true })).ok, true);
+  assert.equal(fs.existsSync(second.worktree), false);
+});

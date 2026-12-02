@@ -166,6 +166,9 @@ async function removeWorktree(mainFolder, worktreePath, branch, { force }) {
     const landed = (await gitResult(mainFolder, ['merge-base', '--is-ancestor', branch, 'HEAD'])).ok;
     if (!landed) return { ok: false, error: `${branch} dalı henüz ana dala alınmadı.` };
   }
+  // Claude may lock the worktree it works in; a lock alone must not stop the removal. Fails harmlessly
+  // when there is no lock. In safe mode `worktree remove` still refuses a folder with uncommitted work.
+  await gitResult(mainFolder, ['worktree', 'unlock', worktreePath]);
   const removeArgs = force ? ['worktree', 'remove', '--force', worktreePath] : ['worktree', 'remove', worktreePath];
   const removed = await gitResult(mainFolder, removeArgs);
   if (!removed.ok) return { ok: false, error: removed.stderr };

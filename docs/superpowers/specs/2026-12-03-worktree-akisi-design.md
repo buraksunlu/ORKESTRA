@@ -1,6 +1,6 @@
 # Paralel ajanlar için worktree akışı — tasarım
 
-Tarih: 3 Aralık 2026 · Durum: onay bekliyor
+Tarih: 3 Aralık 2026 · Durum: onaylandı, uygulandı
 
 ## Amaç ve neden
 
@@ -134,8 +134,8 @@ worktree oturumu açar (mevcut ⌘N worktree yolunu kullanır) ve ekranı böler
 
 - Yenileme sıklığının ince ayarı (30 sn öneridir).
 - Prompt metninin son hâli (anlamı yukarıdaki gibi kalmak şartıyla).
-- `.env` gibi git'e girmeyen dosyaların yeni worktree'ye taşınması: önce Claude Code'un bunun için yerleşik bir
-  yolu olup olmadığı belgelerinden doğrulanır; varsa kılavuzda anlatılır, yoksa bu sürümde yalnızca uyarı verilir.
+- `.env` gibi git'e girmeyen dosyaların yeni worktree'ye taşınması: Claude Code'un yerleşik `.worktreeinclude`
+  dosyası bunu yapıyor (https://code.claude.com/docs/en/worktrees); kılavuzda anlatıldı.
 
 ## Kullanım kılavuzu
 
@@ -160,8 +160,17 @@ raporlama ekranını yapsın. Her ajan kendi klasöründe ve dalında çalışı
 
 ### Dikkat edilecekler
 
-- **Git'e girmeyen dosyalar** (`.env`, `node_modules`, derleme çıktıları) yeni worktree'ye gelmez. Ajan ilk işte
-  bağımlılıkları kurmalı; gizli ayar dosyalarının nasıl taşınacağı kılavuzun son hâlinde yazılacak.
+- **Git'e girmeyen dosyalar** (`.env`, `node_modules`, derleme çıktıları) yeni worktree'ye kendiliğinden gelmez.
+  Projenin köküne bir `.worktreeinclude` dosyası koy (`.gitignore` sözdizimi); oradaki ve git'in yok saydığı dosyaları
+  Claude Code her yeni worktree'ye kopyalar. Örnek:
+  ```
+  .env
+  .env.local
+  config/secrets.json
+  ```
+  `node_modules` gibi büyük klasörleri buraya yazma; ajan ilk iş olarak bağımlılıkları kursun.
+- **Worktree, uzaktaki ana daldan başlar** (`origin/main`), yerelden değil. Yereldeki push'lanmamış commit'ler başta
+  worktree'de yoktur; "Ana dala al" sırasında ajan yerel ana dalı kendi dalına aldığı için sonuçta yine birleşir.
 - **Ortak kaynaklar ayrılmaz.** İki ajan aynı yerel veritabanına migration atarsa ya da aynı portta sunucu açarsa,
   kodları ayrı olsa da orada çakışırlar. Bu tür işleri aynı anda verme ya da birine farklı port/veritabanı söyle.
 - **Ana klasörde sen de çalışıyorsan** ve aynı dosyada commit'lenmemiş değişikliğin varsa, ORKESTRA birleştirmeyi
