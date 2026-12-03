@@ -528,6 +528,11 @@ class SessionManager extends EventEmitter {
       case 'posttool':
         this._apply(s, { type: kind });
         break;
+      case 'start':
+        // /clear ends with this (source: clear) and no Stop: the command is done, the session is free again.
+        if (data && data.source === 'clear') this._apply(s, { type: 'settle' });
+        else this._changed();
+        break;
       case 'stop':
         if (data && typeof data.last_assistant_message === 'string') {
           s.lastMsg = cleanMessage(data.last_assistant_message);
