@@ -516,6 +516,10 @@ const I18N_EN = {
   'Çalışma klasöründeki değişiklikleri incele': 'Review the changes in the working folder',
   'Değişikliklerde hata ara': 'Look for bugs in the changes',
   'Konuşmayı metin olarak dışa aktar': 'Export the conversation as text',
+  'Kaydet (Enter)': 'Save (Enter)',
+  'Vazgeç (Esc)': 'Cancel (Esc)',
+  'Düzenle (çift tık)': 'Edit (double-click)',
+  'Bu iş artık kuyrukta değil; değişiklik kaydedilmedi.': 'This job is no longer in the queue; the change was not saved.',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

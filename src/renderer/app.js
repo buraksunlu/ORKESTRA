@@ -1682,8 +1682,8 @@ $('#modal-bc').addEventListener('mousedown', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  // inline inputs (category name, project edit form) cancel themselves first
-  if (e.target && e.target.closest && e.target.closest('.np-inline, .np-edit')) return;
+  // inline inputs (category name, project edit form, a queued job being edited) cancel themselves first
+  if (e.target && e.target.closest && e.target.closest('.np-inline, .np-edit, .q-edit')) return;
   if (modelMenu) {
     e.preventDefault();
     closeModelMenu();

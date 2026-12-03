@@ -150,6 +150,18 @@ class SessionManager extends EventEmitter {
     this._changed();
   }
 
+  // New text for a job still waiting in the queue. False when the job is gone (already sent or removed) or the
+  // text is empty; the × button is how a job is removed.
+  editQueued(id, itemId, text) {
+    const s = this.sessions.get(id);
+    const item = s && s.queue.find((q) => q.id === itemId);
+    const t = String(text || '').trim();
+    if (!item || !t) return false;
+    item.text = t;
+    this._changed();
+    return true;
+  }
+
   moveQueued(id, itemId, delta) {
     const s = this.sessions.get(id);
     if (!s) return;

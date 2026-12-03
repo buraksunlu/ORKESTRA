@@ -234,6 +234,26 @@ test('queue: sends one message at a time, only when the session is free, honouri
   clearTimeout(m._pending);
 });
 
+test('queue: a waiting job can be edited in place; empty text or a job that is gone changes nothing', () => {
+  const { SessionManager } = require('../src/main/sessions');
+  const m = new SessionManager({ claude: '/usr/bin/true', PATH: process.env.PATH, settingsPath: '/dev/null', inboxDir: '/tmp' });
+  clearInterval(m.gitTimer);
+  clearInterval(m.remoteTimer);
+  const s = m._newRecord({ id: 'e1', cwd: '/tmp' });
+  m.sessions.set('e1', s);
+  m.order.push('e1');
+  const first = m.enqueue('e1', 'first job');
+  const second = m.enqueue('e1', 'second job');
+  assert.equal(m.editQueued('e1', second, '  second job, fixed\nwith a new line  '), true);
+  assert.deepEqual(s.queue.map((q) => q.text), ['first job', 'second job, fixed\nwith a new line']);
+  assert.equal(s.queue[1].id, second, 'keeps its place and id');
+  assert.equal(m.editQueued('e1', first, '   '), false, 'empty text');
+  assert.equal(s.queue[0].text, 'first job');
+  assert.equal(m.editQueued('e1', 'gone', 'text'), false, 'job no longer in the queue');
+  assert.equal(m.editQueued('nobody', first, 'text'), false, 'unknown session');
+  clearTimeout(m._pending);
+});
+
 test('temporary sessions: shown in the snapshot, never written to the workspace file', () => {
   const { SessionManager } = require('../src/main/sessions');
   const m = new SessionManager({ claude: '/usr/bin/true', PATH: process.env.PATH, settingsPath: '/dev/null', inboxDir: '/tmp' });

@@ -577,6 +577,7 @@ const calls = {
   enqueue: (id, text, front) => mgr.enqueue(id, text, { front: !!front }),
   dequeue: (id, itemId) => mgr.dequeue(id, itemId),
   moveQueued: (id, itemId, delta) => mgr.moveQueued(id, itemId, delta),
+  editQueued: (id, itemId, text) => mgr.editQueued(id, itemId, text),
   pauseQueue: (id, paused) => mgr.pauseQueue(id, paused),
   sendQueued: (id, force) => mgr.sendQueued(id, { force: !!force }),
   sendOrQueue: (id, text, urgent) => mgr.sendOrQueue(id, text, { urgent: !!urgent }),

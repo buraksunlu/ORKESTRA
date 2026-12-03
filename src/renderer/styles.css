@@ -370,6 +370,7 @@ select.input { appearance: auto; padding: 6px 8px; }
 .q-acts .hbtn:hover:not(:disabled) { color: var(--text); }
 .q-acts .hbtn:disabled { opacity: .3; cursor: default; }
 .q-input { margin: 4px 0 6px; font-size: 12px; }
+.q-edit { grid-column: 1; width: 100%; font: 12px/1.4 var(--mono); resize: vertical; }
 
 /* ---------------------------------------------------------------- diff line numbers and comments */
 .dl { display: flex; }

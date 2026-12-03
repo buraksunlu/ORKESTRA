@@ -27,6 +27,7 @@ setInterval(async () => {
     if (!queueDue(s, now)) continue;
     if (queueInFlight.get(s.id) > now - 2500) continue;
     if (promptDraft(s.id)) continue; // never append to what the user is typing
+    if (queueBeingEdited(s.id)) continue; // a job whose text is being changed must not go out half-edited
     queueInFlight.set(s.id, now);
     const r = await ork.call('sendQueued', s.id, false);
     if (r && r.ok && r.item && r.item.kind === 'resume') toast(translate('▶ {name}: limit sıfırlandı, devam ediyor', { name: s.name }), 4000);
@@ -42,6 +43,12 @@ function setQueueDraft(id, text) {
   if (text) queueDrafts.set(id, text);
   else queueDrafts.delete(id);
   localStorage.setItem('queueDrafts', JSON.stringify(Object.fromEntries(queueDrafts)));
+}
+
+// Read from the page rather than kept in a variable, so a queue window closed in any way never leaves it stuck.
+function queueBeingEdited(id) {
+  const pop = document.querySelector('.queue-pop');
+  return !!pop && pop.dataset.queueFor === id && !!pop.querySelector('.q-edit');
 }
 
 // ⌘V in a queue text box reaches the box itself, not the app menu: the browser pastes text on its own but has
@@ -66,6 +73,23 @@ function clipboardImage(clipboardData) {
   return null;
 }
 
+// The queue text box that has the focus, with its caret, so a re-render can put both back.
+function focusedQueueBox(box) {
+  const active = document.activeElement;
+  if (!active || !box.contains(active)) return null;
+  const className = ['q-input', 'q-edit'].find((name) => active.classList.contains(name));
+  if (!className) return null;
+  return { className, start: active.selectionStart, end: active.selectionEnd };
+}
+
+function restoreQueueFocus(box, saved) {
+  if (!saved) return;
+  const again = box.querySelector(`.${saved.className}`);
+  if (!again) return;
+  again.focus();
+  again.setSelectionRange(saved.start, saved.end);
+}
+
 // The ≡ button and ⌘⇧L: open the session's queue, or close it when it is already open.
 function toggleQueue(id, anchor) {
   if (modelMenu && modelMenu.dataset.queueFor === id) return closeModelMenu();
@@ -78,16 +102,71 @@ function openQueue(id, anchor) {
   if (!s) return;
   const box = el('div', 'popover queue-pop');
   box.dataset.queueFor = id;
+  // The job being edited and its unsaved text. Kept outside render() because every state update re-renders.
+  let editing = null;
+  const focusNewJobBox = () => {
+    const input = box.querySelector('.q-input');
+    if (input) input.focus();
+  };
+  const startEdit = (q) => {
+    editing = { itemId: q.id, text: q.text };
+    render();
+    restoreQueueFocus(box, { className: 'q-edit', start: q.text.length, end: q.text.length });
+  };
+  const cancelEdit = () => {
+    editing = null;
+    render();
+    focusNewJobBox();
+  };
+  // Cleared before the await: the state update the edit triggers re-renders the window. Saving empty text
+  // changes nothing; the × button is how a job is removed.
+  const saveEdit = async () => {
+    if (!editing) return;
+    const { itemId, text } = editing;
+    editing = null;
+    if (text.trim()) {
+      const saved = await ork.call('editQueued', id, itemId, text);
+      if (!saved) toast(translate('Bu iş artık kuyrukta değil; değişiklik kaydedilmedi.'));
+    }
+    render();
+    focusNewJobBox();
+  };
+  const editBox = () => {
+    const input = el('textarea', 'input q-edit');
+    input.value = editing.text;
+    // At least four rows: a long one-line job wraps, and a short box would hide most of it.
+    input.rows = Math.min(8, Math.max(4, editing.text.split('\n').length + 1));
+    input.oninput = () => {
+      editing.text = input.value;
+    };
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        saveEdit();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        cancelEdit();
+      }
+    };
+    input.addEventListener('paste', (e) => pasteImageIntoQueue(e, '.q-edit'));
+    return input;
+  };
   const render = () => {
     const cur = S.byId.get(id) || s;
     box.textContent = '';
+    // The job was sent or removed while being edited ("send now", another window): nothing left to edit.
+    if (editing && !cur.queue.some((q) => q.id === editing.itemId)) editing = null;
     const title = el('div', 'pop-title', translate('Kuyruk · {name}', { name: cur.name }));
     box.appendChild(title);
     if (!cur.queue.length) box.appendChild(el('div', 'pop-note', translate('Boş. Buraya yazdıkların sırayla, her biri bir önceki iş bitince gönderilir.')));
     cur.queue.forEach((q, i) => {
       const it = el('div', 'q-item');
-      const txt = el('div', 'q-text', q.text);
-      txt.title = q.text;
+      const isEditing = !!editing && editing.itemId === q.id;
+      // The "continue after the limit" job is the app's own; it is not edited.
+      const editable = q.kind !== 'resume';
+      const txt = isEditing ? editBox() : el('div', 'q-text', q.text);
+      if (!isEditing) txt.title = q.text;
+      if (!isEditing && editable) txt.ondblclick = () => startEdit(q);
       const meta = el('div', 'q-meta');
       if (q.kind === 'resume') meta.appendChild(el('span', 'o', translate('⏰ {time} sonrası · limit sonrası devam', { time: hhmm(q.notBefore) })));
       else if (q.notBefore && q.notBefore > Date.now()) meta.appendChild(el('span', 'o', `⏰ ${hhmm(q.notBefore)}`));
@@ -103,9 +182,15 @@ function openQueue(id, anchor) {
         };
         acts.appendChild(x);
       };
-      b('↑', translate('Yukarı'), () => ork.call('moveQueued', id, q.id, -1), i === 0);
-      b('↓', translate('Aşağı'), () => ork.call('moveQueued', id, q.id, +1), i === cur.queue.length - 1);
-      b('×', translate('Kuyruktan çıkar'), () => ork.call('dequeue', id, q.id));
+      if (isEditing) {
+        b('✓', translate('Kaydet (Enter)'), saveEdit);
+        b('↩', translate('Vazgeç (Esc)'), cancelEdit);
+      } else {
+        if (editable) b('✎', translate('Düzenle (çift tık)'), () => startEdit(q));
+        b('↑', translate('Yukarı'), () => ork.call('moveQueued', id, q.id, -1), i === 0);
+        b('↓', translate('Aşağı'), () => ork.call('moveQueued', id, q.id, +1), i === cur.queue.length - 1);
+        b('×', translate('Kuyruktan çıkar'), () => ork.call('dequeue', id, q.id));
+      }
       it.append(txt, meta, acts);
       box.appendChild(it);
     });
@@ -162,12 +247,9 @@ function openQueue(id, anchor) {
   };
   const { ta } = render();
   box._rerender = () => {
-    const focused = document.activeElement && document.activeElement.classList.contains('q-input');
-    const r = render(); // the text comes back from queueDrafts
-    if (focused) {
-      r.ta.focus();
-      r.ta.setSelectionRange(r.ta.value.length, r.ta.value.length);
-    }
+    const focused = focusedQueueBox(box);
+    render(); // the texts come back from queueDrafts and `editing`
+    restoreQueueFocus(box, focused);
   };
   document.body.appendChild(box);
   const r = anchor.getBoundingClientRect();
