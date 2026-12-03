@@ -16,19 +16,33 @@ function member(s) {
 
 const key = (name) => name.trim().toLocaleLowerCase('tr');
 
-// Adds a workspace, or replaces the members and layout of the one with the same name.
+// Same session: same id, or the same conversation (a closed member resumed under a new session id).
+function isSameSession(saved, session) {
+  if (saved.id === session.id) return true;
+  return !!session.claudeId && saved.claudeId === session.claudeId;
+}
+
+// Takes the session out of every workspace's members. Workspaces left empty stay, so their name is kept.
+function withoutSession(list, session) {
+  return list.map((sp) => ({ ...sp, members: sp.members.filter((m) => !isSameSession(m, session)) }));
+}
+
+// Adds a workspace, or replaces the members and layout of the one with the same name. A session lives in one
+// workspace only, like a file in a folder: saving it here takes it out of any other workspace.
 function upsert(list, { name, members, layout = null }) {
   const n = String(name || '').trim();
   if (!n) throw new Error(translate('Çalışma alanının adı boş olamaz.'));
   if (!members || !members.length) throw new Error(translate('Ekranda en az bir oturum olmalı.'));
   const ms = members.slice(0, MAX).map(member);
-  const i = list.findIndex((x) => key(x.name) === key(n));
+  let out = list;
+  for (const m of ms) out = withoutSession(out, m);
+  const i = out.findIndex((x) => key(x.name) === key(n));
   if (i >= 0) {
-    const out = list.slice();
-    out[i] = { ...list[i], name: n, members: ms, layout };
+    out = out.slice();
+    out[i] = { ...out[i], name: n, members: ms, layout };
     return out;
   }
-  return [...list, { id: crypto.randomUUID(), name: n, members: ms, layout }];
+  return [...out, { id: crypto.randomUUID(), name: n, members: ms, layout }];
 }
 
 function rename(list, id, name) {
@@ -56,4 +70,4 @@ function sync(list, live) {
   }));
 }
 
-module.exports = { upsert, rename, remove, sync, findLive, member, MAX };
+module.exports = { upsert, rename, remove, sync, findLive, member, withoutSession, MAX };

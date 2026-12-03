@@ -64,6 +64,31 @@ test('a workspace keeps at most six sessions, needs a name and at least one sess
   assert.throws(() => spaces.upsert([], { name: 'Y', members: [] }));
 });
 
+test('a session lives in one workspace: saving it into another moves it there', () => {
+  let list = spaces.upsert([], { name: 'Backend', members: [m('a'), m('b')] });
+  list = spaces.upsert(list, { name: 'Game', members: [m('b'), m('c')] });
+  assert.deepEqual(list.map((x) => [x.name, x.members.map((y) => y.id)]), [['Backend', ['a']], ['Game', ['b', 'c']]]);
+});
+
+test('a session resumed under a new id still counts as the same member, by its conversation id', () => {
+  let list = spaces.upsert([], { name: 'Backend', members: [m('old', { claudeId: 'conv1' })] });
+  list = spaces.upsert(list, { name: 'Game', members: [m('new', { claudeId: 'conv1' })] });
+  assert.deepEqual(list[0].members, []);
+});
+
+test('a workspace emptied by a move stays, so its name and shortcut are not lost', () => {
+  let list = spaces.upsert([], { name: 'Backend', members: [m('a')] });
+  list = spaces.upsert(list, { name: 'Game', members: [m('a')] });
+  assert.deepEqual(list.map((x) => [x.name, x.members.length]), [['Backend', 0], ['Game', 1]]);
+});
+
+test('withoutSession takes a session out of its workspace and leaves the others alone', () => {
+  let list = spaces.upsert([], { name: 'Backend', members: [m('a'), m('b')] });
+  list = spaces.upsert(list, { name: 'Game', members: [m('c')] });
+  list = spaces.withoutSession(list, m('b'));
+  assert.deepEqual(list.map((x) => x.members.map((y) => y.id)), [['a'], ['c']]);
+});
+
 test('rename and remove', () => {
   let list = spaces.upsert([], { name: 'A', members: [m('a')] });
   list = spaces.upsert(list, { name: 'B', members: [m('b')] });

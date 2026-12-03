@@ -219,10 +219,12 @@ let dragId = null;
 const collapsed = new Set(JSON.parse(localStorage.getItem('collapsedGroups') || '[]'));
 
 // Sessions grouped by their project's category (set in the ⌘N picker). No categories in use: one flat group.
-// Temporary sessions are left out: they live only in their pane.
-function sessionGroups() {
+// Temporary sessions are left out: they live only in their pane. Sessions in a workspace are listed under it
+// (extras.js), so the main list leaves them out unless asked, as the workspace picker does.
+function sessionGroups({ hideWorkspaceMembers = true } = {}) {
   const cats = S.categories || [];
-  const listed = S.sessions.filter((s) => !s.temporary);
+  const inWorkspace = hideWorkspaceMembers && typeof workspaceSessionIds === 'function' ? workspaceSessionIds() : new Set();
+  const listed = S.sessions.filter((s) => !s.temporary && !inWorkspace.has(s.id));
   const used = listed.some((s) => s.category && cats.some((k) => k.id === s.category));
   if (!used) return [{ key: null, title: null, items: listed }];
   const groups = [];
@@ -354,6 +356,7 @@ function renderList() {
   list.textContent = '';
   const groups = sessionGroups();
   S.displayOrder = [];
+  if (typeof appendSpaces === 'function') appendSpaces(list);
   for (const g of groups) {
     if (g.title) list.appendChild(groupHeader(g));
     for (const s of g.items) {
@@ -363,7 +366,6 @@ function renderList() {
     }
   }
   list.scrollTop = scroll;
-  if (typeof renderSpaces === 'function') renderSpaces();
 }
 
 // ------------------------------------------------------------------ panes (stage)

@@ -401,55 +401,137 @@ function spaceIsOnScreen(sp) {
   return ids.length === S.visible.length && ids.every((id) => id && S.visible.includes(id));
 }
 
-function renderSpaces() {
-  const box = $('#spaces');
-  if (!box) return;
-  box.textContent = '';
-  const list = S.spaces || [];
+// Each workspace with its members: the live session, or null when it is closed. A session shows under the first
+// workspace that has it (saves from before the move-on-save rule could put one in two), so it never appears twice.
+function workspaceMembers() {
+  const claimed = new Set();
+  const bySpace = new Map();
+  for (const sp of S.spaces || []) {
+    const members = [];
+    for (const saved of sp.members) {
+      const live = liveOf(saved);
+      if (live && claimed.has(live.id)) continue;
+      if (live) claimed.add(live.id);
+      members.push({ saved, live });
+    }
+    bySpace.set(sp.id, members);
+  }
+  return { bySpace, claimed };
+}
+
+// Ids of the sessions shown under a workspace; the main list leaves them out.
+function workspaceSessionIds() {
+  return workspaceMembers().claimed;
+}
+
+function workspaceOf(sessionId) {
+  const { bySpace } = workspaceMembers();
+  const owner = (S.spaces || []).find((sp) => bySpace.get(sp.id).some((x) => x.live && x.live.id === sessionId));
+  return owner || null;
+}
+
+// Workspaces are closed (members hidden) until opened, and stay as left across restarts.
+const expandedSpaces = new Set(JSON.parse(localStorage.getItem('expandedSpaces') || '[]'));
+
+function setSpaceExpanded(id, expanded) {
+  if (expanded) expandedSpaces.add(id);
+  else expandedSpaces.delete(id);
+  localStorage.setItem('expandedSpaces', JSON.stringify([...expandedSpaces]));
+}
+
+// The workspaces section at the top of the sidebar list, like folders: a row per workspace, its sessions under it
+// when expanded. Members get their ⌘1-9 numbers first, even while hidden, as in a collapsed category.
+function appendSpaces(list) {
+  const box = el('div', 'spaces');
+  box.appendChild(spacesHead());
+  list.appendChild(box);
+  if (!(S.spaces || []).length) {
+    const hint = el('div', 'sp-hint muted', translate('İstediğin oturumları seçip kaydet, sonra tek tıkla geri getir.'));
+    hint.onclick = () => modalSpace.show();
+    box.appendChild(hint);
+    return;
+  }
+  const { bySpace } = workspaceMembers();
+  S.spaces.forEach((sp, index) => {
+    const members = bySpace.get(sp.id);
+    const expanded = expandedSpaces.has(sp.id);
+    box.appendChild(spaceRow(sp, index, members, expanded));
+    for (const { saved, live } of members) {
+      if (live) S.displayOrder.push(live.id);
+      if (!expanded) continue;
+      if (live) box.appendChild(memberRow(live));
+      else box.appendChild(closedMemberRow(sp, saved));
+    }
+    if (expanded && !members.length) box.appendChild(el('div', 'sp-empty muted', translate('Boş · sağ tık: güncelle ya da sil')));
+  });
+}
+
+function spacesHead() {
   const head = el('div', 'sp-head');
   head.appendChild(el('span', '', translate('Çalışma alanları')));
   const add = el('button', 'sp-add', '＋');
   add.title = translate('Çalışma alanı kaydet: oturumları seç (⌘⇧S)');
   add.onclick = () => modalSpace.show();
   head.appendChild(add);
-  box.appendChild(head);
-  if (!list.length) {
-    const hint = el('div', 'sp-hint muted', translate('İstediğin oturumları seçip kaydet, sonra tek tıkla geri getir.'));
-    hint.onclick = () => modalSpace.show();
-    box.appendChild(hint);
-    return;
-  }
-  const chips = el('div', 'sp-chips');
-  list.forEach((sp, i) => {
-    const c = el('button', `sp-chip${spaceIsOnScreen(sp) ? ' on' : ''}`);
-    c.appendChild(el('span', 'sp-name', sp.name));
-    const dots = el('span', 'sp-dots');
-    let ask = false;
-    let done = false;
-    for (const m of sp.members) {
-      const s = liveOf(m);
-      const st = s ? s.state : 'closed';
-      if (st === 'ask') ask = true;
-      if (st === 'done') done = true;
-      dots.appendChild(el('i', `st-${st}`));
-    }
-    c.appendChild(dots);
-    if (ask) c.classList.add('st-ask');
-    else if (done) c.classList.add('st-done');
-    const members = sp.members.map((m) => {
-      const closedNote = liveOf(m) ? '' : translate(' (kapalı, açınca devam eder)');
-      return `• ${m.name}${closedNote}`;
-    });
-    const shortcut = i < 9 ? ` (⌘⌥${i + 1})` : '';
-    c.title = `${members.join('\n')}\n\n${translate('Tıkla: ekrana getir{shortcut} · Sağ tık: güncelle, yeniden adlandır, sil', { shortcut })}`;
-    c.onclick = () => openSpace(sp.id);
-    c.oncontextmenu = (e) => {
-      e.preventDefault();
-      spaceMenu(sp, c);
-    };
-    chips.appendChild(c);
+  return head;
+}
+
+// A workspace row: click brings it on screen and shows its sessions; the caret only shows or hides them.
+function spaceRow(sp, index, members, expanded) {
+  const row = el('div', `sp-row${expanded ? '' : ' collapsed'}${spaceIsOnScreen(sp) ? ' on' : ''}`);
+  const caret = el('span', 'caret', expanded ? '▾' : '▸');
+  caret.title = expanded ? translate('Daralt') : translate('Genişlet');
+  caret.onclick = (e) => {
+    e.stopPropagation();
+    setSpaceExpanded(sp.id, !expanded);
+    renderList();
+  };
+  row.append(caret, el('span', 'sp-name', sp.name), spaceDots(members, row, expanded));
+  row.title = spaceTitle(sp, index);
+  row.onclick = () => {
+    setSpaceExpanded(sp.id, true);
+    openSpace(sp.id);
+    renderList();
+  };
+  row.oncontextmenu = (e) => {
+    e.preventDefault();
+    spaceMenu(sp, row);
+  };
+  return row;
+}
+
+// A dot per member in its state color. A closed workspace glows when something inside is done or waiting.
+function spaceDots(members, row, expanded) {
+  const dots = el('span', 'sp-dots');
+  const states = members.map((x) => (x.live ? x.live.state : 'closed'));
+  for (const state of states) dots.appendChild(el('i', `st-${state}`));
+  if (expanded) return dots;
+  if (states.includes('ask')) row.classList.add('st-ask');
+  else if (states.includes('done')) row.classList.add('st-done');
+  return dots;
+}
+
+function spaceTitle(sp, index) {
+  const members = sp.members.map((m) => {
+    const closedNote = liveOf(m) ? '' : translate(' (kapalı, açınca devam eder)');
+    return `• ${m.name}${closedNote}`;
   });
-  box.appendChild(chips);
+  const shortcut = index < 9 ? ` (⌘⌥${index + 1})` : '';
+  return `${members.join('\n')}\n\n${translate('Tıkla: ekrana getir{shortcut} · Sağ tık: güncelle, yeniden adlandır, sil', { shortcut })}`;
+}
+
+function memberRow(session) {
+  const row = sessionRow(session, S.displayOrder.length);
+  row.classList.add('in-space');
+  return row;
+}
+
+// A member whose session is closed: shown so the workspace does not look smaller; opening the workspace resumes it.
+function closedMemberRow(sp, saved) {
+  const row = el('div', 'sp-closed');
+  row.append(el('span', 'sp-closed-name', saved.name), el('span', 'muted', translate('kapalı · alanı açınca devam eder')));
+  row.onclick = () => openSpace(sp.id);
+  return row;
 }
 
 function spaceMenu(sp, anchor) {
@@ -554,7 +636,7 @@ const modalSpace = {
     const list = $('#sp-list');
     const scroll = list.scrollTop;
     list.textContent = '';
-    for (const group of sessionGroups()) {
+    for (const group of sessionGroups({ hideWorkspaceMembers: false })) {
       if (group.title) list.appendChild(el('div', 'spk-group', group.title));
       for (const s of group.items) list.appendChild(this.pickRow(s));
     }
@@ -590,7 +672,7 @@ const modalSpace = {
   hint() {
     const v = $('#sp-name').value.trim().toLocaleLowerCase('tr');
     const same = !this.rename && (S.spaces || []).find((x) => x.name.toLocaleLowerCase('tr') === v);
-    $('#sp-note').textContent = same ? translate('“{name}” zaten var: üzerine yazılacak.', { name: same.name }) : this.rename ? '' : translate('Bölme düzeni de kaydedilir. Kapalı oturumlar açılırken kaldığı yerden devam eder.');
+    $('#sp-note').textContent = same ? translate('“{name}” zaten var: üzerine yazılacak.', { name: same.name }) : this.rename ? '' : translate('Bölme düzeni de kaydedilir. Başka bir alandaki (🗂) oturumu seçersen buraya taşınır.');
   },
   hide() {
     this.open = false;
@@ -622,7 +704,9 @@ const modalSpace = {
 // One line under a session's name in the picker: its folder, whether it is on screen, its state.
 function pickInfo(s) {
   const parts = [`📁 ${dirLabel(s)}`];
-  if (S.visible.includes(s.id)) parts.push('ekranda');
+  if (S.visible.includes(s.id)) parts.push(translate('ekranda'));
+  const space = workspaceOf(s.id);
+  if (space) parts.push(`🗂 ${space.name}`);
   const state = chipText(s);
   if (state) parts.push(state);
   return parts.join(' · ');
@@ -664,6 +748,17 @@ Object.assign(commands, {
   openSpace: (id) => openSpace(id),
 });
 
+// In the session's right-click menu: back to the main list, still running.
+function removeFromSpaceItem(id, space) {
+  const item = el('div', 'pop-item');
+  item.append(el('div', 'pi-name', translate('Çalışma alanından çıkar')), el('div', 'pi-sub', translate('“{space}” içinden; oturum açık kalır, listeye döner', { space: space.name })));
+  item.onclick = () => {
+    closeModelMenu();
+    ork.call('removeFromSpace', id);
+  };
+  return item;
+}
+
 // Rename a session: a small box under the row or pane title. Enter saves, Esc cancels, empty = folder name.
 function renameSessionMenu(id, anchor) {
   const s = S.byId.get(id);
@@ -677,6 +772,8 @@ function renameSessionMenu(id, anchor) {
   input.placeholder = translate('Boş bırakırsan klasör adı kullanılır');
   box.appendChild(input);
   box.appendChild(el('div', 'pop-note', translate('Enter kaydet · Esc vazgeç')));
+  const space = workspaceOf(id);
+  if (space) box.appendChild(removeFromSpaceItem(id, space));
   const save = async () => {
     const name = input.value;
     closeModelMenu();

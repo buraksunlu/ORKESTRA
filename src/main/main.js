@@ -620,10 +620,18 @@ const calls = {
     ws.spaces = spaces.remove(ws.spaces || [], id);
     spacesChanged();
   },
+  // Back to the main list: the session leaves its workspace but keeps running.
+  removeFromSpace: (sessionId) => {
+    const s = mgr.sessions.get(sessionId);
+    if (!s) return;
+    ws.spaces = spaces.withoutSession(ws.spaces || [], s);
+    spacesChanged();
+  },
   // Brings every member up (resuming closed ones) and returns their ids in screen order.
   openSpace: (id) => {
     const sp = (ws.spaces || []).find((x) => x.id === id);
     if (!sp) return { error: translate('Çalışma alanı bulunamadı.') };
+    if (!sp.members.length) return { error: translate('Bu çalışma alanı boş: sağ tıkla güncelle ya da sil.') };
     const ids = [];
     const missing = [];
     const map = {}; // saved member id -> live session id (the layout tree uses the saved ids)
