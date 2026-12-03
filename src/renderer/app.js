@@ -266,7 +266,9 @@ function sessionRow(s, num) {
   row.draggable = true;
   row.dataset.id = s.id;
   row.appendChild(el('span', 'dot'));
-  row.appendChild(el('div', 'name', `${num <= 9 ? num + '  ' : ''}${s.name}`));
+  const nameLine = el('div', 'name', `${num <= 9 ? num + '  ' : ''}${s.name}`);
+  if (s.unpluggedDisk) nameLine.appendChild(diskMark(s.unpluggedDisk));
+  row.appendChild(nameLine);
   const badge = { done: 'bitti', ask: 'izin' }[s.state];
   if (badge) row.appendChild(el('span', 'badge', badge));
   const g = s.git;
@@ -292,7 +294,7 @@ function sessionRow(s, num) {
     const b = el('button', 'restart', '↻ yeniden başlat');
     b.onclick = (e) => {
       e.stopPropagation();
-      ork.call('restart', s.id);
+      restartSession(s.id);
       show(s.id);
     };
     row.appendChild(b);
@@ -522,7 +524,7 @@ function renderHead(id) {
       ex = el('div', 'pane-exited');
       ex.appendChild(el('span', 'muted', 'Claude oturumu kapandı.'));
       const b = el('button', 'btn primary', '↻ Yeniden başlat');
-      b.onclick = () => ork.call('restart', id);
+      b.onclick = () => restartSession(id);
       ex.appendChild(b);
       body.appendChild(ex);
     }
@@ -983,6 +985,18 @@ function removePane(key) {
   pushView();
 }
 
+// 💾 next to a session or project whose folder is on an external disk that is not plugged in.
+function diskMark(diskName) {
+  const mark = el('span', 'disk-off', ' 💾');
+  mark.title = `${diskName} takılı değil`;
+  return mark;
+}
+
+async function restartSession(id) {
+  const result = await ork.call('restart', id);
+  if (result && !result.ok) toast(result.reason, 4000);
+}
+
 async function closeSession(id) {
   const ok = await ork.call('closeSession', id);
   if (ok) {
@@ -1201,9 +1215,15 @@ const modalNew = {
       for (const x of items) {
         const i = this.flat.length;
         this.flat.push(x);
-        const it = el('div', `np-item${i === this.active ? ' active' : ''}${x.missing ? ' missing' : ''}`);
+        // A folder on an unplugged disk is greyed, not struck through: it comes back with the disk.
+        let folderState = '';
+        if (x.disk) folderState = ' unplugged';
+        else if (x.missing) folderState = ' missing';
+        const it = el('div', `np-item${i === this.active ? ' active' : ''}${folderState}`);
         it.appendChild(el('span', 'n', x.name));
-        it.appendChild(el('span', 'p', x.missing ? 'bulunamadı' : shortPath(x.path)));
+        const where = el('span', 'p', x.missing && !x.disk ? 'bulunamadı' : shortPath(x.path));
+        if (x.disk) where.appendChild(diskMark(x.disk));
+        it.appendChild(where);
         it.title = x.path;
         it.onclick = () => this.select(i);
         it.ondblclick = () => !x.missing && this.start(x.path);
@@ -1343,6 +1363,10 @@ const modalNew = {
       box.appendChild(crow);
     }
 
+    if (x.missing && x.disk) {
+      box.appendChild(el('div', 'np-warn', `💾 ${x.disk} takılı değil.`));
+      return;
+    }
     if (x.missing) {
       box.appendChild(el('div', 'np-warn', 'Bu klasör bulunamadı. Taşındıysa “Düzenle” ile yeni yolunu gir.'));
       return;

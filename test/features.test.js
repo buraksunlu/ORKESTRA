@@ -224,3 +224,16 @@ test('temporary sessions: shown in the snapshot, never written to the workspace 
   assert.deepEqual(shown.map((s) => [s.id, s.temporary]), [['kept', false], ['throwaway', true]]);
   assert.deepEqual(m.saved().map((s) => s.id), ['kept']);
 });
+
+test('a session on an unplugged disk is kept: not started, still saved as running, restart refused until the disk is back', () => {
+  const { SessionManager } = require('../src/main/sessions');
+  const m = new SessionManager({ claude: '/usr/bin/true', PATH: process.env.PATH, settingsPath: '/dev/null', inboxDir: '/tmp' });
+  clearInterval(m.gitTimer);
+  clearInterval(m.remoteTimer);
+  const id = m.restore({ id: 'ssd1', cwd: '/Volumes/OrkestraTestNoSuchDisk/Projects/Game', alive: true });
+  const s = m.sessions.get(id);
+  assert.equal(s.pty, null, 'claude is not started');
+  assert.equal(m.snapshot().sessions[0].unpluggedDisk, 'OrkestraTestNoSuchDisk');
+  assert.equal(m.saved()[0].alive, true, 'starts again on the next launch once the disk is back');
+  assert.deepEqual(m.restart(id), { ok: false, reason: '💾 OrkestraTestNoSuchDisk takılı değil.' });
+});

@@ -104,3 +104,10 @@ test('the deepest project decides when projects are nested', () => {
   assert.equal(C.categoryOf(c, `${P}/mono/apps/web/src`), b.id);
   assert.equal(C.categoryOf(c, `${P}/mono/apps/api`), a.id);
 });
+
+test('a recent folder on an unplugged disk stays in the list, marked with the disk name', () => {
+  const recent = ['/Volumes/External/Projects/Game', '/gone'];
+  const secs = C.sections({}, { recent, exists: () => false, unplugged: (p) => (p.startsWith('/Volumes/External/') ? 'External' : null) });
+  const recentSection = secs.find((s) => s.key === 'recent');
+  assert.deepEqual(recentSection.items.map((i) => [i.path, i.missing, i.disk]), [['/Volumes/External/Projects/Game', true, 'External']]);
+});

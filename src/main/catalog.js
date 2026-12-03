@@ -141,7 +141,9 @@ function prune(c) {
 }
 
 // Sections for the picker, in display order.
-function sections(c0, { discovered = [], recent = [], home = null, exists = () => true } = {}) {
+// `unplugged(path)` names the disk a missing folder is on when that disk is not plugged in; such recent
+// folders stay in the list, marked, instead of disappearing until the disk is back.
+function sections(c0, { discovered = [], recent = [], home = null, exists = () => true, unplugged = () => null } = {}) {
   const c = normalize(c0);
   const hidden = new Set(c.hidden);
   const byPath = new Map();
@@ -152,12 +154,17 @@ function sections(c0, { discovered = [], recent = [], home = null, exists = () =
     const base = byPath.get(it.path) || { path: it.path, name: path.basename(it.path), category: null, discovered: false };
     byPath.set(it.path, { ...base, name: it.name || base.name, category: it.category || null, custom: true });
   }
-  for (const v of byPath.values()) v.missing = !exists(v.path);
+  const markMissing = (v) => {
+    v.missing = !exists(v.path);
+    v.disk = v.missing ? unplugged(v.path) : null;
+    return v;
+  };
+  for (const v of byPath.values()) markMissing(v);
   const sortByName = (a, b) => a.name.localeCompare(b.name, 'tr');
   const out = [];
   const rec = recent
-    .map((p) => byPath.get(p) || { path: p, name: path.basename(p), category: null, discovered: false })
-    .filter((x) => !x.missing && exists(x.path));
+    .map((p) => byPath.get(p) || markMissing({ path: p, name: path.basename(p), category: null, discovered: false }))
+    .filter((x) => !x.missing || x.disk);
   if (rec.length) out.push({ key: 'recent', title: 'Son kullanılanlar', items: rec });
   for (const k of c.categories) {
     out.push({ key: k.id, title: k.name, catId: k.id, items: [...byPath.values()].filter((v) => v.category === k.id).sort(sortByName) });

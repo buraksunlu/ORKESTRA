@@ -13,6 +13,7 @@ const catalog = require('./catalog');
 const spaces = require('./spaces');
 const { gitDiff } = require('./git');
 const worktrees = require('./worktrees');
+const { unpluggedDisk } = require('./disks');
 const { searchConversations } = require('./search');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
@@ -364,6 +365,7 @@ function folderList() {
       recent: ws.recent,
       home: os.homedir(),
       exists: (p) => fs.existsSync(p),
+      unplugged: (p) => unpluggedDisk(p),
     }),
     categories: ws.catalog.categories,
   };
@@ -804,7 +806,9 @@ app.whenReady().then(() => {
 
   win.webContents.once('did-finish-load', () => {
     for (const saved of ws.sessions) {
-      if (saved && saved.id && saved.cwd && fs.existsSync(saved.cwd)) mgr.restore(saved);
+      // A session on an unplugged disk is kept too (marked 💾), so it is not lost from the list and the file.
+      const folderReachable = saved && saved.cwd && (fs.existsSync(saved.cwd) || unpluggedDisk(saved.cwd));
+      if (saved && saved.id && folderReachable) mgr.restore(saved);
     }
     send('init', { ui: ws.ui, snapshot: stateSnapshot(), claudeFound: !!env.claude });
     // Development aid: ORKESTRA_SNAPSHOT=/path/shot.png saves a picture of the window after a delay.

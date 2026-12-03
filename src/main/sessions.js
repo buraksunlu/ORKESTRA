@@ -12,6 +12,7 @@ const { cleanMessage, summarizeTool, parseLimit } = require('./text');
 const { transcriptExists } = require('./history');
 const { gitInfo } = require('./git');
 const worktrees = require('./worktrees');
+const { unpluggedDisk } = require('./disks');
 
 // Variables a parent Claude Code session (or another terminal) sets; a fresh claude must not inherit them.
 const STRIP_ENV = [
@@ -73,7 +74,10 @@ class SessionManager extends EventEmitter {
     s.state = 'exited';
     this.sessions.set(s.id, s);
     this.order.push(s.id);
-    if (saved.alive !== false) this._spawn(s, transcriptExists(s.claudeId) ? 'resume' : 'new');
+    const wanted = saved.alive !== false;
+    // On a disk that is not plugged in: stays in the list, and starts once the disk is back (restart or next launch).
+    s.waitingForDisk = wanted && !!unpluggedDisk(s.cwd);
+    if (wanted && !s.waitingForDisk) this._spawn(s, transcriptExists(s.claudeId) ? 'resume' : 'new');
     else this._changed();
     return s.id;
   }
@@ -212,8 +216,12 @@ class SessionManager extends EventEmitter {
 
   restart(id) {
     const s = this.sessions.get(id);
-    if (!s || s.pty) return;
+    if (!s || s.pty) return { ok: true };
+    const disk = unpluggedDisk(s.cwd);
+    if (disk) return { ok: false, reason: `💾 ${disk} takılı değil.` };
+    s.waitingForDisk = false;
     this._spawn(s, transcriptExists(s.claudeId) ? 'resume' : 'new');
+    return { ok: true };
   }
 
   _newRecord({ id, claudeId, cwd, liveCwd = null, worktree = null, name = null, model = null, effort = null, lastMsg = null, lastAt = null, queue = null, queuePaused = false }) {
@@ -812,6 +820,7 @@ class SessionManager extends EventEmitter {
       model: s.model,
       effort: s.effort,
       temporary: s.temporary,
+      unpluggedDisk: unpluggedDisk(s.cwd), // name of the external disk the folder is on, while it is not plugged in
     }));
     return { sessions, limits: this.limits };
   }
@@ -832,7 +841,7 @@ class SessionManager extends EventEmitter {
       lastAt: s.lastAt || null,
       queue: s.queue,
       queuePaused: s.queuePaused,
-      alive: !!s.pty || s.state !== 'exited',
+      alive: !!s.pty || s.state !== 'exited' || !!s.waitingForDisk,
     }));
   }
 }
