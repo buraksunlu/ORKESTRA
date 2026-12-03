@@ -2,6 +2,7 @@
 const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { translate } = require('../shared/i18n');
 
 // Runs git; resolves with stdout, or null on failure. `okCodes` lists exit codes that still mean success
 // (`git diff --no-index` exits 1 when the files differ).
@@ -56,7 +57,7 @@ const MAX_NEW_FILE = 200 * 1024;
 // Uncommitted changes of a folder, against HEAD: tracked edits plus new (untracked) files.
 async function gitDiff(cwd) {
   const info = await gitInfo(cwd);
-  if (!info) return { error: 'Bu klasör bir git deposu değil.' };
+  if (!info) return { error: translate('Bu klasör bir git deposu değil.') };
   const opts = { maxBuffer: MAX_DIFF * 2 };
   const hasHead = (await run(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD'])) !== null;
   let diff = hasHead
@@ -89,7 +90,7 @@ async function gitDiff(cwd) {
   const truncated = diff.length > MAX_DIFF;
   if (truncated) diff = diff.slice(0, MAX_DIFF);
   const files = parseDiff(diff);
-  for (const f of skipped) files.push({ path: f, added: 0, removed: 0, lines: [], note: 'yeni dosya (büyük ya da gösterilemiyor)' });
+  for (const f of skipped) files.push({ path: f, added: 0, removed: 0, lines: [], note: translate('yeni dosya (büyük ya da gösterilemiyor)') });
   return { branch: info.branch, dir: cwd, files, truncated };
 }
 

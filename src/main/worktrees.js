@@ -45,35 +45,36 @@ function sharedByWorktree(info) {
     files: wt.files,
     mainChanged: wt.mainChanged,
   }));
-  return sharedFiles(entries, info.mainBranch || 'ana dal');
+  return sharedFiles(entries, info.mainBranch || translate('ana dal'));
 }
 
 // Whether a worktree's branch can be fast-forwarded onto the main branch now. The first failing fact wins,
 // so the reason names what to fix first.
 function landingCheck({ dirty, merging, mainIsAncestor, mainFolderBranch, mainBranch }) {
-  if (merging) return { ok: false, reason: 'Ajan çakışmayı çözmeden bitirdi.' };
-  if (dirty) return { ok: false, reason: "Worktree'de commit'lenmemiş değişiklik var." };
-  if (mainFolderBranch !== mainBranch) return { ok: false, reason: `Ana klasör artık ${mainBranch} dalında değil.` };
-  if (!mainIsAncestor) return { ok: false, reason: 'Ana dal bu dala alınmamış: ajan birleştirmeyi yapmadı ya da ana dal bu arada ilerledi. Tekrar dene.' };
+  if (merging) return { ok: false, reason: translate('Ajan çakışmayı çözmeden bitirdi.') };
+  if (dirty) return { ok: false, reason: translate('Worktree\'de commit\'lenmemiş değişiklik var.') };
+  if (mainFolderBranch !== mainBranch) return { ok: false, reason: translate('Ana klasör artık {mainBranch} dalında değil.', { mainBranch }) };
+  if (!mainIsAncestor) return { ok: false, reason: translate('Ana dal bu dala alınmamış: ajan birleştirmeyi yapmadı ya da ana dal bu arada ilerledi. Tekrar dene.') };
   return { ok: true };
 }
 
 // What the agent in the worktree is asked to do before ORKESTRA lands its branch.
 function LAND_PROMPT(mainBranch) {
   return [
-    "Bu worktree'deki işini ana dala hazırla:",
-    "(1) Commit'lenmemiş değişiklik varsa anlamlı bir mesajla commit et.",
-    `(2) \`git merge ${mainBranch}\` ile ana dalı bu dala al.`,
-    '(3) Çakışma çıkarsa iki tarafın amacını da koruyarak çöz ve commit et.',
-    '(4) Projenin testlerini çalıştır, kırılan varsa düzelt ve commit et.',
-    '(5) Ana dala kendin birleştirme, push yapma.',
-    'Bitince tek satırla sonucu yaz.',
+    translate('Bu worktree\'deki işini ana dala hazırla:'),
+    translate('(1) Commit\'lenmemiş değişiklik varsa anlamlı bir mesajla commit et.'),
+    translate('(2) `git merge {mainBranch}` ile ana dalı bu dala al.', { mainBranch }),
+    translate('(3) Çakışma çıkarsa iki tarafın amacını da koruyarak çöz ve commit et.'),
+    translate('(4) Projenin testlerini çalıştır, kırılan varsa düzelt ve commit et.'),
+    translate('(5) Ana dala kendin birleştirme, push yapma.'),
+    translate('Bitince tek satırla sonucu yaz.'),
   ].join(' ');
 }
 
 // ---- git commands -------------------------------------------------------------------------------
 
 const { execFile } = require('child_process');
+const { translate } = require('../shared/i18n');
 
 // Runs git in `cwd`. Resolves (never rejects) with ok, stdout and stderr: stderr carries git's own
 // explanation when it refuses something, which is what the user is shown.
@@ -149,7 +150,7 @@ async function landingFacts(worktreePath, mainFolder, mainBranch, branch) {
 async function fastForward(mainFolder, branch) {
   const count = await gitOutput(mainFolder, ['rev-list', '--count', `HEAD..${branch}`]);
   const merged = await gitResult(mainFolder, ['merge', '--ff-only', branch]);
-  if (!merged.ok) return { ok: false, commits: 0, error: merged.stderr || 'git merge --ff-only başarısız oldu.' };
+  if (!merged.ok) return { ok: false, commits: 0, error: merged.stderr || translate('git merge --ff-only başarısız oldu.') };
   return { ok: true, commits: Number(count) || 0 };
 }
 
@@ -164,7 +165,7 @@ async function unmergedSummary(mainFolder, mainBranch, worktreePath, branch) {
 async function removeWorktree(mainFolder, worktreePath, branch, { force }) {
   if (!force && branch) {
     const landed = (await gitResult(mainFolder, ['merge-base', '--is-ancestor', branch, 'HEAD'])).ok;
-    if (!landed) return { ok: false, error: `${branch} dalı henüz ana dala alınmadı.` };
+    if (!landed) return { ok: false, error: translate('{branch} dalı henüz ana dala alınmadı.', { branch }) };
   }
   // Claude may lock the worktree it works in; a lock alone must not stop the removal. Fails harmlessly
   // when there is no lock. In safe mode `worktree remove` still refuses a folder with uncommitted work.

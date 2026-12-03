@@ -71,12 +71,12 @@ function renderFinder() {
   if (finder.active >= finder.items.length) finder.active = Math.max(0, finder.items.length - 1);
   box.textContent = '';
   if (!finder.items.length) {
-    box.appendChild(el('div', 'fr-empty muted', raw.trim() ? 'Eşleşen yok.' : 'Oturum ya da çalışma alanı yok.'));
+    box.appendChild(el('div', 'fr-empty muted', raw.trim() ? translate('Eşleşen yok.') : translate('Oturum ya da çalışma alanı yok.')));
     box.hidden = false;
     return;
   }
   let lastKind = null;
-  const titles = { space: 'Çalışma alanları', session: 'Oturumlar', project: raw.trim() ? 'Projeler · yeni oturum' : 'Son projeler · yeni oturum', search: '' };
+  const titles = { space: translate('Çalışma alanları'), session: translate('Oturumlar'), project: raw.trim() ? translate('Projeler · yeni oturum') : translate('Son projeler · yeni oturum'), search: '' };
   finder.items.forEach((it, i) => {
     if (it.kind !== lastKind && titles[it.kind]) box.appendChild(el('div', 'fr-group', titles[it.kind]));
     lastKind = it.kind;
@@ -87,17 +87,17 @@ function renderFinder() {
         const s = liveOf(m);
         dots.appendChild(el('i', `st-${s ? s.state : 'closed'}`));
       }
-      row.append(el('span', 'fr-ic', '▦'), el('span', 'fr-name', it.sp.name), dots, el('span', 'fr-sub', `${it.sp.members.length} oturum`));
+      row.append(el('span', 'fr-ic', '▦'), el('span', 'fr-name', it.sp.name), dots, el('span', 'fr-sub', translate('{membersCount} oturum', { membersCount: it.sp.members.length })));
     } else if (it.kind === 'session') {
       const s = it.s;
       row.classList.add(`st-${s.state}`);
       row.append(el('span', 'dot'), el('span', 'fr-name', s.name), el('span', 'fr-sub', s.git ? `🌿 ${s.git.branch}` : dirLabel(s)));
-      const badge = { done: 'bitti', ask: 'izin', running: 'çalışıyor' }[s.state];
+      const badge = { done: 'bitti', ask: 'izin', running: translate('çalışıyor') }[s.state];
       if (badge) row.appendChild(el('span', `fr-badge ${s.state}`, badge));
     } else if (it.kind === 'project') {
       row.append(el('span', 'fr-ic', '📁'), el('span', 'fr-name', it.p.name), el('span', 'fr-sub', it.p.path.replace(/^\/Users\/[^/]+/, '~')));
     } else {
-      row.append(el('span', 'fr-ic', '⌕'), el('span', 'fr-name', `Konuşmalarda ara: “${it.q}”`), el('span', 'fr-sub', '⌘⇧F'));
+      row.append(el('span', 'fr-ic', '⌕'), el('span', 'fr-name', translate('Konuşmalarda ara: “{q}”', { q: it.q })), el('span', 'fr-sub', '⌘⇧F'));
     }
     row.onmousedown = (e) => e.preventDefault(); // keep focus in the box until the action runs
     row.onclick = () => finderGo(i);

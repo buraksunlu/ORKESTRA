@@ -1,5 +1,6 @@
 'use strict';
 // Short, plain texts for the sidebar and notifications.
+const { translate } = require('../shared/i18n');
 
 // Claude's last message (markdown) as one readable line.
 function cleanMessage(md, max = 600) {
@@ -27,7 +28,7 @@ function shortPath(p, home) {
 // What a tool is about to do, for the permission line: the command, the file, the URL...
 function summarizeTool(name, input, home) {
   const i = input || {};
-  let tool = name || 'araç';
+  let tool = name || translate('araç');
   let text = '';
   const mcp = /^mcp__([^_]+(?:_[^_]+)*?)__(.+)$/.exec(tool);
   if (mcp) tool = `${mcp[1]}: ${mcp[2]}`;

@@ -74,6 +74,8 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 - **Drop files and images.** Drag a file (including a screenshot preview) onto a pane to insert its shell-escaped path into the input box; Claude attaches images as `[Image #N]`. Files without a permanent path are copied to `~/Library/Application Support/Orkestra/drops/` (deleted after 7 days). Pasting an image with ⌘V (for example a ⌃⇧⌘4 screenshot) saves it as a PNG in the same folder and inserts its path, so Claude attaches it the same way.
 - **Bulk messages (⌘⇧B).** Send one message to the sessions selected with ⌘-click, or to everything on screen.
 - **Per-chat model (⌘⇧M).** Change the model and effort of the focused chat only; your Claude settings stay untouched.
+- **Settings (⚙ / ⌘,).** One window for the app's preferences: language, the compact warning threshold, continuing after a usage limit, preventing sleep while Claude works, and the default terminal font size.
+- **Turkish and English.** The whole interface, menus and notifications come in both languages. "System language" (the default) picks Turkish when macOS is in Turkish and English otherwise; switching takes effect at once and leaves running sessions alone.
 - **Projects on external disks.** A session whose folder is on a disk that is not plugged in stays in the list, marked 💾, and starts again once the disk is back.
 
 ## Shortcuts
@@ -82,6 +84,7 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 |---|---|
 | ⌘N | New session, worktree, or resume an old conversation |
 | ⌘⇧N | Temporary Claude session on the Desktop (off the list, not saved) |
+| ⌘, | Settings |
 | ⌘J | Next session waiting for you (permissions first, then finished) |
 | ⌘1-9 | Switch to the session in the list |
 | ⌘⇧M | Model and effort of the focused chat |

@@ -20,8 +20,8 @@ function worktreeHead(head, s) {
   if (!s.git) return;
   head.appendChild(worktreeButton(s));
   if (s.wt && s.wt.shared.length) {
-    const warning = el('span', 'wt-warn', `⚠ ${s.wt.shared.length} ortak dosya`);
-    warning.title = `Başka bir worktree ya da ana dal da bu dosyaları değiştiriyor:\n${sharedFilesText(s.wt.shared)}`;
+    const warning = el('span', 'wt-warn', translate('⚠ {sharedCount} ortak dosya', { sharedCount: s.wt.shared.length }));
+    warning.title = translate('Başka bir worktree ya da ana dal da bu dosyaları değiştiriyor:\n{files}', { files: sharedFilesText(s.wt.shared) });
     head.appendChild(warning);
   }
   const landing = landingChip(s.landing);
@@ -33,7 +33,7 @@ function worktreeButton(s) {
   if (s.wt) text = `⎇ ↑${s.wt.ahead}`;
   else if (s.worktreeCount) text = `⎇ ${s.worktreeCount}`;
   const button = el('button', `wt-btn${s.wt || s.worktreeCount ? ' on' : ''}`, text);
-  button.title = "Worktree'ler: paralel ajan aç, ana dala al, sil";
+  button.title = translate('Worktree\'ler: paralel ajan aç, ana dala al, sil');
   button.onclick = (event) => {
     event.stopPropagation();
     openRepoPopover(s.id, button);
@@ -43,8 +43,8 @@ function worktreeButton(s) {
 
 function landingChip(landing) {
   if (!landing) return null;
-  if (landing.phase === 'agent') return el('span', 'wt-landing', '⏳ ana dala alınıyor');
-  const chip = el('span', 'wt-landing blocked', '⛔ takıldı');
+  if (landing.phase === 'agent') return el('span', 'wt-landing', translate('⏳ ana dala alınıyor'));
+  const chip = el('span', 'wt-landing blocked', translate('⛔ takıldı'));
   chip.title = landing.reason || '';
   return chip;
 }
@@ -68,22 +68,22 @@ function renderRepoPopover(popup, view) {
   const box = popup.box;
   box.textContent = '';
   if (!view) {
-    box.appendChild(el('div', 'pop-note', 'Git bilgisi henüz okunmadı; birkaç saniye sonra tekrar aç.'));
+    box.appendChild(el('div', 'pop-note', translate('Git bilgisi henüz okunmadı; birkaç saniye sonra tekrar aç.')));
     return;
   }
   box.appendChild(repoTitle(popup, view));
   if (!view.items.length) {
-    box.appendChild(el('div', 'pop-note', "Henüz worktree yok. ＋ Paralel ajan, bu projede kendi klasöründe ve kendi dalında çalışan yeni bir oturum açar."));
+    box.appendChild(el('div', 'pop-note', translate('Henüz worktree yok. ＋ Paralel ajan, bu projede kendi klasöründe ve kendi dalında çalışan yeni bir oturum açar.')));
   }
   for (const item of view.items) box.appendChild(worktreeItem(popup, view, item));
 }
 
 function repoTitle(popup, view) {
   const title = el('div', 'wt-title');
-  const mainBranch = view.mainBranch || '— (ana klasör bir dalda değil)';
+  const mainBranch = view.mainBranch || translate('— (ana klasör bir dalda değil)');
   // Not .pop-title: that one is upper-cased, which would change branch names (main -> MAİN).
-  title.appendChild(el('span', 'wt-heading', `${view.project} · ana dal: ${mainBranch}`));
-  const add = el('button', 'btn small', '＋ Paralel ajan');
+  title.appendChild(el('span', 'wt-heading', translate('{project} · ana dal: {mainBranch}', { project: view.project, mainBranch })));
+  const add = el('button', 'btn small', translate('＋ Paralel ajan'));
   add.onclick = () => startParallelAgent(popup.id);
   title.appendChild(add);
   return title;
@@ -92,7 +92,7 @@ function repoTitle(popup, view) {
 async function startParallelAgent(id) {
   closeModelMenu();
   const newId = await ork.call('parallelAgent', id);
-  if (!newId) return toast('Paralel ajan açılamadı.');
+  if (!newId) return toast(translate('Paralel ajan açılamadı.'));
   pendingShow = newId;
   if (S.byId.has(newId)) {
     pendingShow = null;
@@ -116,22 +116,22 @@ function worktreeItem(popup, view, item) {
 }
 
 function worktreeMeta(item) {
-  const parts = [`✏️ ${item.changed} dosya`, `↑${item.ahead} ↓${item.behind}`];
-  const state = { running: 'çalışıyor', done: 'bitti', ask: 'izin bekliyor', idle: 'boşta', exited: 'kapalı' }[item.state];
-  parts.push(item.sessionId ? state || '' : 'oturum yok');
-  if (item.landing && item.landing.phase === 'agent') parts.push('⏳ ana dala alınıyor');
+  const parts = [translate('✏️ {changed} dosya', { changed: item.changed }), `↑${item.ahead} ↓${item.behind}`];
+  const state = { running: translate('çalışıyor'), done: translate('bitti'), ask: translate('izin bekliyor'), idle: translate('boşta'), exited: translate('kapalı') }[item.state];
+  parts.push(item.sessionId ? state || '' : translate('oturum yok'));
+  if (item.landing && item.landing.phase === 'agent') parts.push(translate('⏳ ana dala alınıyor'));
   return parts.filter(Boolean).join(' · ');
 }
 
 function worktreeActions(popup, view, item) {
   const actions = el('div', 'wt-actions');
   const blocked = item.landing && item.landing.phase === 'blocked';
-  const land = el('button', 'btn small primary', blocked ? 'Tekrar dene' : 'Ana dala al');
+  const land = el('button', 'btn small primary', blocked ? translate('Tekrar dene') : translate('Ana dala al'));
   const nothingToLand = item.ahead === 0 && item.changed === 0;
   land.disabled = !view.mainBranch || nothingToLand || (item.landing && item.landing.phase === 'agent');
-  if (nothingToLand) land.title = 'Ana dala alınacak bir değişiklik yok.';
+  if (nothingToLand) land.title = translate('Ana dala alınacak bir değişiklik yok.');
   land.onclick = () => landWorktree(item);
-  const remove = el('button', 'btn small ghost', 'Sil');
+  const remove = el('button', 'btn small ghost', translate('Sil'));
   remove.onclick = () => removeWorktree(popup, item);
   actions.append(land, remove);
   return actions;
@@ -139,14 +139,14 @@ function worktreeActions(popup, view, item) {
 
 async function landWorktree(item) {
   const result = item.sessionId ? await ork.call('landWorktree', item.sessionId) : await ork.call('landWorktreePath', item.path);
-  if (!result.ok) return toast(result.reason || 'Ana dala alınamadı.', 5000);
-  toast('⏳ Ajan ana dalı kendi dalına alıyor; bitince ORKESTRA ana dala ekleyecek.', 5000);
+  if (!result.ok) return toast(result.reason || translate('Ana dala alınamadı.'), 5000);
+  toast(translate('⏳ Ajan ana dalı kendi dalına alıyor; bitince ORKESTRA ana dala ekleyecek.'), 5000);
 }
 
 // Safe removal first; when git refuses (unlanded or uncommitted work), ask before forcing it.
 async function removeWorktree(popup, item) {
   const result = await ork.call('discardWorktree', item.path, false);
-  if (result.ok) return toast(`🗑 ${item.branch || item.path} silindi.`);
+  if (result.ok) return toast(translate('🗑 {branch} silindi.', { branch: item.branch || item.path }));
   const summary = await ork.call('unmergedSummary', item.path);
   popup.confirming = { path: item.path, summary, error: result.error };
   popup.box._rerender();
@@ -156,18 +156,18 @@ function confirmDelete(popup, item) {
   const { summary, error } = popup.confirming;
   const box = el('div', 'wt-confirm');
   const losses = [];
-  if (summary.commits) losses.push(`${summary.commits} commit`);
-  if (summary.dirtyFiles.length) losses.push(`${summary.dirtyFiles.length} commit'lenmemiş dosya`);
-  const text = losses.length ? `${losses.join(' ve ')} kaybolacak.` : (error || 'Git güvenli silmeyi reddetti.');
-  box.appendChild(el('div', 'wt-blocked', `${text} Yine de silinsin mi?`));
-  const yes = el('button', 'btn small danger', 'Evet, sil');
+  if (summary.commits) losses.push(translate('{commits} commit', { commits: summary.commits }));
+  if (summary.dirtyFiles.length) losses.push(translate('{dirtyFilesCount} commit\'lenmemiş dosya', { dirtyFilesCount: summary.dirtyFiles.length }));
+  const text = losses.length ? `${losses.join(' ve ')} kaybolacak.` : (error || translate('Git güvenli silmeyi reddetti.'));
+  box.appendChild(el('div', 'wt-blocked', translate('{text} Yine de silinsin mi?', { text })));
+  const yes = el('button', 'btn small danger', translate('Evet, sil'));
   yes.onclick = async () => {
     popup.confirming = null;
     const result = await ork.call('discardWorktree', item.path, true);
-    toast(result.ok ? `🗑 ${item.branch || item.path} silindi.` : result.error || 'Silinemedi.', 5000);
+    toast(result.ok ? translate('🗑 {branch} silindi.', { branch: item.branch || item.path }) : result.error || translate('Silinemedi.'), 5000);
     popup.box._rerender();
   };
-  const no = el('button', 'btn small ghost', 'Vazgeç');
+  const no = el('button', 'btn small ghost', translate('Vazgeç'));
   no.onclick = () => {
     popup.confirming = null;
     popup.box._rerender();

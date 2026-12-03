@@ -13,6 +13,7 @@ const { transcriptExists } = require('./history');
 const { gitInfo } = require('./git');
 const worktrees = require('./worktrees');
 const { unpluggedDisk } = require('./disks');
+const { translate } = require('../shared/i18n');
 
 // Variables a parent Claude Code session (or another terminal) sets; a fresh claude must not inherit them.
 const STRIP_ENV = [
@@ -99,8 +100,8 @@ class SessionManager extends EventEmitter {
   // Only while the session is on a permission prompt; never on Claude's own question dialog.
   answer(id, allow) {
     const s = this.sessions.get(id);
-    if (!s || !s.pty) return { ok: false, reason: 'Oturum kapalı.' };
-    if (s.state !== 'ask' || s.askKind !== 'permission') return { ok: false, reason: 'Bu oturum izin beklemiyor.' };
+    if (!s || !s.pty) return { ok: false, reason: translate('Oturum kapalı.') };
+    if (s.state !== 'ask' || s.askKind !== 'permission') return { ok: false, reason: translate('Bu oturum izin beklemiyor.') };
     s.pty.write(allow ? '1' : '\x1b');
     this._apply(s, { type: allow ? 'input' : 'deny' });
     return { ok: true };
@@ -116,7 +117,7 @@ class SessionManager extends EventEmitter {
     s.limitHit = hit;
     if (!this.ctx.autoResume || this.ctx.autoResume()) {
       s.queue = s.queue.filter((q) => q.kind !== 'resume');
-      s.queue.unshift({ id: crypto.randomUUID(), text: 'Kullanım limiti sıfırlandı. Kaldığın yerden devam et.', notBefore: hit.resetsAt + 60 * 1000, kind: 'resume' });
+      s.queue.unshift({ id: crypto.randomUUID(), text: translate('Kullanım limiti sıfırlandı. Kaldığın yerden devam et.'), notBefore: hit.resetsAt + 60 * 1000, kind: 'resume' });
     }
     this.emit('limit', s, hit);
     this._changed();
@@ -180,11 +181,11 @@ class SessionManager extends EventEmitter {
   // ("Şimdi gönder"). Returns what happened.
   sendQueued(id, { force = false, now = Date.now() } = {}) {
     const s = this.sessions.get(id);
-    if (!s || !s.queue.length) return { ok: false, reason: 'Kuyruk boş.' };
-    if (!s.pty) return { ok: false, reason: 'Oturum kapalı.' };
-    if (s.state !== 'done' && s.state !== 'idle') return { ok: false, reason: 'Claude meşgul.' };
+    if (!s || !s.queue.length) return { ok: false, reason: translate('Kuyruk boş.') };
+    if (!s.pty) return { ok: false, reason: translate('Oturum kapalı.') };
+    if (s.state !== 'done' && s.state !== 'idle') return { ok: false, reason: translate('Claude meşgul.') };
     const item = s.queue[0];
-    if (!force && (s.queuePaused || (item.notBefore && item.notBefore > now))) return { ok: false, reason: 'Bekliyor.' };
+    if (!force && (s.queuePaused || (item.notBefore && item.notBefore > now))) return { ok: false, reason: translate('Bekliyor.') };
     s.queue.shift();
     if (item.kind === 'resume') s.limitHit = null;
     if (s.landing && s.landing.itemId === item.id) s.landing.sent = true;
@@ -199,9 +200,9 @@ class SessionManager extends EventEmitter {
   // Sends now when the session is free, otherwise queues it (front of the queue when `urgent`).
   sendOrQueue(id, text, { urgent = false } = {}) {
     const s = this.sessions.get(id);
-    if (!s) return { ok: false, reason: 'Oturum bulunamadı.' };
+    if (!s) return { ok: false, reason: translate('Oturum bulunamadı.') };
     const qid = this.enqueue(id, text, { front: urgent });
-    if (!qid) return { ok: false, reason: 'Boş mesaj.' };
+    if (!qid) return { ok: false, reason: translate('Boş mesaj.') };
     if (s.queue[0].id === qid && !s.queuePaused) {
       const r = this.sendQueued(id, { force: true });
       if (r.ok) return { ok: true, sent: true };
@@ -218,7 +219,7 @@ class SessionManager extends EventEmitter {
     const s = this.sessions.get(id);
     if (!s || s.pty) return { ok: true };
     const disk = unpluggedDisk(s.cwd);
-    if (disk) return { ok: false, reason: `💾 ${disk} takılı değil.` };
+    if (disk) return { ok: false, reason: translate('💾 {disk} takılı değil.', { disk }) };
     s.waitingForDisk = false;
     this._spawn(s, transcriptExists(s.claudeId) ? 'resume' : 'new');
     return { ok: true };
@@ -258,7 +259,7 @@ class SessionManager extends EventEmitter {
   _spawn(s, mode) {
     const { claude, PATH, settingsPath, inboxDir } = this.ctx;
     if (!claude) {
-      this.emit('data', s.id, '\r\n\x1b[31mclaude bulunamadı. PATH içinde `claude` olmalı.\x1b[0m\r\n');
+      this.emit('data', s.id, translate('\r\n\x1b[31mclaude bulunamadı. PATH içinde `claude` olmalı.\x1b[0m\r\n'));
       this._apply(s, { type: 'exit', code: -1 });
       return;
     }
@@ -300,7 +301,7 @@ class SessionManager extends EventEmitter {
     try {
       p = pty.spawn(claude, args, { name: 'xterm-256color', cols: s.cols || 120, rows: s.rows || 32, cwd, env });
     } catch (e) {
-      this.emit('data', s.id, `\r\n\x1b[31mclaude başlatılamadı: ${e.message}\x1b[0m\r\n`);
+      this.emit('data', s.id, translate('\r\n\x1b[31mclaude başlatılamadı: {message}\x1b[0m\r\n', { message: e.message }));
       this._apply(s, { type: 'exit', code: -1 });
       return;
     }
@@ -365,7 +366,7 @@ class SessionManager extends EventEmitter {
       const s = this.sessions.get(id);
       if (!s) continue;
       if (!s.pty || s.state === 'ask' || s.state === 'exited') {
-        skipped.push({ id, name: s.name, reason: s.state === 'ask' ? 'izin bekliyor' : 'kapalı' });
+        skipped.push({ id, name: s.name, reason: s.state === 'ask' ? translate('izin bekliyor') : translate('kapalı') });
         continue;
       }
       s.pty.write(`\x1b[200~${text}\x1b[201~`);
@@ -432,7 +433,7 @@ class SessionManager extends EventEmitter {
         }
         this._checkLimit(s, text);
         this._apply(s, { type: 'stop' });
-        if (s.landing && s.landing.sent) this._landingBlocked(s, 'Ajanın turu bir hatayla bitti.');
+        if (s.landing && s.landing.sent) this._landingBlocked(s, translate('Ajanın turu bir hatayla bitti.'));
         break;
       }
       case 'precompact':
@@ -459,7 +460,7 @@ class SessionManager extends EventEmitter {
       }
       case 'askq': {
         const pending = summarizeTool('AskUserQuestion', data && data.tool_input);
-        this._apply(s, { type: 'askq', message: 'Claude bir soru soruyor' });
+        this._apply(s, { type: 'askq', message: translate('Claude bir soru soruyor') });
         s.pending = pending;
         break;
       }
@@ -555,9 +556,9 @@ class SessionManager extends EventEmitter {
   // Step 1 of "ana dala al": ask the worktree's agent to merge the main branch in and fix conflicts.
   async land(id) {
     const s = this.sessions.get(id);
-    if (!s) return { ok: false, reason: 'Oturum bulunamadı.' };
-    if (!s.wt) return { ok: false, reason: "Bu oturum bir worktree'de değil." };
-    if (!s.wt.mainBranch) return { ok: false, reason: 'Ana klasör bir dalda değil (detached HEAD); ana dal belirlenemedi.' };
+    if (!s) return { ok: false, reason: translate('Oturum bulunamadı.') };
+    if (!s.wt) return { ok: false, reason: translate('Bu oturum bir worktree\'de değil.') };
+    if (!s.wt.mainBranch) return { ok: false, reason: translate('Ana klasör bir dalda değil (detached HEAD); ana dal belirlenemedi.') };
     if (!s.pty) this.restart(id);
     const itemId = this.enqueue(id, worktrees.LAND_PROMPT(s.wt.mainBranch), { front: true });
     s.landing = { phase: 'agent', itemId, sent: false };
@@ -569,7 +570,7 @@ class SessionManager extends EventEmitter {
   // "Ana dala al" for a worktree that has no session here: open one in its folder first.
   async landPath(worktreePath) {
     const found = this.findWorktree(worktreePath);
-    if (!found) return { ok: false, reason: 'Worktree bulunamadı.' };
+    if (!found) return { ok: false, reason: translate('Worktree bulunamadı.') };
     const name = `${path.basename(found.info.mainFolder)} ⎇ ${found.wt.branch || path.basename(worktreePath)}`;
     const id = this.create({ cwd: worktreePath, name });
     await this.refreshWorktrees({ force: true });
@@ -581,7 +582,7 @@ class SessionManager extends EventEmitter {
   _finishLanding(s) {
     s.landing.sent = false;
     const wt = s.wt;
-    if (!wt) return this._landingBlocked(s, 'Worktree bilgisi okunamadı.');
+    if (!wt) return this._landingBlocked(s, translate('Worktree bilgisi okunamadı.'));
     const previous = this.landingChains.get(wt.mainFolder) || Promise.resolve();
     const next = previous.then(() => this._landNow(s, wt));
     this.landingChains.set(wt.mainFolder, next);
@@ -595,7 +596,7 @@ class SessionManager extends EventEmitter {
     const result = await worktrees.fastForward(wt.mainFolder, wt.branch);
     if (!result.ok) return this._landingBlocked(s, result.error);
     s.landing = null;
-    this.emit('notice', `✓ ${s.name} ana dala alındı (${result.commits} commit)`);
+    this.emit('notice', translate('✓ {name} ana dala alındı ({commits} commit)', { name: s.name, commits: result.commits }));
     await this.refreshWorktrees({ force: true });
     this._changed();
   }
@@ -609,7 +610,7 @@ class SessionManager extends EventEmitter {
   // Removes a worktree folder and branch; its sessions close only once git has removed it.
   async discardWorktree(worktreePath, { force = false } = {}) {
     const found = this.findWorktree(worktreePath);
-    if (!found) return { ok: false, error: 'Worktree bulunamadı.' };
+    if (!found) return { ok: false, error: translate('Worktree bulunamadı.') };
     const result = await worktrees.removeWorktree(found.info.mainFolder, worktreePath, found.wt.branch, { force });
     if (!result.ok) return result;
     for (const s of this.list()) if (realFolder(this.dirOf(s)) === worktreePath) this.remove(s.id);
@@ -645,8 +646,8 @@ class SessionManager extends EventEmitter {
   // Restarts the conversation with a new model and/or effort; the conversation itself continues (--resume).
   setModel(id, { model, effort }) {
     const s = this.sessions.get(id);
-    if (!s) return { ok: false, reason: 'Oturum bulunamadı.' };
-    if (s.state === 'running' || s.state === 'ask') return { ok: false, reason: 'Claude çalışırken değiştirilemez, bitmesini bekle.' };
+    if (!s) return { ok: false, reason: translate('Oturum bulunamadı.') };
+    if (s.state === 'running' || s.state === 'ask') return { ok: false, reason: translate('Claude çalışırken değiştirilemez, bitmesini bekle.') };
     s.model = model || null;
     s.effort = effort || null;
     const mode = transcriptExists(s.claudeId) ? 'resume' : 'new';
@@ -707,9 +708,9 @@ class SessionManager extends EventEmitter {
   // Off: the command opens a menu (Disconnect this session / Show QR code / Continue, cursor on Continue).
   async toggleRemote(id, on) {
     const s = this.sessions.get(id);
-    if (!s || !s.pty) return { ok: false, reason: 'Oturum kapalı.' };
-    if (s.rcBusy) return { ok: false, reason: 'Zaten değiştiriliyor.' };
-    if (s.state === 'running' || s.state === 'ask') return { ok: false, reason: 'Claude çalışırken değiştirilemez, bitmesini bekle.' };
+    if (!s || !s.pty) return { ok: false, reason: translate('Oturum kapalı.') };
+    if (s.rcBusy) return { ok: false, reason: translate('Zaten değiştiriliyor.') };
+    if (s.state === 'running' || s.state === 'ask') return { ok: false, reason: translate('Claude çalışırken değiştirilemez, bitmesini bekle.') };
     s.remote = this.readRemote(s);
     if (!!s.remote === on) return { ok: true };
     s.rcBusy = true;
@@ -725,7 +726,7 @@ class SessionManager extends EventEmitter {
         await this._waitFor(() => !!this.readRemote(s), 15000);
       } else {
         const menu = await this._waitFor(() => /Disconnect\s*this\s*session/.test(out), 5000);
-        if (!menu) return { ok: false, reason: 'Remote Control menüsü açılmadı.' };
+        if (!menu) return { ok: false, reason: translate('Remote Control menüsü açılmadı.') };
         p.write('\x1b[A');
         await new Promise((r) => setTimeout(r, 150));
         p.write('\x1b[A');
@@ -735,7 +736,7 @@ class SessionManager extends EventEmitter {
       }
       s.remote = this.readRemote(s);
       const ok = !!s.remote === on;
-      return ok ? { ok: true } : { ok: false, reason: on ? 'Remote Control açılamadı (claude.ai girişi gerekli olabilir).' : 'Remote Control kapatılamadı.' };
+      return ok ? { ok: true } : { ok: false, reason: on ? translate('Remote Control açılamadı (claude.ai girişi gerekli olabilir).') : translate('Remote Control kapatılamadı.') };
     } finally {
       s.tap = null;
       s.rcBusy = false;

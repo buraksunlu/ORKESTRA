@@ -8,6 +8,7 @@
 //   hidden: [path],                                  // auto-found ~/Projects folders removed from the list
 // }
 const path = require('path');
+const { translate } = require('../shared/i18n');
 
 function normalize(c) {
   const out = { categories: [], items: [], hidden: [] };
@@ -165,12 +166,12 @@ function sections(c0, { discovered = [], recent = [], home = null, exists = () =
   const rec = recent
     .map((p) => byPath.get(p) || markMissing({ path: p, name: path.basename(p), category: null, discovered: false }))
     .filter((x) => !x.missing || x.disk);
-  if (rec.length) out.push({ key: 'recent', title: 'Son kullanılanlar', items: rec });
+  if (rec.length) out.push({ key: 'recent', title: translate('Son kullanılanlar'), items: rec });
   for (const k of c.categories) {
     out.push({ key: k.id, title: k.name, catId: k.id, items: [...byPath.values()].filter((v) => v.category === k.id).sort(sortByName) });
   }
-  out.push({ key: 'none', title: 'Projeler', catId: null, items: [...byPath.values()].filter((v) => !v.category).sort(sortByName) });
-  if (home) out.push({ key: 'home', title: 'Diğer', items: [{ path: home, name: path.basename(home) || home, category: null, discovered: false }] });
+  out.push({ key: 'none', title: translate('Projeler'), catId: null, items: [...byPath.values()].filter((v) => !v.category).sort(sortByName) });
+  if (home) out.push({ key: 'home', title: translate('Diğer'), items: [{ path: home, name: path.basename(home) || home, category: null, discovered: false }] });
   return out;
 }
 

@@ -5,7 +5,7 @@
 //   - compact button in every terminal pane, with a context warning threshold
 //   - search across every conversation (⌘⇧F)
 
-const hhmm = (ms) => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const hhmm = (ms) => new Date(ms).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
 
 // ------------------------------------------------------------------ queue loop
 // Runs in the page because only the page can see whether the prompt box has unsent text in it.
@@ -27,7 +27,7 @@ setInterval(async () => {
     if (promptDraft(s.id)) continue; // never append to what the user is typing
     queueInFlight.set(s.id, now);
     const r = await ork.call('sendQueued', s.id, false);
-    if (r && r.ok && r.item && r.item.kind === 'resume') toast(`▶ ${s.name}: limit sıfırlandı, devam ediyor`, 4000);
+    if (r && r.ok && r.item && r.item.kind === 'resume') toast(translate('▶ {name}: limit sıfırlandı, devam ediyor', { name: s.name }), 4000);
   }
 }, 1500);
 
@@ -50,17 +50,17 @@ function openQueue(id, anchor) {
   const render = () => {
     const cur = S.byId.get(id) || s;
     box.textContent = '';
-    const title = el('div', 'pop-title', `Kuyruk · ${cur.name}`);
+    const title = el('div', 'pop-title', translate('Kuyruk · {name}', { name: cur.name }));
     box.appendChild(title);
-    if (!cur.queue.length) box.appendChild(el('div', 'pop-note', 'Boş. Buraya yazdıkların sırayla, her biri bir önceki iş bitince gönderilir.'));
+    if (!cur.queue.length) box.appendChild(el('div', 'pop-note', translate('Boş. Buraya yazdıkların sırayla, her biri bir önceki iş bitince gönderilir.')));
     cur.queue.forEach((q, i) => {
       const it = el('div', 'q-item');
       const txt = el('div', 'q-text', q.text);
       txt.title = q.text;
       const meta = el('div', 'q-meta');
-      if (q.kind === 'resume') meta.appendChild(el('span', 'o', `⏰ ${hhmm(q.notBefore)} sonrası · limit sonrası devam`));
+      if (q.kind === 'resume') meta.appendChild(el('span', 'o', translate('⏰ {time} sonrası · limit sonrası devam', { time: hhmm(q.notBefore) })));
       else if (q.notBefore && q.notBefore > Date.now()) meta.appendChild(el('span', 'o', `⏰ ${hhmm(q.notBefore)}`));
-      else meta.appendChild(el('span', 'muted', i === 0 ? (cur.queuePaused ? 'duraklatıldı' : 'sıradaki') : `${i + 1}.`));
+      else meta.appendChild(el('span', 'muted', i === 0 ? (cur.queuePaused ? translate('duraklatıldı') : translate('sıradaki')) : `${i + 1}.`));
       const acts = el('div', 'q-acts');
       const b = (t, title, fn, dis) => {
         const x = el('button', 'hbtn', t);
@@ -72,16 +72,16 @@ function openQueue(id, anchor) {
         };
         acts.appendChild(x);
       };
-      b('↑', 'Yukarı', () => ork.call('moveQueued', id, q.id, -1), i === 0);
-      b('↓', 'Aşağı', () => ork.call('moveQueued', id, q.id, +1), i === cur.queue.length - 1);
-      b('×', 'Kuyruktan çıkar', () => ork.call('dequeue', id, q.id));
+      b('↑', translate('Yukarı'), () => ork.call('moveQueued', id, q.id, -1), i === 0);
+      b('↓', translate('Aşağı'), () => ork.call('moveQueued', id, q.id, +1), i === cur.queue.length - 1);
+      b('×', translate('Kuyruktan çıkar'), () => ork.call('dequeue', id, q.id));
       it.append(txt, meta, acts);
       box.appendChild(it);
     });
     const ta = el('textarea', 'input q-input');
     ta.value = queueDrafts.get(id) || '';
     ta.rows = 2;
-    ta.placeholder = 'Sonraki iş… (Enter: ekle · ⇧Enter: yeni satır)';
+    ta.placeholder = translate('Sonraki iş… (Enter: ekle · ⇧Enter: yeni satır)');
     // Clear the box before the await: the state update the enqueue triggers re-renders the popover
     // and copies whatever text is still in the box into the new one.
     const add = async () => {
@@ -107,25 +107,25 @@ function openQueue(id, anchor) {
     };
     box.appendChild(ta);
     const actions = el('div', 'pop-actions');
-    const pause = el('button', 'btn ghost', cur.queuePaused ? '▶ Devam ettir' : '⏸ Duraklat');
+    const pause = el('button', 'btn ghost', cur.queuePaused ? translate('▶ Devam ettir') : translate('⏸ Duraklat'));
     pause.onclick = () => ork.call('pauseQueue', id, !cur.queuePaused);
     // Text in the box: the button adds it (same as Enter). Empty box: it sends the next queued job.
     const now = el('button', 'btn primary');
     const sync = () => {
       const typed = !!ta.value.trim();
-      now.textContent = typed ? 'Kuyruğa ekle ↵' : 'Sıradakini şimdi gönder';
+      now.textContent = typed ? translate('Kuyruğa ekle ↵') : translate('Sıradakini şimdi gönder');
       now.disabled = !typed && !cur.queue.length;
     };
     now.onclick = async () => {
       if (ta.value.trim()) return add();
-      if (promptDraft(id)) return toast('Yazı kutusunda gönderilmemiş metin var; önce onu gönder ya da sil.');
+      if (promptDraft(id)) return toast(translate('Yazı kutusunda gönderilmemiş metin var; önce onu gönder ya da sil.'));
       const r = await ork.call('sendQueued', id, true);
       if (!r.ok) toast(r.reason);
     };
     sync();
     actions.append(pause, now);
     box.appendChild(actions);
-    box.appendChild(el('div', 'pop-note', 'Enter ya da "Kuyruğa ekle" ile eklenir. Claude bir işi bitirince (yeşil) sıradaki kendiliğinden gider; izin beklerken ya da terminalin yazı kutusunda metin varken beklenir.'));
+    box.appendChild(el('div', 'pop-note', translate('Enter ya da "Kuyruğa ekle" ile eklenir. Claude bir işi bitirince (yeşil) sıradaki kendiliğinden gider; izin beklerken ya da terminalin yazı kutusunda metin varken beklenir.')));
     return { ta, sync };
   };
   const { ta } = render();
@@ -163,29 +163,29 @@ function ctxWarn() {
 
 async function compactSession(id) {
   const s = S.byId.get(id);
-  if (!s || !s.alive) return toast('Oturum kapalı.');
-  if (s.state === 'ask') return toast('Önce izin sorusunu cevapla.');
-  if (s.compacting) return toast('Zaten sıkıştırılıyor.');
-  if ((s.state === 'done' || s.state === 'idle') && promptDraft(id)) return toast('Yazı kutusunda gönderilmemiş metin var; önce onu gönder ya da sil.', 5000);
+  if (!s || !s.alive) return toast(translate('Oturum kapalı.'));
+  if (s.state === 'ask') return toast(translate('Önce izin sorusunu cevapla.'));
+  if (s.compacting) return toast(translate('Zaten sıkıştırılıyor.'));
+  if ((s.state === 'done' || s.state === 'idle') && promptDraft(id)) return toast(translate('Yazı kutusunda gönderilmemiş metin var; önce onu gönder ya da sil.'), 5000);
   const r = await ork.call('sendOrQueue', id, '/compact', true);
-  if (!r.ok) return toast(r.reason || 'Sıkıştırılamadı.');
-  toast(r.sent ? `🗜 ${s.name}: sıkıştırılıyor…` : `🗜 ${s.name}: Claude şu işi bitirince sıkıştırılacak (kuyrukta ilk).`, 4000);
+  if (!r.ok) return toast(r.reason || translate('Sıkıştırılamadı.'));
+  toast(r.sent ? translate('🗜 {name}: sıkıştırılıyor…', { name: s.name }) : translate('🗜 {name}: Claude şu işi bitirince sıkıştırılacak (kuyrukta ilk).', { name: s.name }), 4000);
 }
 
 function compactMenu(anchor) {
   closeModelMenu();
   const box = el('div', 'popover');
-  box.appendChild(el('div', 'pop-title', 'Context uyarı eşiği'));
+  box.appendChild(el('div', 'pop-title', translate('Context uyarı eşiği')));
   for (const v of [30, 50, 75, 0]) {
     const it = el('div', `pop-item${ctxWarn() === v ? ' sel' : ''}`);
-    it.append(el('div', 'pi-name', v ? `%${v} ve üstü` : 'Uyarma'), el('div', 'pi-sub', v === 30 ? 'erken: uzun oturumlarda sık uyarır' : v === 50 ? 'varsayılan' : v === 75 ? 'geç' : 'düğme hep sakin durur'));
+    it.append(el('div', 'pi-name', v ? translate('%{v} ve üstü', { v }) : translate('Uyarma')), el('div', 'pi-sub', v === 30 ? translate('erken: uzun oturumlarda sık uyarır') : v === 50 ? translate('varsayılan') : v === 75 ? translate('geç') : translate('düğme hep sakin durur')));
     it.onclick = () => {
       ork.call('setPref', 'warnCtx', v);
       closeModelMenu();
     };
     box.appendChild(it);
   }
-  box.appendChild(el('div', 'pop-note', 'Bağlam doldukça model eski ayrıntıları daha zor takip eder. Eşiği geçince düğme turuncu yanar; tıklayınca /compact atılır (Claude çalışıyorsa iş bitince).'));
+  box.appendChild(el('div', 'pop-note', translate('Bağlam doldukça model eski ayrıntıları daha zor takip eder. Eşiği geçince düğme turuncu yanar; tıklayınca /compact atılır (Claude çalışıyorsa iş bitince).')));
   document.body.appendChild(box);
   const r = anchor.getBoundingClientRect();
   box.style.left = `${Math.max(8, Math.min(window.innerWidth - 300 - 8, r.left))}px`;
@@ -203,7 +203,7 @@ function headExtras(head, s) {
   const adv = !s.compacting && Advice.advise(ctx, st.cache);
   if (adv) {
     const b = el('span', `advice ${adv.level}`, adv.label ? `${adv.emoji} ${adv.label}` : adv.emoji);
-    const cache = adv.cacheLeftMin != null ? `sıcak, ${adv.cacheLeftMin} dk kaldı` : adv.cold ? 'soğuk' : 'bilinmiyor';
+    const cache = adv.cacheLeftMin != null ? translate('sıcak, {cacheLeftMin} dk kaldı', { cacheLeftMin: adv.cacheLeftMin }) : adv.cold ? translate('soğuk') : translate('bilinmiyor');
     b.title = `${adv.tip}\nContext: %${ctx} · Cache: ${cache}`;
     head.appendChild(b);
   }
@@ -213,7 +213,7 @@ function headExtras(head, s) {
   const c = el('button', cls);
   c.innerHTML = COMPACT_ICON; // static markup, no data in it
   c.appendChild(document.createTextNode(s.compacting ? ' …' : ctx != null ? ` ${ctx}%` : ''));
-  c.title = `Sıkıştır (/compact) · ⌘⇧K\nContext: ${ctx != null ? ctx + '%' : 'bilinmiyor'} · uyarı eşiği: ${warn ? '%' + warn : 'kapalı'}\nSağ tık: eşiği değiştir`;
+  c.title = translate('Sıkıştır (/compact) · ⌘⇧K\nContext: {context} · uyarı eşiği: {threshold}\nSağ tık: eşiği değiştir', { context: ctx != null ? ctx + '%' : translate('bilinmiyor'), threshold: warn ? '%' + warn : translate('kapalı') });
   c.onclick = (e) => {
     e.stopPropagation();
     compactSession(s.id);
@@ -226,7 +226,7 @@ function headExtras(head, s) {
   head.appendChild(c);
   const n = s.queue ? s.queue.length : 0;
   const q = el('button', `qbtn${n ? ' has' : ''}${s.queuePaused && n ? ' paused' : ''}`, n ? `≡ ${n}` : '≡');
-  q.title = n ? `Kuyrukta ${n} iş${s.queuePaused ? ' (duraklatıldı)' : ''} · ⌘⇧L` : 'Kuyruk: Claude bitirince sırayla gönderilecek işler · ⌘⇧L';
+  q.title = n ? translate('Kuyrukta {n} iş{pausedNote} · ⌘⇧L', { n, pausedNote: s.queuePaused ? translate(' (duraklatıldı)') : '' }) : translate('Kuyruk: Claude bitirince sırayla gönderilecek işler · ⌘⇧L');
   q.onclick = (e) => {
     e.stopPropagation();
     openQueue(s.id, q);
@@ -259,16 +259,16 @@ function paneQueue(p, s) {
     else if (x.notBefore && x.notBefore > Date.now()) mark = '⏰';
     row.appendChild(el('span', 'pq-mark', mark));
     row.appendChild(el('span', 'pq-n', `${i + 1}.`));
-    const when = x.notBefore && x.notBefore > Date.now() ? ` (${hhmm(x.notBefore)} sonrası)` : '';
+    const when = x.notBefore && x.notBefore > Date.now() ? translate(' ({time} sonrası)', { time: hhmm(x.notBefore) }) : '';
     const t = el('span', 'pq-text', x.text + when);
-    t.title = `${x.text}\nTıkla: kuyruğu aç`;
+    t.title = translate('{text}\nTıkla: kuyruğu aç', { text: x.text });
     t.onclick = (e) => {
       e.stopPropagation();
       const qb = p.querySelector('.pane-head .qbtn');
       openQueue(s.id, qb || t);
     };
     const del = el('button', 'pq-del', '×');
-    del.title = 'Kuyruktan çıkar';
+    del.title = translate('Kuyruktan çıkar');
     del.onclick = (e) => {
       e.stopPropagation();
       ork.call('dequeue', s.id, x.id);
@@ -277,7 +277,7 @@ function paneQueue(p, s) {
     strip.appendChild(row);
   });
   if (q.length > QUEUE_STRIP_MAX) {
-    const more = el('div', 'pq-more', `+${q.length - QUEUE_STRIP_MAX} iş daha`);
+    const more = el('div', 'pq-more', translate('+{count} iş daha', { count: q.length - QUEUE_STRIP_MAX }));
     more.onclick = (e) => {
       e.stopPropagation();
       openQueue(s.id, p.querySelector('.pane-head .qbtn') || more);
@@ -291,13 +291,13 @@ function rowFlow(row, s) {
   const q = s.queue || [];
   const resume = q.find((x) => x.kind === 'resume');
   if (resume) {
-    row.appendChild(el('div', 'qline o', `⏸ limit doldu · ${hhmm(resume.notBefore)} sonrası devam edecek`));
+    row.appendChild(el('div', 'qline o', translate('⏸ limit doldu · {time} sonrası devam edecek', { time: hhmm(resume.notBefore) })));
   } else if (s.limitHit) {
-    row.appendChild(el('div', 'qline o', `⏸ limit doldu · sıfırlanma ${hhmm(s.limitHit.resetsAt)}`));
+    row.appendChild(el('div', 'qline o', translate('⏸ limit doldu · sıfırlanma {time}', { time: hhmm(s.limitHit.resetsAt) })));
   }
   const rest = q.filter((x) => x.kind !== 'resume').length;
   if (rest) {
-    const t = s.queuePaused ? `⏸ kuyrukta ${rest} iş (duraklatıldı)` : `≡ kuyrukta ${rest} iş`;
+    const t = s.queuePaused ? translate('⏸ kuyrukta {rest} iş (duraklatıldı)', { rest }) : translate('≡ kuyrukta {rest} iş', { rest });
     const l = el('div', 'qline', t);
     l.title = q.map((x, i) => `${i + 1}. ${x.text}`).join('\n');
     row.appendChild(l);
@@ -305,7 +305,7 @@ function rowFlow(row, s) {
   const st = s.status || {};
   const warn = ctxWarn();
   if (s.alive && warn && st.ctx != null && st.ctx >= warn) {
-    const l = el('div', 'qline o', `⇲ context %${st.ctx} · sıkıştırmak için tıkla`);
+    const l = el('div', 'qline o', translate('⇲ context %{ctx} · sıkıştırmak için tıkla', { ctx: st.ctx }));
     l.onclick = (e) => {
       e.stopPropagation();
       compactSession(s.id);
@@ -328,7 +328,7 @@ const modalSearch = {
     q.focus();
     q.select();
     if (q.value.trim().length >= 2) this.run();
-    else $('#sr-status').textContent = 'Yazdığın mesajlarda ve Claude’un cevaplarında arar (açık ve kapalı bütün konuşmalar).';
+    else $('#sr-status').textContent = translate('Yazdığın mesajlarda ve Claude’un cevaplarında arar (açık ve kapalı bütün konuşmalar).');
   },
   hide() {
     this.open = false;
@@ -345,14 +345,14 @@ const modalSearch = {
     const box = $('#sr-results');
     if (q.length < 2) {
       box.textContent = '';
-      $('#sr-status').textContent = 'En az 2 harf.';
+      $('#sr-status').textContent = translate('En az 2 harf.');
       return;
     }
     const my = ++this.seq;
-    $('#sr-status').textContent = 'Aranıyor…';
+    $('#sr-status').textContent = translate('Aranıyor…');
     const res = await ork.call('search', q);
     if (my !== this.seq) return;
-    $('#sr-status').textContent = res.length ? `${res.length} konuşma` : 'Bulunamadı.';
+    $('#sr-status').textContent = res.length ? translate('{resCount} konuşma', { resCount: res.length }) : translate('Bulunamadı.');
     box.textContent = '';
     for (const r of res) box.appendChild(this.item(r));
   },
@@ -362,8 +362,8 @@ const modalSearch = {
     const head = el('div', 'sr-head');
     head.appendChild(el('span', 'sr-proj', r.cwd ? shortPath(r.cwd) : '?'));
     head.appendChild(el('span', 'sr-title', r.title || r.first || r.id.slice(0, 8)));
-    head.appendChild(el('span', 'sr-date muted', new Date(r.mtime).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })));
-    if (open) head.appendChild(el('span', 'sr-open g', '● açık'));
+    head.appendChild(el('span', 'sr-date muted', new Date(r.mtime).toLocaleString(I18n.locale(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })));
+    if (open) head.appendChild(el('span', 'sr-open g', translate('● açık')));
     it.appendChild(head);
     for (const h of r.hits) {
       const line = el('div', 'sr-hit');
@@ -376,12 +376,12 @@ const modalSearch = {
     it.onclick = async () => {
       this.hide();
       if (open) return show(open.id);
-      if (!r.cwd) return toast('Bu konuşmanın klasörü bilinmiyor.');
+      if (!r.cwd) return toast(translate('Bu konuşmanın klasörü bilinmiyor.'));
       const id = await ork.call('newSession', { cwd: r.cwd, resumeId: r.id });
-      if (!id) return toast('Konuşma açılamadı (klasör taşınmış olabilir).', 5000);
+      if (!id) return toast(translate('Konuşma açılamadı (klasör taşınmış olabilir).'), 5000);
       if (S.byId.has(id)) show(id);
       else pendingShow = id;
-      toast('Konuşma kaldığı yerden açılıyor…');
+      toast(translate('Konuşma kaldığı yerden açılıyor…'));
     };
     return it;
   },
@@ -415,9 +415,9 @@ Object.assign(commands, {
     const p = S.focused && panes.get(S.focused);
     const b = p && p.querySelector('.qbtn');
     if (b) openQueue(S.focused, b);
-    else toast('Önce bir oturuma odaklan.');
+    else toast(translate('Önce bir oturuma odaklan.'));
   },
-  compact: () => (S.focused ? compactSession(S.focused) : toast('Önce bir oturuma odaklan.')),
+  compact: () => (S.focused ? compactSession(S.focused) : toast(translate('Önce bir oturuma odaklan.'))),
   search: () => modalSearch.show(),
   // from a notification's ✓ / ✕ buttons
   answerPermission: (a) => a && answerPermission(a.id, a.allow),

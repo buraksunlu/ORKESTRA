@@ -14,11 +14,19 @@ const spaces = require('./spaces');
 const { gitDiff } = require('./git');
 const worktrees = require('./worktrees');
 const { unpluggedDisk } = require('./disks');
+const I18n = require('../shared/i18n');
+const { translate } = I18n;
 const { searchConversations } = require('./search');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true };
+// language: 'system' | 'tr' | 'en'.
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system' };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
+
+// The UI language for the language preference ('system' follows the Mac's first language).
+function currentLanguage() {
+  return I18n.resolveLanguage(pref('language'), app.getPreferredSystemLanguages());
+}
 
 app.setName('Orkestra');
 // Development aid (ORKESTRA_SNAPSHOT): keep painting while the test window sits behind other windows.
@@ -92,18 +100,25 @@ function send(channel, ...args) {
 
 // ---------------------------------------------------------------- quit
 
+// What a busy session is doing, for the quit warning.
+function busyWord(s) {
+  if (s.state === 'ask') return translate('izin bekliyor');
+  if (s.bg && s.bg.length) return translate('arka planda iş sürüyor');
+  return translate('çalışıyor');
+}
+
 function confirmQuit() {
   if (quitConfirmed) return true;
   const busy = mgr ? mgr.busy() : [];
   if (busy.length) {
-    const names = busy.map((s) => `• ${s.name} (${s.state === 'ask' ? 'izin bekliyor' : s.bg && s.bg.length ? 'arka planda iş sürüyor' : 'çalışıyor'})`).join('\n');
+    const names = busy.map((s) => `• ${s.name} (${busyWord(s)})`).join('\n');
     const r = dialog.showMessageBoxSync(win, {
       type: 'warning',
-      buttons: ['Kapat', 'Vazgeç'],
+      buttons: [translate('Kapat'), translate('Vazgeç')],
       defaultId: 1,
       cancelId: 1,
-      message: 'Çalışan oturumlar var',
-      detail: `${names}\n\nUygulama kapanınca bu işler yarıda kalır. Konuşmalar bir sonraki açılışta kaldığı yerden devam eder.`,
+      message: translate('Çalışan oturumlar var'),
+      detail: translate('{names}\n\nUygulama kapanınca bu işler yarıda kalır. Konuşmalar bir sonraki açılışta kaldığı yerden devam eder.', { names }),
     });
     if (r !== 0) return false;
   }
@@ -162,7 +177,11 @@ function spacesChanged() {
 // clicking it lists the sessions and workspaces.
 
 const STATE_ICON = { done: '🟢', ask: '🟠', running: '🟡', idle: '⚪️', exited: '⚫️' };
-const STATE_WORD = { done: 'bitti', ask: 'izin bekliyor', running: 'çalışıyor', idle: 'boşta', exited: 'kapalı' };
+// A session state as a word for the menu bar; built on each call so it follows the current language.
+function stateWord(state) {
+  const words = { done: translate('bitti'), ask: translate('izin bekliyor'), running: translate('çalışıyor'), idle: translate('boşta'), exited: translate('kapalı') };
+  return words[state] || '';
+}
 
 function showWindow() {
   if (!win) createWindow();
@@ -189,14 +208,14 @@ function trayMenu() {
   const items = [];
   const five = mgr && mgr.limits && mgr.limits.five_hour;
   if (five && typeof five.used_percentage === 'number') {
-    const at = five.resets_at ? new Date(five.resets_at * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
+    const at = five.resets_at ? new Date(five.resets_at * 1000).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' }) : '';
     items.push({ label: `5h limit: ${Math.floor(five.used_percentage)}%${at ? ` · ↻ ${at}` : ''}`, enabled: false }, { type: 'separator' });
   }
   const list = mgr ? mgr.list() : [];
-  if (!list.length) items.push({ label: 'Açık oturum yok', enabled: false });
+  if (!list.length) items.push({ label: translate('Açık oturum yok'), enabled: false });
   for (const s of list) {
-    let word = STATE_WORD[s.state] || '';
-    if (s.state === 'running' && s.bg && s.bg.length) word = 'arka planda iş sürüyor';
+    let word = stateWord(s.state);
+    if (s.state === 'running' && s.bg && s.bg.length) word = translate('arka planda iş sürüyor');
     items.push({
       label: `${STATE_ICON[s.state] || '⚪️'}  ${s.name} — ${word}`,
       click: () => {
@@ -207,7 +226,7 @@ function trayMenu() {
   }
   const sp = ws.spaces || [];
   if (sp.length) {
-    items.push({ type: 'separator' }, { label: 'Çalışma alanları', enabled: false });
+    items.push({ type: 'separator' }, { label: translate('Çalışma alanları'), enabled: false });
     for (const x of sp) {
       items.push({
         label: `   ${x.name} (${x.members.length})`,
@@ -220,20 +239,20 @@ function trayMenu() {
   }
   items.push(
     { type: 'separator' },
-    { label: awakeId !== null ? '☕ Claude çalışıyor: Mac uyumuyor' : '☕ Uyku engeli: şu an gerek yok', enabled: false },
-    { label: 'Claude çalışırken uykuyu engelle', type: 'checkbox', checked: pref('keepAwake'), click: (m) => calls.setPref('keepAwake', m.checked) },
-    { label: 'Limit dolunca sıfırlanınca devam et', type: 'checkbox', checked: pref('autoResume'), click: (m) => calls.setPref('autoResume', m.checked) },
+    { label: awakeId !== null ? translate('☕ Claude çalışıyor: Mac uyumuyor') : translate('☕ Uyku engeli: şu an gerek yok'), enabled: false },
+    { label: translate('Claude çalışırken uykuyu engelle'), type: 'checkbox', checked: pref('keepAwake'), click: (m) => calls.setPref('keepAwake', m.checked) },
+    { label: translate('Limit dolunca sıfırlanınca devam et'), type: 'checkbox', checked: pref('autoResume'), click: (m) => calls.setPref('autoResume', m.checked) },
     { type: 'separator' },
-    { label: 'Orkestra’yı göster', click: showWindow },
+    { label: translate('Orkestra’yı göster'), click: showWindow },
     {
-      label: 'Yeni oturum…',
+      label: translate('Yeni oturum…'),
       click: () => {
         showWindow();
         send('command', 'newSession');
       },
     },
     { type: 'separator' },
-    { label: 'Çık', click: () => app.quit() },
+    { label: translate('Çık'), click: () => app.quit() },
   );
   return Menu.buildFromTemplate(items);
 }
@@ -294,14 +313,14 @@ function onWaiting(s) {
   const focused = win && !win.isDestroyed() && win.isFocused();
   if (focused && onScreen) return;
   if (!Notification.isSupported()) return;
-  const title = s.state === 'ask' ? `⏳ ${s.name}: girdi bekliyor` : `✔ ${s.name}: iş bitti`;
+  const title = s.state === 'ask' ? translate('⏳ {name}: girdi bekliyor', { name: s.name }) : translate('✔ {name}: iş bitti', { name: s.name });
   const asking = s.pending && (s.pending.text ? `${s.pending.tool}: ${s.pending.text}` : s.pending.tool);
   const body =
     s.state === 'ask'
-      ? (s.askKind === 'permission' && asking ? `İzin istiyor · ${asking}` : asking) || s.askMsg || 'Claude izin ya da cevap bekliyor'
+      ? (s.askKind === 'permission' && asking ? translate('İzin istiyor · {asking}', { asking }) : asking) || s.askMsg || translate('Claude izin ya da cevap bekliyor')
       : s.lastMsg
         ? s.lastMsg.slice(0, 220)
-        : 'Sıra sende.';
+        : translate('Sıra sende.');
   const permission = s.state === 'ask' && s.askKind === 'permission';
   const n = new Notification({
     title,
@@ -309,9 +328,9 @@ function onWaiting(s) {
     silent: false,
     sound: s.state === 'ask' ? 'Glass' : 'Tink',
     // Answer without opening the window: approve/deny a permission prompt, or reply to a finished session.
-    actions: permission ? [{ type: 'button', text: '✓ Onayla' }, { type: 'button', text: '✕ Reddet' }] : [],
+    actions: permission ? [{ type: 'button', text: translate('✓ Onayla') }, { type: 'button', text: translate('✕ Reddet') }] : [],
     hasReply: s.state === 'done',
-    replyPlaceholder: 'Claude’a cevap yaz…',
+    replyPlaceholder: translate('Claude’a cevap yaz…'),
   });
   n.on('click', () => {
     if (!win) return;
@@ -324,7 +343,7 @@ function onWaiting(s) {
   n.on('action', (_e, index) => send('command', 'answerPermission', { id: s.id, allow: index === 0 }));
   n.on('reply', (_e, text) => {
     const r = mgr.sendOrQueue(s.id, text);
-    if (r.queued) notifyInfo(`${s.name}: mesaj kuyruğa eklendi`, 'Claude şu an meşgul, sırası gelince gönderilecek.');
+    if (r.queued) notifyInfo(translate('{name}: mesaj kuyruğa eklendi', { name: s.name }), translate('Claude şu an meşgul, sırası gelince gönderilecek.'));
   });
   n.show();
 }
@@ -387,6 +406,7 @@ function stateSnapshot() {
   snap.spaces = ws.spaces || [];
   snap.prefs = { ...PREF_DEFAULTS, ...(ws.prefs || {}) };
   snap.awake = awakeId !== null;
+  snap.lang = I18n.language();
   return snap;
 }
 
@@ -425,7 +445,7 @@ function cleanDrops() {
 
 const calls = {
   snapshot: () => stateSnapshot(),
-  initial: () => ({ ui: ws.ui, home: os.homedir(), savedCount: ws.sessions.length }),
+  initial: () => ({ ui: ws.ui, home: os.homedir(), savedCount: ws.sessions.length, lang: I18n.language() }),
   folders: () => folderList(),
   addCategory: (name) => {
     const r = catalog.addCategory(ws.catalog, name);
@@ -439,7 +459,7 @@ const calls = {
   moveCategory: (id, index) => saveCatalog(catalog.moveCategory(ws.catalog, id, index)),
   setCategory: (dir, catId) => saveCatalog(catalog.setCategory(ws.catalog, dir, catId)),
   addFolder: (dir, catId) => {
-    if (!dir || !fs.existsSync(dir)) return { error: 'Klasör bulunamadı.' };
+    if (!dir || !fs.existsSync(dir)) return { error: translate('Klasör bulunamadı.') };
     return saveCatalog(catalog.addFolder(ws.catalog, dir, catId));
   },
   hideFolder: (dir) => saveCatalog(catalog.hide(ws.catalog, dir, { wasDiscovered: listProjectFolders().includes(dir) })),
@@ -451,7 +471,7 @@ const calls = {
       try {
         st = fs.statSync(target);
       } catch {}
-      if (!st || !st.isDirectory()) return { error: `Klasör bulunamadı: ${target}` };
+      if (!st || !st.isDirectory()) return { error: translate('Klasör bulunamadı: {target}', { target }) };
     }
     ws.catalog = catalog.editItem(ws.catalog, oldDir, { name, path: target }, { wasDiscovered: listProjectFolders().includes(oldDir) });
     if (target !== oldDir) {
@@ -488,7 +508,7 @@ const calls = {
   temporarySession: () => {
     const cwd = app.getPath('desktop');
     if (!fs.existsSync(cwd)) return null;
-    return mgr.create({ cwd, name: 'Geçici', temporary: true });
+    return mgr.create({ cwd, name: translate('Geçici'), temporary: true });
   },
   restart: (id) => mgr.restart(id),
   // ---- worktrees (parallel agents in one repository) ----
@@ -535,11 +555,11 @@ const calls = {
     if (s.pty && !s.temporary) {
       const r = await dialog.showMessageBox(win, {
         type: 'question',
-        buttons: ['Oturumu kapat', 'Vazgeç'],
+        buttons: [translate('Oturumu kapat'), translate('Vazgeç')],
         defaultId: 1,
         cancelId: 1,
-        message: `“${s.name}” oturumu kapatılsın mı?`,
-        detail: 'Claude süreci sonlanır. Konuşma kaybolmaz, ⌘N → eski konuşmalar ile geri açabilirsin.',
+        message: translate('“{name}” oturumu kapatılsın mı?', { name: s.name }),
+        detail: translate('Claude süreci sonlanır. Konuşma kaybolmaz, ⌘N → eski konuşmalar ile geri açabilirsin.'),
       });
       if (r.response !== 0) return false;
     }
@@ -566,13 +586,17 @@ const calls = {
     if (!(k in PREF_DEFAULTS)) return;
     ws.prefs = { ...(ws.prefs || {}), [k]: v };
     scheduleSave();
+    if (k === 'language') {
+      I18n.setLanguage(currentLanguage());
+      menu(); // the menu bar is built with the language of the moment
+    }
     updateAwake();
     send('state', stateSnapshot());
     updateTray();
   },
   diff: async (id) => {
     const s = mgr.sessions.get(id);
-    if (!s) return { error: 'Oturum bulunamadı.' };
+    if (!s) return { error: translate('Oturum bulunamadı.') };
     const r = await gitDiff(mgr.dirOf(s));
     mgr.refreshGit(s);
     return r;
@@ -599,7 +623,7 @@ const calls = {
   // Brings every member up (resuming closed ones) and returns their ids in screen order.
   openSpace: (id) => {
     const sp = (ws.spaces || []).find((x) => x.id === id);
-    if (!sp) return { error: 'Çalışma alanı bulunamadı.' };
+    if (!sp) return { error: translate('Çalışma alanı bulunamadı.') };
     const ids = [];
     const missing = [];
     const map = {}; // saved member id -> live session id (the layout tree uses the saved ids)
@@ -693,70 +717,70 @@ function menu() {
   const cmd = (name, arg) => () => send('command', name, arg);
   const focusItems = [];
   for (let i = 1; i <= 9; i++) {
-    focusItems.push({ label: `Oturum ${i}`, accelerator: `CmdOrCtrl+${i}`, click: cmd('focusIndex', i - 1) });
+    focusItems.push({ label: translate('Oturum {i}', { i }), accelerator: `CmdOrCtrl+${i}`, click: cmd('focusIndex', i - 1) });
   }
   const template = [
     {
       label: 'Orkestra',
-      submenu: [{ role: 'about', label: 'Orkestra hakkında' }, { type: 'separator' }, { role: 'hide', label: 'Gizle' }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit', label: 'Çık' }],
+      submenu: [{ role: 'about', label: translate('Orkestra hakkında') }, { type: 'separator' }, { label: translate('Ayarlar…'), accelerator: 'CmdOrCtrl+,', click: cmd('settings') }, { type: 'separator' }, { role: 'hide', label: translate('Gizle') }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit', label: translate('Çık') }],
     },
     {
-      label: 'Oturum',
+      label: translate('Oturum'),
       submenu: [
-        { label: 'Yeni oturum…', accelerator: 'CmdOrCtrl+N', click: cmd('newSession') },
-        { label: 'Geçici oturum (masaüstünde)', accelerator: 'CmdOrCtrl+Shift+N', click: cmd('temporarySession') },
-        { label: 'Sıradaki bekleyen', accelerator: 'CmdOrCtrl+J', click: cmd('nextWaiting') },
-        { label: 'Toplu mesaj…', accelerator: 'CmdOrCtrl+Shift+B', click: cmd('broadcast') },
-        { label: 'Model ve effort…', accelerator: 'CmdOrCtrl+Shift+M', click: cmd('modelMenu') },
-        { label: 'Değişiklikler (diff)…', accelerator: 'CmdOrCtrl+Shift+D', click: cmd('diff') },
-        { label: 'Kuyruk…', accelerator: 'CmdOrCtrl+Shift+L', click: cmd('queue') },
-        { label: 'Sıkıştır (/compact)', accelerator: 'CmdOrCtrl+Shift+K', click: cmd('compact') },
-        { label: 'Hızlı geçiş (ortam, oturum, proje)…', accelerator: 'CmdOrCtrl+K', click: cmd('finder') },
-        { label: 'Bütün konuşmalarda ara…', accelerator: 'CmdOrCtrl+Shift+F', click: cmd('search') },
+        { label: translate('Yeni oturum…'), accelerator: 'CmdOrCtrl+N', click: cmd('newSession') },
+        { label: translate('Geçici oturum (masaüstünde)'), accelerator: 'CmdOrCtrl+Shift+N', click: cmd('temporarySession') },
+        { label: translate('Sıradaki bekleyen'), accelerator: 'CmdOrCtrl+J', click: cmd('nextWaiting') },
+        { label: translate('Toplu mesaj…'), accelerator: 'CmdOrCtrl+Shift+B', click: cmd('broadcast') },
+        { label: translate('Model ve effort…'), accelerator: 'CmdOrCtrl+Shift+M', click: cmd('modelMenu') },
+        { label: translate('Değişiklikler (diff)…'), accelerator: 'CmdOrCtrl+Shift+D', click: cmd('diff') },
+        { label: translate('Kuyruk…'), accelerator: 'CmdOrCtrl+Shift+L', click: cmd('queue') },
+        { label: translate('Sıkıştır (/compact)'), accelerator: 'CmdOrCtrl+Shift+K', click: cmd('compact') },
+        { label: translate('Hızlı geçiş (ortam, oturum, proje)…'), accelerator: 'CmdOrCtrl+K', click: cmd('finder') },
+        { label: translate('Bütün konuşmalarda ara…'), accelerator: 'CmdOrCtrl+Shift+F', click: cmd('search') },
         { type: 'separator' },
-        { label: 'Ekrandan kaldır', accelerator: 'CmdOrCtrl+W', click: cmd('hidePane') },
-        { label: 'Oturumu kapat…', accelerator: 'CmdOrCtrl+Shift+W', click: cmd('closeSession') },
+        { label: translate('Ekrandan kaldır'), accelerator: 'CmdOrCtrl+W', click: cmd('hidePane') },
+        { label: translate('Oturumu kapat…'), accelerator: 'CmdOrCtrl+Shift+W', click: cmd('closeSession') },
         { type: 'separator' },
         ...focusItems,
       ],
     },
     {
-      label: 'Çalışma alanları',
+      label: translate('Çalışma alanları'),
       submenu: [
-        { label: 'Çalışma alanı kaydet…', accelerator: 'CmdOrCtrl+Shift+S', click: cmd('saveSpace') },
+        { label: translate('Çalışma alanı kaydet…'), accelerator: 'CmdOrCtrl+Shift+S', click: cmd('saveSpace') },
         { type: 'separator' },
         ...((ws.spaces || []).length
           ? ws.spaces.map((x, i) => ({
-              label: `${x.name}  (${x.members.length} oturum)`,
+              label: translate('{name}  ({membersCount} oturum)', { name: x.name, membersCount: x.members.length }),
               accelerator: i < 9 ? `CmdOrCtrl+Alt+${i + 1}` : undefined,
               click: cmd('openSpace', x.id),
             }))
-          : [{ label: 'Henüz kayıtlı çalışma alanı yok', enabled: false }]),
+          : [{ label: translate('Henüz kayıtlı çalışma alanı yok'), enabled: false }]),
       ],
     },
     {
-      label: 'Düzen',
+      label: translate('Düzen'),
       submenu: [
-        { label: 'Kopyala', accelerator: 'CmdOrCtrl+C', click: cmd('copy') },
-        { label: 'Yapıştır', accelerator: 'CmdOrCtrl+V', click: cmd('paste') },
-        { label: 'Tümünü seç', accelerator: 'CmdOrCtrl+A', click: cmd('selectAll') },
+        { label: translate('Kopyala'), accelerator: 'CmdOrCtrl+C', click: cmd('copy') },
+        { label: translate('Yapıştır'), accelerator: 'CmdOrCtrl+V', click: cmd('paste') },
+        { label: translate('Tümünü seç'), accelerator: 'CmdOrCtrl+A', click: cmd('selectAll') },
         { type: 'separator' },
-        { label: 'Yazıyı büyüt', accelerator: 'CmdOrCtrl+Plus', click: cmd('fontBigger') },
-        { label: 'Yazıyı küçült', accelerator: 'CmdOrCtrl+-', click: cmd('fontSmaller') },
-        { label: 'Yazı boyutunu sıfırla', accelerator: 'CmdOrCtrl+0', click: cmd('fontReset') },
+        { label: translate('Yazıyı büyüt'), accelerator: 'CmdOrCtrl+Plus', click: cmd('fontBigger') },
+        { label: translate('Yazıyı küçült'), accelerator: 'CmdOrCtrl+-', click: cmd('fontSmaller') },
+        { label: translate('Yazı boyutunu sıfırla'), accelerator: 'CmdOrCtrl+0', click: cmd('fontReset') },
       ],
     },
     {
-      label: 'Görünüm',
+      label: translate('Görünüm'),
       submenu: [
-        { label: 'Kenar çubuğunu aç/kapat', accelerator: 'CmdOrCtrl+B', click: cmd('toggleSidebar') },
+        { label: translate('Kenar çubuğunu aç/kapat'), accelerator: 'CmdOrCtrl+B', click: cmd('toggleSidebar') },
         { type: 'separator' },
-        { role: 'togglefullscreen', label: 'Tam ekran' },
-        { role: 'reload', label: 'Arayüzü yenile' },
-        { role: 'toggleDevTools', label: 'Geliştirici araçları' },
+        { role: 'togglefullscreen', label: translate('Tam ekran') },
+        { role: 'reload', label: translate('Arayüzü yenile') },
+        { role: 'toggleDevTools', label: translate('Geliştirici araçları') },
       ],
     },
-    { role: 'windowMenu', label: 'Pencere' },
+    { role: 'windowMenu', label: translate('Pencere') },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -773,6 +797,7 @@ app.whenReady().then(() => {
   fs.mkdirSync(DATA, { recursive: true });
   const env = claudeEnv.prepare(DATA);
   ws = workspace.load(WS_FILE);
+  I18n.setLanguage(currentLanguage());
   env.remoteFor = (cwd) => !!ws.remoteProjects[cwd];
 
   env.autoResume = () => pref('autoResume');
@@ -790,9 +815,9 @@ app.whenReady().then(() => {
   mgr.on('waiting', onWaiting);
   mgr.on('notice', (text) => send('notice', text));
   mgr.on('limit', (s, hit) => {
-    const at = new Date(hit.resetsAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-    const what = hit.kind === 'weekly' ? 'Haftalık limit' : '5 saatlik limit';
-    notifyInfo(`⏸ ${s.name}: ${what} doldu`, pref('autoResume') ? `${at} sonrasında kendiliğinden devam edecek.` : `Sıfırlanma: ${at}.`);
+    const at = new Date(hit.resetsAt).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
+    const what = hit.kind === 'weekly' ? translate('Haftalık limit') : '5 saatlik limit';
+    notifyInfo(translate('⏸ {name}: {what} doldu', { name: s.name, what }), pref('autoResume') ? translate('{at} sonrasında kendiliğinden devam edecek.', { at }) : translate('Sıfırlanma: {at}.', { at }));
   });
 
   cleanDrops();

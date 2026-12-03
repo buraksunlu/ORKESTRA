@@ -135,12 +135,12 @@ const ro = new ResizeObserver((entries) => {
 
 function ago(ms) {
   const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
-  if (s < 60) return 'az önce';
+  if (s < 60) return translate('az önce');
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} dk`;
+  if (m < 60) return translate('{minutes} dk', { minutes: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h} sa ${m % 60} dk`;
-  return `${Math.floor(h / 24)} gün`;
+  if (h < 24) return translate('{hours} sa {minutes} dk', { hours: h, minutes: m % 60 });
+  return translate('{days} gün', { days: Math.floor(h / 24) });
 }
 
 function color(p) {
@@ -160,7 +160,7 @@ function bgText(s) {
   if (!s.bg || !s.bg.length) return '';
   const n = {};
   for (const t of s.bg) {
-    const k = t.type === 'shell' ? 'komut' : t.type === 'agent' ? 'ajan' : 'iş';
+    const k = t.type === 'shell' ? translate('komut') : t.type === 'agent' ? translate('ajan') : translate('iş');
     n[k] = (n[k] || 0) + 1;
   }
   return Object.entries(n).map(([k, c]) => `${c} ${k}`).join(', ');
@@ -168,25 +168,25 @@ function bgText(s) {
 
 function bgTitle(s) {
   if (!s.bg || !s.bg.length) return '';
-  return 'Claude arka planda çalışan işin bitmesini bekliyor; bitince kendiliğinden devam eder:\n' +
+  return translate('Claude arka planda çalışan işin bitmesini bekliyor; bitince kendiliğinden devam eder:\n') +
     s.bg.map((t) => `• ${t.description || t.type}`).join('\n');
 }
 
 function stateText(s) {
   switch (s.state) {
     case 'running':
-      if (s.bg && s.bg.length) return `◌ arka planda ${bgText(s)} sürüyor · ${ago(s.since)}`;
-      return `● ${ago(s.since)}'dır çalışıyor`;
+      if (s.bg && s.bg.length) return translate('◌ arka planda {work} sürüyor · {since}', { work: bgText(s), since: ago(s.since) });
+      return translate('● {since}\'dır çalışıyor', { since: ago(s.since) });
     case 'done': {
       const a = ago(s.since);
-      return a === 'az önce' ? '✔ az önce bitti' : `✔ ${a} önce bitti`;
+      return a === translate('az önce') ? translate('✔ az önce bitti') : translate('✔ {since} önce bitti', { since: a });
     }
     case 'ask':
-      if (s.askKind === 'question') return '? soru soruyor';
-      if (s.pending) return `? izin istiyor · ${s.pending.tool}`;
+      if (s.askKind === 'question') return translate('? soru soruyor');
+      if (s.pending) return translate('? izin istiyor · {tool}', { tool: s.pending.tool });
       return `? ${askText(s.askMsg)}`;
-    case 'exited': return 'kapandı';
-    default: return 'boşta';
+    case 'exited': return translate('kapandı');
+    default: return translate('boşta');
   }
 }
 
@@ -194,15 +194,15 @@ function stateText(s) {
 function askText(msg) {
   if (!msg) return 'girdi bekliyor';
   const m = msg.match(/permission to use (.+)$/i);
-  if (m) return `izin: ${m[1]}`;
-  if (/needs your permission/i.test(msg)) return 'izin bekliyor';
+  if (m) return translate('izin: {tool}', { tool: m[1] });
+  if (/needs your permission/i.test(msg)) return translate('izin bekliyor');
   if (/question|input/i.test(msg)) return 'soru soruyor';
   return msg;
 }
 
 function chipText(s) {
   if (s.state === 'running' && s.bg && s.bg.length) return `arka planda: ${bgText(s)}`;
-  return { done: 'bitti', ask: 'izin bekliyor', running: 'çalışıyor', exited: 'kapandı' }[s.state] || '';
+  return { done: translate('bitti'), ask: translate('izin bekliyor'), running: translate('çalışıyor'), exited: translate('kapandı') }[s.state] || '';
 }
 
 function toast(msg, ms = 3500) {
@@ -231,7 +231,7 @@ function sessionGroups() {
     if (items.length) groups.push({ key: k.id, title: k.name, items });
   }
   const rest = listed.filter((s) => !s.category || !cats.some((k) => k.id === s.category));
-  if (rest.length) groups.push({ key: '__none', title: 'Diğer', items: rest });
+  if (rest.length) groups.push({ key: '__none', title: translate('Diğer'), items: rest });
   return groups;
 }
 
@@ -244,11 +244,11 @@ function groupHeader(g) {
   h.appendChild(el('span', 'gname', g.title));
   h.appendChild(el('span', 'gcount', String(g.items.length)));
   const sum = el('span', 'gsum');
-  if (n.ask) sum.appendChild(el('span', 'o', ` ${n.ask} izin`));
-  if (n.done) sum.appendChild(el('span', 'g', ` ${n.done} bitti`));
-  if (n.running) sum.appendChild(el('span', 'y', ` ${n.running} çalışıyor`));
+  if (n.ask) sum.appendChild(el('span', 'o', translate(' {ask} izin', { ask: n.ask })));
+  if (n.done) sum.appendChild(el('span', 'g', translate(' {done} bitti', { done: n.done })));
+  if (n.running) sum.appendChild(el('span', 'y', translate(' {running} çalışıyor', { running: n.running })));
   h.appendChild(sum);
-  h.title = isCollapsed ? 'Genişlet' : 'Daralt';
+  h.title = isCollapsed ? translate('Genişlet') : translate('Daralt');
   h.onclick = () => {
     if (collapsed.has(g.key)) collapsed.delete(g.key);
     else collapsed.add(g.key);
@@ -269,7 +269,7 @@ function sessionRow(s, num) {
   const nameLine = el('div', 'name', `${num <= 9 ? num + '  ' : ''}${s.name}`);
   if (s.unpluggedDisk) nameLine.appendChild(diskMark(s.unpluggedDisk));
   row.appendChild(nameLine);
-  const badge = { done: 'bitti', ask: 'izin' }[s.state];
+  const badge = { done: translate('bitti'), ask: translate('izin') }[s.state];
   if (badge) row.appendChild(el('span', 'badge', badge));
   const g = s.git;
   let l2 = g ? `🌿 ${g.branch}${g.changed ? `  ✏️ ${g.changed}` : ''}` : `📁 ${dirLabel(s)}`;
@@ -278,7 +278,7 @@ function sessionRow(s, num) {
   const l2el = el('div', 'l2', l2);
   if (g && g.changed) {
     l2el.classList.add('has-diff');
-    l2el.title = 'Değişiklikleri göster (⌘⇧D)';
+    l2el.title = translate('Değişiklikleri göster (⌘⇧D)');
     l2el.onclick = (e) => {
       e.stopPropagation();
       openDiff(s.id);
@@ -291,7 +291,7 @@ function sessionRow(s, num) {
   if (typeof rowExtras === 'function') rowExtras(row, s);
   if (typeof rowFlow === 'function') rowFlow(row, s); // queue and limit lines (flow.js)
   if (s.state === 'exited') {
-    const b = el('button', 'restart', '↻ yeniden başlat');
+    const b = el('button', 'restart', translate('↻ yeniden başlat'));
     b.onclick = (e) => {
       e.stopPropagation();
       restartSession(s.id);
@@ -300,7 +300,7 @@ function sessionRow(s, num) {
     row.appendChild(b);
   }
   const x = el('button', 'x', '×');
-  x.title = 'Oturumu kapat';
+  x.title = translate('Oturumu kapat');
   x.onclick = (e) => {
     e.stopPropagation();
     closeSession(s.id);
@@ -408,12 +408,12 @@ async function dropFiles(id, dt) {
   }
   if (!files.length) paths.push(...DropPaths.pathsFromUriList(dt.getData('text/uri-list')));
   const text = DropPaths.dropText(paths);
-  if (!text) return toast('Bırakılan dosyanın yolu alınamadı.');
+  if (!text) return toast(translate('Bırakılan dosyanın yolu alınamadı.'));
   const t = getTerm(id);
   setFocused(id);
   t.term.paste(text);
   const imgs = paths.filter((p) => DropPaths.isImageName(p)).length;
-  toast(imgs ? `🖼 ${imgs} görsel eklendi` : `📄 ${paths.length} dosya yolu eklendi`, 2500);
+  toast(imgs ? translate('🖼 {imgs} görsel eklendi', { imgs }) : translate('📄 {pathsCount} dosya yolu eklendi', { pathsCount: paths.length }), 2500);
 }
 
 // Dropping a file anywhere else must not make the window open it.
@@ -432,15 +432,15 @@ function renderHead(id) {
   const head = p.querySelector('.pane-head');
   head.textContent = '';
   const pn = el('span', 'pname', s.name);
-  pn.title = 'Çift tık: yeniden adlandır';
+  pn.title = translate('Çift tık: yeniden adlandır');
   pn.ondblclick = (e) => {
     e.stopPropagation();
     renameSessionMenu(id, pn);
   };
   head.appendChild(pn);
   if (s.temporary) {
-    const mark = el('span', 'temp-mark', '🕶 Geçici');
-    mark.title = 'Listede yok, kaydedilmez; bölmeyi kapatınca oturum biter.';
+    const mark = el('span', 'temp-mark', translate('🕶 Geçici'));
+    mark.title = translate('Listede yok, kaydedilmez; bölmeyi kapatınca oturum biter.');
     head.appendChild(mark);
   }
   if (s.git) {
@@ -448,7 +448,7 @@ function renderHead(id) {
     head.appendChild(b);
     if (s.git.changed) {
       const d = el('button', 'dchip', `✏️ ${s.git.changed}`);
-      d.title = 'Değişiklikleri göster (⌘⇧D)';
+      d.title = translate('Değişiklikleri göster (⌘⇧D)');
       d.onclick = (e) => {
         e.stopPropagation();
         openDiff(id);
@@ -461,7 +461,7 @@ function renderHead(id) {
   const st = s.status || {};
   if (st.model || s.model) {
     const mb = el('button', `mchip${s.model || s.effort ? ' custom' : ''}`, `🤖 ${st.model || modelLabel(s.model)}${st.effort || s.effort ? ' · ' + (st.effort || s.effort) : ''} ▾`);
-    mb.title = 'Bu sohbetin modeli ve effort seviyesi';
+    mb.title = translate('Bu sohbetin modeli ve effort seviyesi');
     mb.onclick = (e) => {
       e.stopPropagation();
       openModelMenu(id, mb);
@@ -481,12 +481,12 @@ function renderHead(id) {
   if (s.alive) {
     // An antenna only; the state is in its look: grey = off, coloured with a green dot = on, blinking = switching.
     const rc = el('button', `rc${s.remote ? ' on' : ''}${s.rcBusy ? ' busy' : ''}`, '📡');
-    rc.setAttribute('aria-label', s.remote ? 'Remote Control açık' : 'Remote Control kapalı');
+    rc.setAttribute('aria-label', s.remote ? translate('Remote Control açık') : translate('Remote Control kapalı'));
     rc.title = s.remote
-      ? `Remote Control açık: claude.ai/code/${s.remote}\nKapatmak için tıkla. ⌥-tık: tarayıcıda aç.`
+      ? translate('Remote Control açık: claude.ai/code/{remote}\nKapatmak için tıkla. ⌥-tık: tarayıcıda aç.', { remote: s.remote })
       : s.rcBusy
-        ? 'Remote Control değiştiriliyor…'
-        : 'Remote Control kapalı. Açmak için tıkla (bu projede hatırlanır).';
+        ? translate('Remote Control değiştiriliyor…')
+        : translate('Remote Control kapalı. Açmak için tıkla (bu projede hatırlanır).');
     rc.onclick = (e) => {
       e.stopPropagation();
       if (e.altKey && s.remote) return window.open(`https://claude.ai/code/${s.remote}`);
@@ -495,7 +495,7 @@ function renderHead(id) {
     head.appendChild(rc);
   }
   const hide = el('button', 'hbtn', '–');
-  hide.title = 'Ekrandan kaldır (⌘W)';
+  hide.title = translate('Ekrandan kaldır (⌘W)');
   hide.onclick = (e) => {
     e.stopPropagation();
     hidePane(id);
@@ -522,8 +522,8 @@ function renderHead(id) {
   if (s.state === 'exited') {
     if (!ex) {
       ex = el('div', 'pane-exited');
-      ex.appendChild(el('span', 'muted', 'Claude oturumu kapandı.'));
-      const b = el('button', 'btn primary', '↻ Yeniden başlat');
+      ex.appendChild(el('span', 'muted', translate('Claude oturumu kapandı.')));
+      const b = el('button', 'btn primary', translate('↻ Yeniden başlat'));
       b.onclick = () => restartSession(id);
       ex.appendChild(b);
       body.appendChild(ex);
@@ -561,27 +561,30 @@ async function toggleRemote(id) {
   if (!s || s.rcBusy) return;
   const on = !s.remote;
   if (promptDraft(id)) {
-    toast('Yazı kutusunda gönderilmemiş bir metin var. Önce gönder ya da sil, sonra tekrar dene.', 5000);
+    toast(translate('Yazı kutusunda gönderilmemiş bir metin var. Önce gönder ya da sil, sonra tekrar dene.'), 5000);
     return;
   }
   const r = await ork.call('toggleRemote', id, on);
-  if (!r.ok) toast(r.reason || 'Remote Control değiştirilemedi.', 5000);
-  else toast(on ? `● ${s.name}: Remote Control açık. Bu projede yeni oturumlar da açık başlayacak.` : `○ ${s.name}: Remote Control kapalı.`);
+  if (!r.ok) toast(r.reason || translate('Remote Control değiştirilemedi.'), 5000);
+  else toast(on ? translate('● {name}: Remote Control açık. Bu projede yeni oturumlar da açık başlayacak.', { name: s.name }) : translate('○ {name}: Remote Control kapalı.', { name: s.name }));
 }
 
 // ---- model / effort menu (per conversation) --------------------------------
 
-const MODELS = [
-  { alias: null, label: 'Varsayılan', sub: 'Claude ayarlarındaki model' },
-  { alias: 'fable', label: 'Fable', sub: 'En zor işler için' },
-  { alias: 'opus', label: 'Opus', sub: 'Karmaşık ve günlük işler' },
-  { alias: 'sonnet', label: 'Sonnet', sub: 'Daha basit işler, verimli' },
-  { alias: 'haiku', label: 'Haiku', sub: 'En hızlı cevaplar' },
-];
+// Built on each call so the texts follow the current language.
+function modelChoices() {
+  return [
+    { alias: null, label: translate('Varsayılan'), sub: translate('Claude ayarlarındaki model') },
+    { alias: 'fable', label: 'Fable', sub: translate('En zor işler için') },
+    { alias: 'opus', label: 'Opus', sub: translate('Karmaşık ve günlük işler') },
+    { alias: 'sonnet', label: 'Sonnet', sub: translate('Daha basit işler, verimli') },
+    { alias: 'haiku', label: 'Haiku', sub: translate('En hızlı cevaplar') },
+  ];
+}
 const EFFORTS = [null, 'low', 'medium', 'high', 'xhigh', 'max'];
 
 function modelLabel(alias) {
-  const m = MODELS.find((x) => x.alias === alias);
+  const m = modelChoices().find((x) => x.alias === alias);
   return m ? m.label : alias || '';
 }
 
@@ -608,12 +611,12 @@ function openModelMenu(id, anchor) {
   const box = el('div', 'popover');
   const render = () => {
     box.textContent = '';
-    box.appendChild(el('div', 'pop-title', 'Bu sohbet için model'));
+    box.appendChild(el('div', 'pop-title', translate('Bu sohbet için model')));
     const running = runningAlias(s);
-    for (const m of MODELS) {
+    for (const m of modelChoices()) {
       const it = el('div', `pop-item${pick.model === m.alias ? ' sel' : ''}`);
       const name = el('div', 'pi-name', m.label);
-      if (m.alias && m.alias === running) name.appendChild(el('span', 'pi-now', ' · şu an'));
+      if (m.alias && m.alias === running) name.appendChild(el('span', 'pi-now', translate(' · şu an')));
       it.append(name, el('div', 'pi-sub', m.sub));
       it.onclick = () => {
         pick.model = m.alias;
@@ -625,8 +628,8 @@ function openModelMenu(id, anchor) {
     const seg = el('div', 'seg-ctl');
     for (const e of EFFORTS) {
       const nowEffort = s.status && s.status.effort;
-      const b = el('button', `${pick.effort === e ? 'sel' : ''}${e && e === nowEffort ? ' now' : ''}`, e || 'varsayılan');
-      if (e && e === nowEffort) b.title = 'şu an';
+      const b = el('button', `${pick.effort === e ? 'sel' : ''}${e && e === nowEffort ? ' now' : ''}`, e || translate('varsayılan'));
+      if (e && e === nowEffort) b.title = translate('şu an');
       b.onclick = () => {
         pick.effort = e;
         render();
@@ -634,11 +637,11 @@ function openModelMenu(id, anchor) {
       seg.appendChild(b);
     }
     box.appendChild(seg);
-    box.appendChild(el('div', 'pop-note', 'Sadece bu sohbete uygulanır, Claude ayarların değişmez. Oturum birkaç saniyede yeniden başlar ve konuşma kaldığı yerden devam eder.'));
+    box.appendChild(el('div', 'pop-note', translate('Sadece bu sohbete uygulanır, Claude ayarların değişmez. Oturum birkaç saniyede yeniden başlar ve konuşma kaldığı yerden devam eder.')));
     const actions = el('div', 'pop-actions');
-    const cancel = el('button', 'btn ghost', 'Vazgeç');
+    const cancel = el('button', 'btn ghost', translate('Vazgeç'));
     cancel.onclick = closeModelMenu;
-    const apply = el('button', 'btn primary', 'Uygula');
+    const apply = el('button', 'btn primary', translate('Uygula'));
     apply.disabled = pick.model === s.model && pick.effort === s.effort;
     apply.onclick = () => applyModel(id, pick);
     actions.append(cancel, apply);
@@ -657,14 +660,14 @@ async function applyModel(id, pick) {
   const s = S.byId.get(id);
   if (!s) return;
   if (s.alive && promptDraft(id)) {
-    toast('Yazı kutusunda gönderilmemiş bir metin var. Önce gönder ya da sil, sonra tekrar dene.', 5000);
+    toast(translate('Yazı kutusunda gönderilmemiş bir metin var. Önce gönder ya da sil, sonra tekrar dene.'), 5000);
     return;
   }
   closeModelMenu();
   const r = await ork.call('setModel', id, pick);
-  if (!r.ok) return toast(r.reason || 'Model değiştirilemedi.', 5000);
-  const parts = [pick.model ? modelLabel(pick.model) : 'varsayılan model', pick.effort ? `effort ${pick.effort}` : 'varsayılan effort'];
-  toast(`🤖 ${s.name}: ${parts.join(' · ')}. Oturum yeniden başlıyor…`);
+  if (!r.ok) return toast(r.reason || translate('Model değiştirilemedi.'), 5000);
+  const parts = [pick.model ? modelLabel(pick.model) : translate('varsayılan model'), pick.effort ? `effort ${pick.effort}` : translate('varsayılan effort')];
+  toast(translate('🤖 {name}: {changes}. Oturum yeniden başlıyor…', { name: s.name, changes: parts.join(' · ') }));
 }
 
 // ------------------------------------------------------------------ layout: split tree (see layout.js)
@@ -730,7 +733,7 @@ function buildNode(n, path) {
       const g = el('div', `gutter ${n.dir === 'row' ? 'v' : 'h'}`);
       g.onmousedown = (e) => startDrag(e, box, path, i - 1, n.dir);
       g.ondblclick = () => evenOut(path);
-      g.title = 'Sürükle: boyutlandır · çift tık: eşitle';
+      g.title = translate('Sürükle: boyutlandır · çift tık: eşitle');
       box.appendChild(g);
     }
     const child = buildNode(c, [...path, i]);
@@ -810,7 +813,7 @@ function showDropHint(p, zone, src) {
   }
   h.className = `drop-hint z-${zone}`;
   const onScreen = Layout.has(S.tree, src);
-  h.textContent = zone === 'center' ? (onScreen ? '⇄ yer değiştir' : '↧ buraya aç') : '＋ buraya yerleştir';
+  h.textContent = zone === 'center' ? (onScreen ? translate('⇄ yer değiştir') : translate('↧ buraya aç')) : translate('＋ buraya yerleştir');
 }
 
 function clearDropHints() {
@@ -823,7 +826,7 @@ function wirePane(p, key) {
   p.addEventListener('mousedown', () => focusKey(key), true);
   const head = p.querySelector('.pane-head');
   head.draggable = true;
-  head.title = 'Başlıktan sürükle: başka bir bölmenin kenarına bırak ya da ortasına bırakıp yer değiştir';
+  head.title = translate('Başlıktan sürükle: başka bir bölmenin kenarına bırak ya da ortasına bırakıp yer değiştir');
   head.ondragstart = (e) => {
     if (e.target.closest && e.target.closest('button')) return e.preventDefault();
     paneDrag = key;
@@ -869,7 +872,7 @@ function dropOnPane(src, target, zone) {
   if (Layout.has(S.tree, src)) setTree(Layout.move(S.tree, src, target, zone));
   else if (zone === 'center') setTree(Layout.replace(S.tree, target, src));
   else {
-    if (Layout.leaves(S.tree).length >= MAX_PANES) return toast(`En fazla ${MAX_PANES} bölme. Ortasına bırakırsan yerine açılır.`);
+    if (Layout.leaves(S.tree).length >= MAX_PANES) return toast(translate('En fazla {MAX_PANES} bölme. Ortasına bırakırsan yerine açılır.', { MAX_PANES }));
     setTree(Layout.insert(S.tree, target, src, zone));
   }
   renderGrid();
@@ -988,7 +991,7 @@ function removePane(key) {
 // 💾 next to a session or project whose folder is on an external disk that is not plugged in.
 function diskMark(diskName) {
   const mark = el('span', 'disk-off', ' 💾');
-  mark.title = `${diskName} takılı değil`;
+  mark.title = translate('{diskName} takılı değil', { diskName });
   return mark;
 }
 
@@ -1029,35 +1032,36 @@ function renderBar() {
   const five = L.five_hour;
   if (five && five.resets_at && five.resets_at * 1000 <= Date.now()) {
     // The window has reset and no session has made a request since: the old number no longer applies.
-    seg([span('', '⏳ 5h'), meter(0), span('g', '0%'), span('dim', '  ↻ sıfırlandı')]);
+    seg([span('', '⏳ 5h'), meter(0), span('g', '0%'), span('dim', translate('  ↻ sıfırlandı'))]);
   } else if (five && typeof five.used_percentage === 'number') {
     const p = Math.floor(five.used_percentage);
     const parts = [span('', '⏳ 5h'), meter(p), span(color(p), `${p}%`)];
     if (five.resets_at) {
       const ms = five.resets_at * 1000;
       const left = Math.max(0, Math.round((ms - Date.now()) / 60000));
-      const hh = new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-      parts.push(span('dim', `  ↻ ${hh} (${Math.floor(left / 60)}sa ${left % 60}dk)`));
+      const hh = new Date(ms).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
+      const leftText = translate('{hours}sa {minutes}dk', { hours: Math.floor(left / 60), minutes: left % 60 });
+      parts.push(span('dim', `  ↻ ${hh} (${leftText})`));
     }
     seg(parts);
-  } else seg([span('dim', '⏳ 5h limit: ilk mesajdan sonra görünür')]);
+  } else seg([span('dim', translate('⏳ 5h limit: ilk mesajdan sonra görünür'))]);
   const seven = L.seven_day;
   if (seven && typeof seven.used_percentage === 'number') {
     const p = seven.resets_at && seven.resets_at * 1000 <= Date.now() ? 0 : Math.floor(seven.used_percentage);
     seg([span('', '📅 7d'), meter(p), span(color(p), `${p}%`)]);
   }
   const cost = S.sessions.reduce((a, s) => a + ((s.status && s.status.cost) || 0), 0);
-  seg([span('', `💰 $${cost.toFixed(2)}`), span('dim', ' açık oturumlar')]);
+  seg([span('', `💰 $${cost.toFixed(2)}`), span('dim', translate(' açık oturumlar'))]);
   const c = { running: 0, done: 0, ask: 0 };
   for (const s of S.sessions) if (c[s.state] != null) c[s.state]++;
-  const parts = [span('', `🖥 ${S.sessions.length} oturum`)];
-  if (c.running) parts.push(span('y', ` · ${c.running} çalışıyor`));
-  if (c.done) parts.push(span('g', ` · ${c.done} bitti`));
-  if (c.ask) parts.push(span('o', ` · ${c.ask} izin`));
+  const parts = [span('', translate('🖥 {sessionsCount} oturum', { sessionsCount: S.sessions.length }))];
+  if (c.running) parts.push(span('y', translate(' · {running} çalışıyor', { running: c.running })));
+  if (c.done) parts.push(span('g', translate(' · {done} bitti', { done: c.done })));
+  if (c.ask) parts.push(span('o', translate(' · {ask} izin', { ask: c.ask })));
   const rc = S.sessions.filter((s) => s.remote).length;
-  if (rc) parts.push(span('g', ` · 📡 ${rc} uzaktan`));
+  if (rc) parts.push(span('g', translate(' · 📡 {rc} uzaktan', { rc })));
   seg(parts);
-  seg([span('', `🕐 ${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`)]);
+  seg([span('', `🕐 ${new Date().toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' })}`)]);
 }
 
 // ------------------------------------------------------------------ state from main
@@ -1070,6 +1074,8 @@ function applySnapshot(snap) {
   S.spaces = snap.spaces || [];
   S.prefs = snap.prefs || {};
   S.awake = !!snap.awake;
+  // Before the re-render below, which then draws in the new language.
+  if (applyLanguage(snap.lang) && modalSettings.open) modalSettings.render();
   // forget sessions that are gone
   for (const id of [...terms.keys()]) if (!S.byId.has(id)) disposeTerm(id);
   const before = Layout.leaves(S.tree).length;
@@ -1161,7 +1167,7 @@ const modalNew = {
     const scroll = box.scrollTop;
     box.textContent = '';
     this.flat = [];
-    if (this.addingCat) box.appendChild(this.inlineInput('Yeni kategori adı', '', async (name) => {
+    if (this.addingCat) box.appendChild(this.inlineInput(translate('Yeni kategori adı'), '', async (name) => {
       this.addingCat = false;
       const r = await ork.call('addCategory', name);
       this.setData(r);
@@ -1179,7 +1185,7 @@ const modalNew = {
       }
       // header
       if (isCat && this.renamingCat === sec.catId) {
-        box.appendChild(this.inlineInput('Kategori adı', sec.title, async (name) => {
+        box.appendChild(this.inlineInput(translate('Kategori adı'), sec.title, async (name) => {
           this.renamingCat = null;
           this.setData(await ork.call('renameCategory', sec.catId, name));
         }, () => {
@@ -1193,13 +1199,13 @@ const modalNew = {
         if (isCat) {
           const acts = el('span', 'np-cat-acts');
           const ren = el('button', 'np-ib', '✎');
-          ren.title = 'Yeniden adlandır';
+          ren.title = translate('Yeniden adlandır');
           ren.onclick = () => {
             this.renamingCat = sec.catId;
             this.renderFolders();
           };
           const del = el('button', 'np-ib', '×');
-          del.title = 'Kategoriyi sil (projeler “Projeler” altına döner)';
+          del.title = translate('Kategoriyi sil (projeler “Projeler” altına döner)');
           del.onclick = async () => this.setData(await ork.call('deleteCategory', sec.catId));
           acts.append(ren, del);
           h.appendChild(acts);
@@ -1208,7 +1214,7 @@ const modalNew = {
         box.appendChild(h);
       }
       if (!items.length && isCat && !this.q) {
-        const hint = el('div', 'np-empty', 'Boş. Bir projeyi buraya sürükle ya da sağdan kategori seç.');
+        const hint = el('div', 'np-empty', translate('Boş. Bir projeyi buraya sürükle ya da sağdan kategori seç.'));
         this.dropTarget(hint, sec.catId);
         box.appendChild(hint);
       }
@@ -1221,7 +1227,7 @@ const modalNew = {
         else if (x.missing) folderState = ' missing';
         const it = el('div', `np-item${i === this.active ? ' active' : ''}${folderState}`);
         it.appendChild(el('span', 'n', x.name));
-        const where = el('span', 'p', x.missing && !x.disk ? 'bulunamadı' : shortPath(x.path));
+        const where = el('span', 'p', x.missing && !x.disk ? translate('bulunamadı') : shortPath(x.path));
         if (x.disk) where.appendChild(diskMark(x.disk));
         it.appendChild(where);
         it.title = x.path;
@@ -1242,7 +1248,7 @@ const modalNew = {
         box.appendChild(it);
       }
     }
-    if (!this.flat.length) box.appendChild(el('div', 'muted np-empty', 'Eşleşen klasör yok.'));
+    if (!this.flat.length) box.appendChild(el('div', 'muted np-empty', translate('Eşleşen klasör yok.')));
     box.scrollTop = scroll;
     const act = box.querySelector('.np-item.active');
     if (act) act.scrollIntoView({ block: 'nearest' });
@@ -1270,7 +1276,7 @@ const modalNew = {
     inp.placeholder = placeholder;
     inp.value = value;
     inp.spellcheck = false;
-    const ok = el('button', 'btn primary', 'Kaydet');
+    const ok = el('button', 'btn primary', translate('Kaydet'));
     const done = () => {
       const v = inp.value.trim();
       if (v) onOk(v);
@@ -1316,8 +1322,8 @@ const modalNew = {
       nameBox.append(el('div', 'np-name', x.name), el('div', 'np-path', x.path));
       top.appendChild(nameBox);
       if (!isHome) {
-        const ed = el('button', 'btn ghost small', '✎ Düzenle');
-        ed.title = 'Adı ve klasör yolunu değiştir';
+        const ed = el('button', 'btn ghost small', translate('✎ Düzenle'));
+        ed.title = translate('Adı ve klasör yolunu değiştir');
         ed.onclick = () => {
           this.editing = true;
           this.detail();
@@ -1330,9 +1336,9 @@ const modalNew = {
     // category + remove
     if (!isHome) {
       const crow = el('div', 'np-row np-catrow');
-      crow.appendChild(el('span', 'muted', 'Kategori'));
+      crow.appendChild(el('span', 'muted', translate('Kategori')));
       const sel = el('select', 'input');
-      const none = el('option', '', 'Kategorisiz');
+      const none = el('option', '', translate('Kategorisiz'));
       none.value = '';
       sel.appendChild(none);
       for (const k of this.data.categories) {
@@ -1340,14 +1346,14 @@ const modalNew = {
         o.value = k.id;
         sel.appendChild(o);
       }
-      const nw = el('option', '', '＋ Yeni kategori…');
+      const nw = el('option', '', translate('＋ Yeni kategori…'));
       nw.value = '__new__';
       sel.appendChild(nw);
       sel.value = x.category || '';
       sel.onchange = async () => {
         if (sel.value === '__new__') {
           const holder = el('div');
-          holder.appendChild(this.inlineInput('Yeni kategori adı', '', async (name) => {
+          holder.appendChild(this.inlineInput(translate('Yeni kategori adı'), '', async (name) => {
             const r = await ork.call('addCategory', name);
             if (r && r.id) this.setData(await ork.call('setCategory', x.path, r.id), x.path);
           }, () => this.detail()));
@@ -1356,45 +1362,45 @@ const modalNew = {
         }
         this.setData(await ork.call('setCategory', x.path, sel.value || null), x.path);
       };
-      const rm = el('button', 'btn ghost small', 'Listeden kaldır');
-      rm.title = 'Sadece bu listeden kalkar, klasör silinmez.';
+      const rm = el('button', 'btn ghost small', translate('Listeden kaldır'));
+      rm.title = translate('Sadece bu listeden kalkar, klasör silinmez.');
       rm.onclick = async () => this.setData(await ork.call('hideFolder', x.path));
       crow.append(sel, rm);
       box.appendChild(crow);
     }
 
     if (x.missing && x.disk) {
-      box.appendChild(el('div', 'np-warn', `💾 ${x.disk} takılı değil.`));
+      box.appendChild(el('div', 'np-warn', translate('💾 {disk} takılı değil.', { disk: x.disk })));
       return;
     }
     if (x.missing) {
-      box.appendChild(el('div', 'np-warn', 'Bu klasör bulunamadı. Taşındıysa “Düzenle” ile yeni yolunu gir.'));
+      box.appendChild(el('div', 'np-warn', translate('Bu klasör bulunamadı. Taşındıysa “Düzenle” ile yeni yolunu gir.')));
       return;
     }
 
     const row = el('div', 'np-row');
-    const go = el('button', 'btn primary', 'Yeni oturum  ↵');
+    const go = el('button', 'btn primary', translate('Yeni oturum  ↵'));
     go.onclick = () => this.start(x.path);
     row.appendChild(go);
     const rcLabel = el('label', 'np-rc');
     const rcBox = el('input');
     rcBox.type = 'checkbox';
     rcBox.id = 'np-rc';
-    rcLabel.append(rcBox, el('span', '', ' 📡 Remote Control ile başlat'));
+    rcLabel.append(rcBox, el('span', '', translate(' 📡 Remote Control ile başlat')));
     row.appendChild(rcLabel);
     box.appendChild(row);
     const mrow = el('div', 'np-row np-model');
     const msel = el('select', 'input');
     msel.id = 'np-model';
-    for (const m of MODELS) {
-      const o = el('option', '', m.alias ? `🤖 ${m.label}` : '🤖 Varsayılan model');
+    for (const m of modelChoices()) {
+      const o = el('option', '', m.alias ? `🤖 ${m.label}` : translate('🤖 Varsayılan model'));
       o.value = m.alias || '';
       msel.appendChild(o);
     }
     const esel = el('select', 'input');
     esel.id = 'np-effort';
     for (const e of EFFORTS) {
-      const o = el('option', '', e ? `effort: ${e}` : 'Varsayılan effort');
+      const o = el('option', '', e ? `effort: ${e}` : translate('Varsayılan effort'));
       o.value = e || '';
       esel.appendChild(o);
     }
@@ -1406,10 +1412,10 @@ const modalNew = {
     if (info.git) {
       const wr = el('div', 'np-row');
       const inp = el('input', 'input');
-      inp.placeholder = 'worktree adı';
+      inp.placeholder = translate('worktree adı');
       inp.value = `is-${Math.random().toString(36).slice(2, 6)}`;
       inp.spellcheck = false;
-      const b = el('button', 'btn', '⎇ Yeni worktree’de aç');
+      const b = el('button', 'btn', translate('⎇ Yeni worktree’de aç'));
       const goWt = () => {
         const name = inp.value.trim().replace(/[^a-zA-Z0-9._-]/g, '-');
         if (name) this.start(x.path, { worktree: name });
@@ -1425,9 +1431,9 @@ const modalNew = {
       wr.append(inp, b);
       box.appendChild(wr);
     }
-    box.appendChild(el('div', 'np-sec', `Eski konuşmalar (${info.conversations.length})`));
+    box.appendChild(el('div', 'np-sec', translate('Eski konuşmalar ({conversationsCount})', { conversationsCount: info.conversations.length })));
     const list = el('div', 'np-convs');
-    if (!info.conversations.length) list.appendChild(el('div', 'conv muted', 'Bu klasörde kayıtlı konuşma yok.'));
+    if (!info.conversations.length) list.appendChild(el('div', 'conv muted', translate('Bu klasörde kayıtlı konuşma yok.')));
     for (const c of info.conversations) {
       const d = el('div', 'conv');
       d.dataset.id = c.id;
@@ -1443,16 +1449,16 @@ const modalNew = {
 
   editForm(x) {
     const f = el('div', 'np-edit');
-    f.appendChild(el('div', 'np-name', 'Projeyi düzenle'));
+    f.appendChild(el('div', 'np-name', translate('Projeyi düzenle')));
     const nameIn = el('input', 'input');
     nameIn.value = x.name;
-    nameIn.placeholder = 'Görünen ad';
+    nameIn.placeholder = translate('Görünen ad');
     nameIn.spellcheck = false;
     const pathIn = el('input', 'input mono');
     pathIn.value = x.path;
     pathIn.placeholder = '/Users/…/Projects/proje';
     pathIn.spellcheck = false;
-    const browse = el('button', 'btn', 'Gözat…');
+    const browse = el('button', 'btn', translate('Gözat…'));
     browse.onclick = async () => {
       const dir = await ork.call('pickFolder');
       if (dir) pathIn.value = dir;
@@ -1462,21 +1468,21 @@ const modalNew = {
     const prow = el('div', 'np-row');
     prow.append(pathIn, browse);
     const l2 = el('label', 'np-field');
-    l2.append(el('span', 'muted', 'Klasör yolu'), prow);
-    const note = el('div', 'np-note muted', 'Yol değişirse son kullanılanlar ve Remote Control tercihi yeni yola taşınır. Kapalı oturumlar yeni yolda açılır; çalışan oturumlar yeniden başlatılınca taşınır.');
+    l2.append(el('span', 'muted', translate('Klasör yolu')), prow);
+    const note = el('div', 'np-note muted', translate('Yol değişirse son kullanılanlar ve Remote Control tercihi yeni yola taşınır. Kapalı oturumlar yeni yolda açılır; çalışan oturumlar yeniden başlatılınca taşınır.'));
     const actions = el('div', 'modal-actions');
-    const cancel = el('button', 'btn ghost', 'Vazgeç');
+    const cancel = el('button', 'btn ghost', translate('Vazgeç'));
     cancel.onclick = () => {
       this.editing = false;
       this.detail();
     };
-    const save = el('button', 'btn primary', 'Kaydet');
+    const save = el('button', 'btn primary', translate('Kaydet'));
     const doSave = async () => {
       const r = await ork.call('editFolder', x.path, { name: nameIn.value, path: pathIn.value });
       if (r && r.error) return toast(r.error, 5000);
       this.editing = false;
       this.setData(r, r.path);
-      toast('Proje güncellendi.');
+      toast(translate('Proje güncellendi.'));
     };
     save.onclick = doSave;
     for (const inp of [nameIn, pathIn]) {
@@ -1512,7 +1518,7 @@ const modalNew = {
     }
     const id = await ork.call('newSession', { cwd: dir, ...opts });
     this.hide();
-    if (!id) return toast('Klasör bulunamadı.');
+    if (!id) return toast(translate('Klasör bulunamadı.'));
     pendingShow = id;
     if (S.byId.has(id)) {
       pendingShow = null;
@@ -1525,7 +1531,7 @@ let pendingShow = null;
 // 🕶 at the top / ⌘⇧N: a throwaway Claude on the Desktop right away, without the project picker.
 async function temporarySession() {
   const id = await ork.call('temporarySession');
-  if (!id) return toast('Masaüstü klasörü bulunamadı.');
+  if (!id) return toast(translate('Masaüstü klasörü bulunamadı.'));
   pendingShow = id;
   if (S.byId.has(id)) {
     pendingShow = null;
@@ -1537,7 +1543,7 @@ function showNew(id) {
   // does it go in the focused pane's place (that session keeps running in the list).
   const full = !Layout.has(S.tree, id) && Layout.leaves(S.tree).length >= MAX_PANES;
   show(id);
-  if (full) toast(`Ekran dolu (${MAX_PANES} bölme): yeni oturum odaktaki bölmenin yerine açıldı.`, 4000);
+  if (full) toast(translate('Ekran dolu ({MAX_PANES} bölme): yeni oturum odaktaki bölmenin yerine açıldı.', { MAX_PANES }), 4000);
 }
 
 $('#np-search').addEventListener('input', (e) => modalNew.filter(e.target.value));
@@ -1574,7 +1580,7 @@ const modalBc = {
   targets: [],
   show() {
     this.targets = S.selected.size ? S.sessions.filter((s) => S.selected.has(s.id)).map((s) => s.id) : [...S.visible];
-    if (!this.targets.length) return toast('Önce listeden ⌘-tık ile oturum seç ya da ekrana oturum aç.');
+    if (!this.targets.length) return toast(translate('Önce listeden ⌘-tık ile oturum seç ya da ekrana oturum aç.'));
     this.open = true;
     $('#modal-bc').hidden = false;
     this.renderTargets();
@@ -1588,7 +1594,7 @@ const modalBc = {
       if (!s) continue;
       const skip = s.state === 'ask' || s.state === 'exited';
       const c = el('span', `chip2${skip ? ' skip' : ''}`, s.name);
-      if (skip) c.title = s.state === 'ask' ? 'izin bekliyor, atlanacak' : 'kapalı, atlanacak';
+      if (skip) c.title = s.state === 'ask' ? translate('izin bekliyor, atlanacak') : translate('kapalı, atlanacak');
       box.appendChild(c);
     }
   },
@@ -1606,8 +1612,11 @@ const modalBc = {
     this.hide();
     S.selected.clear();
     renderList();
-    let msg = `${r.sent.length} oturuma gönderildi`;
-    if (r.skipped.length) msg += ` · atlandı: ${r.skipped.map((x) => `${x.name} (${x.reason})`).join(', ')}`;
+    let msg = translate('{sentCount} oturuma gönderildi', { sentCount: r.sent.length });
+    if (r.skipped.length) {
+      const skipped = r.skipped.map((x) => `${x.name} (${x.reason})`).join(', ');
+      msg += translate(' · atlandı: {skipped}', { skipped });
+    }
     toast(msg, 5000);
   },
 };
@@ -1667,22 +1676,23 @@ function zoomPane(key, delta) {
     t.term.options.fontSize = size;
     fitTerm(key);
   }
-  toast(`Yazı boyutu: ${size}`, 1200);
+  toast(translate('Yazı boyutu: {size}', { size }), 1200);
 }
 
 const commands = {
   newSession: () => modalNew.show(),
   temporarySession: () => temporarySession(),
+  settings: () => modalSettings.show(),
   broadcast: () => modalBc.show(),
   modelMenu() {
     const p = S.focused && panes.get(S.focused);
     const b = p && p.querySelector('.mchip');
     if (b) openModelMenu(S.focused, b);
-    else toast('Önce bir oturuma odaklan; model bilgisi ilk açılışta birkaç saniye sonra gelir.');
+    else toast(translate('Önce bir oturuma odaklan; model bilgisi ilk açılışta birkaç saniye sonra gelir.'));
   },
   async nextWaiting() {
     const id = await ork.call('nextWaiting', S.focused);
-    if (!id) return toast('Bekleyen oturum yok.');
+    if (!id) return toast(translate('Bekleyen oturum yok.'));
     showInFocused(id);
   },
   hidePane: () => (S.focusedKey || S.focused) && hidePane(S.focusedKey || S.focused),
@@ -1702,14 +1712,14 @@ const commands = {
     const text = clip && clip.text;
     if (inTextField()) return text && document.execCommand('insertText', false, text);
     const t = S.focused && terms.get(S.focused);
-    if (!t) return toast('Yapıştırmak için önce bir oturuma tıkla.');
+    if (!t) return toast(translate('Yapıştırmak için önce bir oturuma tıkla.'));
     if (text) return t.term.paste(text);
     if (!clip || !clip.image) return;
     // An image on the clipboard (e.g. ⌃⇧⌘4): save it as a PNG and paste its path, like a dropped file.
     const p = await ork.call('saveClipboardImage').catch(() => null);
-    if (!p) return toast('Panodaki görsel okunamadı.');
+    if (!p) return toast(translate('Panodaki görsel okunamadı.'));
     t.term.paste(DropPaths.dropText([p]));
-    toast('🖼 Görsel eklendi', 2500);
+    toast(translate('🖼 Görsel eklendi'), 2500);
   },
   selectAll() {
     if (inTextField()) return document.activeElement.select();
@@ -1751,7 +1761,7 @@ ork.on('state', (snap) => {
 });
 ork.on('focus-session', (id) => showInFocused(id));
 ork.on('init', (info) => {
-  if (!info.claudeFound) toast('claude komutu bulunamadı. Terminalde `which claude` çalışıyor mu?', 10000);
+  if (!info.claudeFound) toast(translate('claude komutu bulunamadı. Terminalde `which claude` çalışıyor mu?'), 10000);
   savedUi = info.ui || savedUi;
   restoreView();
 });
@@ -1775,7 +1785,7 @@ function restoreView() {
 }
 
 function sidebarButtonTitle() {
-  const t = $('#app').classList.contains('no-sidebar') ? 'Kenar çubuğunu göster (⌘B)' : 'Kenar çubuğunu gizle (⌘B)';
+  const t = $('#app').classList.contains('no-sidebar') ? translate('Kenar çubuğunu göster (⌘B)') : translate('Kenar çubuğunu gizle (⌘B)');
   document.querySelectorAll('.side-toggle').forEach((b) => (b.title = t));
 }
 document.querySelectorAll('.side-toggle').forEach((b) => (b.onclick = () => commands.toggleSidebar()));
@@ -1790,9 +1800,11 @@ setInterval(() => {
 
 // Starts after every script (layout.js, extras.js) has loaded: the first snapshot may need their functions.
 async function boot() {
+  captureStaticTexts(document.body); // before anything below changes the page
   if (localStorage.getItem('sidebar') === 'off') $('#app').classList.add('no-sidebar');
-  sidebarButtonTitle();
   const init = await ork.call('initial');
+  applyLanguage(init.lang);
+  sidebarButtonTitle();
   savedUi = init.ui || {};
   if (!init.savedCount) restored = true;
   applySnapshot(await ork.call('snapshot'));

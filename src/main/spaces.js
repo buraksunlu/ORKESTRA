@@ -3,6 +3,7 @@
 // "Backend" = these four conversations side by side. Opening one brings the sessions on screen, and
 // starts (resumes) the ones that are closed. Pure functions over the saved list.
 const crypto = require('crypto');
+const { translate } = require('../shared/i18n');
 
 const MAX = 6; // panes on screen at most (renderer MAX_PANES)
 const FIELDS = ['id', 'claudeId', 'cwd', 'liveCwd', 'worktree', 'name', 'model', 'effort'];
@@ -18,8 +19,8 @@ const key = (name) => name.trim().toLocaleLowerCase('tr');
 // Adds a workspace, or replaces the members and layout of the one with the same name.
 function upsert(list, { name, members, layout = null }) {
   const n = String(name || '').trim();
-  if (!n) throw new Error('Çalışma alanının adı boş olamaz.');
-  if (!members || !members.length) throw new Error('Ekranda en az bir oturum olmalı.');
+  if (!n) throw new Error(translate('Çalışma alanının adı boş olamaz.'));
+  if (!members || !members.length) throw new Error(translate('Ekranda en az bir oturum olmalı.'));
   const ms = members.slice(0, MAX).map(member);
   const i = list.findIndex((x) => key(x.name) === key(n));
   if (i >= 0) {
