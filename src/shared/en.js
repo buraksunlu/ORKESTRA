@@ -545,6 +545,7 @@ const I18N_EN = {
   'Önce ikinci beyin klasörünü ve notların yazılacağı klasörü seç.': 'First pick the second brain folder and the folder the notes go to.',
   '🧠 Gün kaydediliyor…': '🧠 Saving the day…',
   '🧠 Kaydedilemedi.': '🧠 Could not save.',
+  '🧠 Arka planda {count} not yazıldı: {names}': '🧠 {count} notes written in the background: {names}',
   '7 günden eski {count} tur nota yazılmadı.': '{count} turns older than 7 days were not written.',
   'Yazılamayan iş bir sonraki kayda kaldı ({error}).': 'The work not written waits for the next save ({error}).',
   '🧠 Son kayıttan beri yeni iş yok.': '🧠 No new work since the last save.',

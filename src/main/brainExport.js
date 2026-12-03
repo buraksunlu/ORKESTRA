@@ -14,6 +14,8 @@ const CALL_TIMEOUT_MS = 180 * 1000;
 const EXISTING_NOTE_CHARS = 1200; // each note already in the inbox for the day, as the model sees it
 const FIRST_LOOK_BACK_MS = 24 * 60 * 60 * 1000; // the very first save looks back a day
 const MAX_LOOK_BACK_MS = 7 * 24 * 60 * 60 * 1000; // work older than a week is not written; the user is told
+const DUE_PROMPTS = 15; // a session that finishes a turn saves in the background after this many messages…
+const DUE_AFTER_MS = 45 * 60 * 1000; // …or once its oldest unsaved message is this old
 
 // The note format when the vault has no rules file of its own.
 const DEFAULT_RULES = `One note per project, at most ~30 lines, no code (give file paths instead).
@@ -63,6 +65,13 @@ async function readUnsaved(transcripts, progress, now) {
     conversations.push(conversation);
   }
   return { conversations, tooOld };
+}
+
+// A session finishing a turn: is its unsaved work (sessions.js brainWork) big or old enough to save now?
+function saveIsDue(work, now) {
+  if (!work || !work.prompts) return false;
+  if (work.prompts >= DUE_PROMPTS) return true;
+  return now - work.since >= DUE_AFTER_MS;
 }
 
 // ---- the note files
@@ -256,4 +265,4 @@ async function saveDay(settings, tools, { progress: saved, now = Date.now(), onl
   return result;
 }
 
-module.exports = { saveDay, loadProgress, readUnsaved, noteModel, buildPrompt, parseNotes, noteFileName, slug, notesOfDay };
+module.exports = { saveDay, saveIsDue, loadProgress, readUnsaved, noteModel, buildPrompt, parseNotes, noteFileName, slug, notesOfDay };

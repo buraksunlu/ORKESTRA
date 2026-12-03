@@ -185,6 +185,21 @@ function saveDayToBrain({ onlyFiles = null, signal = null } = {}) {
   return result;
 }
 
+// One session's conversation saved in the background: just before it compacts, when it leaves a conversation
+// (/clear), and when it finishes a long enough stretch of work. Quiet unless notes were written.
+function saveSessionToBrain(s, reason, file) {
+  if (!pref('brainInbox') || !file) return;
+  if (reason === 'done' && !brainExport.saveIsDue(s.brainWork, Date.now())) return;
+  if (file === s.transcriptPath) s.brainWork = null; // counting starts again for the conversation it stays in
+  saveDayToBrain({ onlyFiles: [file] }).then(reportBackgroundSave);
+}
+
+function reportBackgroundSave(result) {
+  if (!result.notes || !result.notes.length) return;
+  const names = [...new Set(result.notes.map((note) => note.project))].join(', ');
+  send('notice', translate('🧠 Arka planda {count} not yazıldı: {names}', { count: result.notes.length, names }));
+}
+
 // ---------------------------------------------------------------- workspace
 
 let saveTimer = null;
@@ -890,6 +905,7 @@ app.whenReady().then(() => {
   });
   mgr.on('waiting', onWaiting);
   mgr.on('notice', (text) => send('notice', text));
+  mgr.on('brainSave', saveSessionToBrain);
   mgr.on('limit', (s, hit) => {
     const at = new Date(hit.resetsAt).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
     const what = hit.kind === 'weekly' ? translate('Haftalık limit') : '5 saatlik limit';

@@ -488,6 +488,23 @@ class SessionManager extends EventEmitter {
     this._changed();
   }
 
+  // ---- second brain: when a session's conversation is worth a background save (main.js decides)
+
+  // Typed messages since this session's conversation was last saved, and when the first of them came.
+  _countBrainWork(s) {
+    if (!s.brainWork) s.brainWork = { prompts: 0, since: Date.now() };
+    s.brainWork.prompts += 1;
+  }
+
+  // The conversation record the session writes to. Leaving one (/clear, resuming another) saves what it had.
+  _followTranscript(s, file) {
+    if (file === s.transcriptPath) return;
+    const left = s.transcriptPath;
+    s.transcriptPath = file;
+    if (left && s.brainWork) this.emit('brainSave', s, 'leave', left);
+    s.brainWork = null; // the new conversation's own work is counted from here
+  }
+
   // One event from the hook inbox.
   handleEvent({ session, kind, data }) {
     const s = this.sessions.get(session);
@@ -499,8 +516,12 @@ class SessionManager extends EventEmitter {
       return;
     }
     if (data && data.cwd && kind === 'start') this._setLiveCwd(s, data.cwd);
+    if (data && data.transcript_path) this._followTranscript(s, data.transcript_path);
     switch (kind) {
       case 'prompt':
+        this._countBrainWork(s);
+        this._apply(s, { type: kind });
+        break;
       case 'posttool':
         this._apply(s, { type: kind });
         break;
@@ -512,6 +533,7 @@ class SessionManager extends EventEmitter {
         }
         this._apply(s, { type: 'stop', tasks: data && data.background_tasks });
         if (s.landing && s.landing.sent) this._finishLanding(s);
+        this.emit('brainSave', s, 'done', s.transcriptPath);
         break;
       case 'stopfail': {
         // The turn ended on an API error (usage limit, network...). Claude is not working any more.
@@ -528,6 +550,7 @@ class SessionManager extends EventEmitter {
       }
       case 'precompact':
         s.compacting = true;
+        this.emit('brainSave', s, 'compact', s.transcriptPath);
         if (data && data.trigger === 'manual') this._apply(s, { type: 'prompt' });
         else this._changed();
         break;
