@@ -447,6 +447,7 @@ function renderHead(id) {
   }
   if (s.git) {
     const b = el('span', 'g', `🌿 ${s.git.branch}`);
+    b.title = s.git.branch; // the label may be cut short with "…"
     head.appendChild(b);
     if (s.git.changed) {
       const d = el('button', 'dchip', `✏️ ${s.git.changed}`);
@@ -459,7 +460,11 @@ function renderHead(id) {
     }
   }
   const dl = dirLabel(s);
-  if (dl !== s.name.split(' ⎇ ')[0] || s.worktree) head.appendChild(el('span', '', `📁 ${dl}`));
+  if (dl !== s.name.split(' ⎇ ')[0] || s.worktree) {
+    const dir = el('span', 'dir', `📁 ${dl}`);
+    dir.title = dl; // the label may be cut short with "…"
+    head.appendChild(dir);
+  }
   const st = s.status || {};
   if (st.model || s.model) {
     const mb = el('button', `mchip${s.model || s.effort ? ' custom' : ''}`, `🤖 ${st.model || modelLabel(s.model)}${st.effort || s.effort ? ' · ' + (st.effort || s.effort) : ''} ▾`);
@@ -476,8 +481,9 @@ function renderHead(id) {
     if (s.bg && s.bg.length) c.title = bgTitle(s);
     head.appendChild(c);
   }
-  if (typeof worktreeHead === 'function') worktreeHead(head, s); // ⎇ and ⚠ (worktrees.js)
   head.appendChild(el('span', 'spacer'));
+  // after the spacer, so a long branch or folder name on the left can never push ⎇ out of sight
+  if (typeof worktreeHead === 'function') worktreeHead(head, s); // ⎇ and ⚠ (worktrees.js)
   if (typeof headExtras === 'function') headExtras(head, s); // compact button, queue (flow.js)
   if (typeof paneQueue === 'function') paneQueue(p, s); // pending jobs under the header (flow.js)
   if (s.alive) {

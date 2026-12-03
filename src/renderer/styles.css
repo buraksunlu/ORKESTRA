@@ -260,7 +260,9 @@ select.input { appearance: auto; padding: 6px 8px; }
 .grp.st-ask { animation: rowGlowO .9s ease-in-out infinite; }
 
 .pane-head .hleft { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; overflow: hidden; }
-.pane-head .hright { flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+.pane-head .hright { min-width: 0; display: flex; align-items: center; gap: 6px; }
+/* Long text gives way with "…" so the buttons beside it stay on screen. */
+.pane-head .hleft .g, .pane-head .hleft .dir, .pane-head .hright .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .pane.drop-file { outline: 2px dashed var(--green); outline-offset: -4px; }
 .pane.drop-file .pane-body::after { content: 'Bırak: dosya yolu yazı kutusuna eklenir'; position: absolute; inset: auto 0 40% 0; text-align: center; color: var(--green); font: 13px var(--sans); pointer-events: none; text-shadow: 0 0 8px #000; }
