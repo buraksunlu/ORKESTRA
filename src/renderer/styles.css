@@ -38,7 +38,7 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .side-foot { display: flex; align-items: flex-start; gap: 8px; padding: 0 10px 12px; }
 .side-foot #btn-settings { flex-shrink: 0; font-size: 14px; }
 .side-foot #btn-help { flex-shrink: 0; margin-left: 0; font-size: 13px; font-weight: 600; }
-.side-foot #btn-brain { flex-shrink: 0; margin-left: 0; font-size: 13px; }
+.side-foot #btn-brain, .side-foot #btn-clear-all { flex-shrink: 0; margin-left: 0; font-size: 13px; }
 .side-foot #btn-brain.busy { cursor: progress; animation: blink 1s ease-in-out infinite; }
 .st-path { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 260px; }
 .st-path-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11.5px var(--mono); }
@@ -353,8 +353,8 @@ select.input { appearance: auto; padding: 6px 8px; }
 .dl.meta { color: var(--muted); }
 
 /* ---------------------------------------------------------------- compact button and queue (title bar) */
-.pane-head .cbtn, .pane-head .qbtn { font: 11px var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; cursor: pointer; flex-shrink: 0; }
-.pane-head .cbtn:hover, .pane-head .qbtn:hover { color: var(--text); border-color: var(--muted); }
+.pane-head .cbtn, .pane-head .qbtn, .pane-head .clbtn { font: 11px var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; cursor: pointer; flex-shrink: 0; }
+.pane-head .cbtn:hover, .pane-head .qbtn:hover, .pane-head .clbtn:hover { color: var(--text); border-color: var(--muted); }
 .pane-head .cbtn.warm { color: var(--orange); border-color: #6a4527; background: #2a1f16; animation: ctxPulse 2.4s ease-in-out infinite; }
 .pane-head .cbtn.hot { color: #ff9a9c; border-color: #6b2f30; background: #2e1718; animation: ctxPulse 1.2s ease-in-out infinite; }
 .pane-head .advice { font: 11px var(--mono); flex-shrink: 0; cursor: default; white-space: nowrap; }

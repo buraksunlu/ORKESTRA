@@ -500,6 +500,47 @@ async function compactSession(id) {
   toast(r.sent ? translate('🗜 {name}: sıkıştırılıyor…', { name: s.name }) : translate('🗜 {name}: Claude şu işi bitirince sıkıştırılacak (kuyrukta ilk).', { name: s.name }), 4000);
 }
 
+// Why a session cannot take /clear now, or '' when it can. A working session can: /clear waits in its queue.
+function clearProblem(s) {
+  if (!s || !s.alive) return translate('Oturum kapalı.');
+  if (s.state === 'ask') return translate('Önce izin sorusunu cevapla.');
+  if ((s.state === 'done' || s.state === 'idle') && promptDraft(s.id)) return translate('Yazı kutusunda gönderilmemiş metin var; önce onu gönder ya da sil.');
+  return '';
+}
+
+// 🧹 on a pane: a fresh conversation (/clear) for this session, after its current job if Claude is working.
+async function clearSession(id) {
+  const s = S.byId.get(id);
+  const problem = clearProblem(s);
+  if (problem) return toast(problem, 5000);
+  const r = await ork.call('sendOrQueue', id, '/clear', true);
+  if (!r.ok) return toast(r.reason || translate('Temizlenemedi.'));
+  toast(r.sent ? translate('🧹 {name}: sohbet temizlendi.', { name: s.name }) : translate('🧹 {name}: Claude şu işi bitirince temizlenecek (kuyrukta ilk).', { name: s.name }), 4000);
+}
+
+// 🧹 in the sidebar: /clear for every session on screen, once confirmed. Sessions that cannot take it now
+// (a permission question, an unsent draft) are left as they are and named.
+async function clearAllOnScreen() {
+  const sessions = S.visible.map((id) => S.byId.get(id)).filter((s) => s && s.alive);
+  if (!sessions.length) return toast(translate('Ekranda açık oturum yok.'));
+  const question = translate('Ekrandaki {count} oturumun sohbeti temizlensin mi (/clear)? Çalışanlar işini bitirince temizlenir.', { count: sessions.length });
+  if (!window.confirm(question)) return;
+  let sent = 0;
+  let queued = 0;
+  const skipped = [];
+  for (const s of sessions) {
+    const r = clearProblem(s) ? { ok: false } : await ork.call('sendOrQueue', s.id, '/clear', true);
+    if (!r.ok) skipped.push(s.name);
+    else if (r.sent) sent += 1;
+    else queued += 1;
+  }
+  let text = translate('🧹 {sent} oturum temizlendi, {queued} oturum işini bitirince temizlenecek.', { sent, queued });
+  if (skipped.length) text += ' ' + translate('Atlananlar: {names}.', { names: skipped.join(', ') });
+  toast(text, 6000);
+}
+
+$('#btn-clear-all').onclick = clearAllOnScreen;
+
 function compactMenu(anchor) {
   closeModelMenu();
   const box = el('div', 'popover');
@@ -552,6 +593,13 @@ function headExtras(head, s) {
     compactMenu(c);
   };
   head.appendChild(c);
+  const clear = el('button', 'clbtn', '🧹');
+  clear.title = translate('Sohbeti temizle (/clear): Claude yeni bir sohbetle başlar. Çalışıyorsa iş bitince.');
+  clear.onclick = (e) => {
+    e.stopPropagation();
+    clearSession(s.id);
+  };
+  head.appendChild(clear);
   const n = s.queue ? s.queue.length : 0;
   const q = el('button', `qbtn${n ? ' has' : ''}${s.queuePaused && n ? ' paused' : ''}`, n ? `≡ ${n}` : '≡');
   q.title = n ? translate('Kuyrukta {n} iş{pausedNote} · ⌘⇧L', { n, pausedNote: s.queuePaused ? translate(' (duraklatıldı)') : '' }) : translate('Kuyruk: Claude bitirince sırayla gönderilecek işler · ⌘⇧L');
