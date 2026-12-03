@@ -22,6 +22,7 @@ async function openToday() {
   closeModelMenu();
   const card = await ork.call('todayCard');
   if (!card) return;
+  closeModelMenu(); // a second quick press may have opened one while this one waited
   const box = el('div', 'popover today-pop');
   fillToday(box, card);
   document.body.appendChild(box);

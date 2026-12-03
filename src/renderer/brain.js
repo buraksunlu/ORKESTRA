@@ -28,11 +28,14 @@ function brainResultText(result) {
 }
 
 function brainWrittenText(result) {
-  if (result.notes.length) {
-    const names = [...new Set(result.notes.map((note) => note.project))].join(', ');
-    return translate('🧠 {count} not yazıldı: {names} (${cost})', { count: result.notes.length, names, cost: result.costUsd.toFixed(3) });
+  // A save that broke before it started (main.js) answers only { error }.
+  const notes = result.notes || [];
+  const projects = result.projects || [];
+  if (notes.length) {
+    const names = [...new Set(notes.map((note) => note.project))].join(', ');
+    return translate('🧠 {count} not yazıldı: {names} (${cost})', { count: notes.length, names, cost: (result.costUsd || 0).toFixed(3) });
   }
   if (result.error) return translate('🧠 Kaydedilemedi.');
-  if (!result.projects.length) return translate('🧠 Son kayıttan beri yeni iş yok.');
-  return translate('🧠 Kayda değer yeni iş yok ({projects}).', { projects: result.projects.join(', ') });
+  if (!projects.length) return translate('🧠 Son kayıttan beri yeni iş yok.');
+  return translate('🧠 Kayda değer yeni iş yok ({projects}).', { projects: projects.join(', ') });
 }
