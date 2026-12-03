@@ -1652,6 +1652,23 @@ document.addEventListener('keydown', (e) => {
 
 // ------------------------------------------------------------------ menu commands
 
+// ⌘V in a text field. A screenshot pasted into the queue box goes in as its saved path, as in a terminal,
+// so Claude attaches it when the job is sent. Other fields take text only.
+async function pasteIntoField(clip) {
+  const text = clip && clip.text;
+  if (text) return document.execCommand('insertText', false, text);
+  const inQueueBox = document.activeElement.classList.contains('q-input');
+  if (!clip || !clip.image || !inQueueBox) return;
+  const imagePath = await ork.call('saveClipboardImage').catch(() => null);
+  if (!imagePath) return toast(translate('Panodaki görsel okunamadı.'));
+  // Looked up again: a state update while saving may have rebuilt the queue window and its box.
+  const box = document.querySelector('.q-input');
+  if (!box) return;
+  box.focus();
+  document.execCommand('insertText', false, DropPaths.dropText([imagePath]));
+  toast(translate('🖼 Görsel eklendi'), 2500);
+}
+
 function inTextField() {
   const a = document.activeElement;
   return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && !a.classList.contains('xterm-helper-textarea');
@@ -1710,7 +1727,7 @@ const commands = {
   async paste() {
     const clip = await ork.clipboardRead();
     const text = clip && clip.text;
-    if (inTextField()) return text && document.execCommand('insertText', false, text);
+    if (inTextField()) return pasteIntoField(clip);
     const t = S.focused && terms.get(S.focused);
     if (!t) return toast(translate('Yapıştırmak için önce bir oturuma tıkla.'));
     if (text) return t.term.paste(text);
