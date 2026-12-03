@@ -63,7 +63,8 @@ function exitCodeOf(program, args, options) {
 
 function roundArgs() {
   // No Orkestra --settings: its hooks (notes, shared log, project summary) must not run inside the round.
-  return ['-p', '--model', ROUND_MODEL, '--strict-mcp-config', '--permission-mode', 'acceptEdits', '--allowedTools', ROUND_TOOLS.join(','), ROUND_PROMPT];
+  // The prompt comes first: --allowedTools takes every value after it, so a prompt there would be read as a tool.
+  return ['-p', ROUND_PROMPT, '--model', ROUND_MODEL, '--strict-mcp-config', '--permission-mode', 'acceptEdits', '--allowedTools', ROUND_TOOLS.join(',')];
 }
 
 // The checks, every CHECK_EVERY_MS and once at start. tools: { claude, PATH, env }; vault() and limits() give

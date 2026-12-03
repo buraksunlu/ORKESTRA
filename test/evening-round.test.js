@@ -55,10 +55,12 @@ test('the 5-hour limit blocks a round past 85%, unless its window has already re
 
 test('the round runs on Sonnet with narrow tools and without Orkestra settings (no hooks inside it)', () => {
   const args = roundArgs();
-  assert.deepEqual(args.slice(0, 3), ['-p', '--model', 'sonnet']);
+  assert.deepEqual(args.slice(0, 2), ['-p', 'Run the evening round per 90-AI/skills/scheduled-run.md, runner=orkestra']);
+  assert.equal(args[args.indexOf('--model') + 1], 'sonnet');
   assert.equal(args.includes('--settings'), false);
-  assert.match(args[args.indexOf('--allowedTools') + 1], /Bash\(python3:\*\),Bash\(git:\*\),Bash\(mv -n:\*\)/);
-  assert.equal(args[args.length - 1], 'Run the evening round per 90-AI/skills/scheduled-run.md, runner=orkestra');
+  // --allowedTools takes every value after it: it must come last, with nothing but its one list behind it.
+  assert.equal(args.indexOf('--allowedTools'), args.length - 2);
+  assert.match(args[args.length - 1], /Bash\(python3:\*\),Bash\(git:\*\),Bash\(mv -n:\*\)/);
 });
 
 test('not due (the script exits 1): no round starts, and Orkestra never calls start itself', async () => {
