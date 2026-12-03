@@ -1,7 +1,7 @@
 'use strict';
 // What a new Claude Code session is told about its project: a short summary of the project's session note in
 // the second-brain vault (the note whose repo: names the session's repository), so it knows where the work
-// stands without being asked. hook.sh hands it to Claude as SessionStart context. Only reads the vault.
+// stands and which lessons fit the project without being asked. hook.sh hands it to Claude as SessionStart context. Only reads the vault.
 const fs = require('fs');
 const path = require('path');
 const { projectNotes, noteForDir } = require('./vaultProjects');
@@ -10,7 +10,7 @@ const { projectDir, isInside, temporaryFolders } = require('./dayDigest');
 const MAX_LINES = 60;
 // Headings of the session-note format the vault uses, matched at their start; a note with none of them is
 // summarized from its top instead.
-const SUMMARY_SECTIONS = ['Proje ne', 'Yarım kalan', 'Sıradaki'];
+const SUMMARY_SECTIONS = ['Proje ne', 'Yarım kalan', 'Sıradaki', 'İlgili dersler'];
 const UPDATED_FIELDS = ['son_guncelleme', 'updated'];
 
 // A note's front matter fields and the text after it.

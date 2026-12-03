@@ -29,6 +29,9 @@ A planner app.
 
 ## Sıradaki adım
 - write the export
+
+## İlgili dersler
+- Keep files small ([[small-files]])
 `;
 
 test('the summary keeps what the project is, unfinished work and the next step, with the note and its date', () => {
@@ -36,7 +39,14 @@ test('the summary keeps what the project is, unfinished work and the next step, 
   assert.match(summary, /\(Projects\/Alpha\/Alpha – Session Note\.md, last updated 2026-12-03 20:30\)/);
   assert.match(summary, /## Proje ne\?\nA planner app\./);
   assert.match(summary, /## Yarım kalan işler \/ sorunlar\n- the export button\n\n## Sıradaki adım\n- write the export/);
+  assert.match(summary, /## İlgili dersler\n- Keep files small/);
   assert.doesNotMatch(summary, /long history/);
+});
+
+test('a note without a lessons section is summarized without one', () => {
+  const summary = noteSummary(NOTE.replace(/## İlgili dersler[\s\S]*$/, ''), 'a.md');
+  assert.doesNotMatch(summary, /İlgili dersler/);
+  assert.match(summary, /## Sıradaki adım\n- write the export/);
 });
 
 test('the summary is at most 60 lines; a note without those headings is summarized from its top', () => {
