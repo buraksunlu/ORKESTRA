@@ -36,9 +36,13 @@ function findClaude(PATH) {
 }
 
 // Runs for the status line and for every hook. Copies Claude Code's JSON into the inbox and prints nothing,
-// so the terminal shows no status line and the hooks never change Claude's behaviour.
+// so the terminal shows no status line and the hooks never change Claude's behaviour. One deliberate exception:
+// when a new conversation starts (startup, /clear), it prints the project summary Orkestra prepared in the file
+// ORKESTRA_CONTEXT names (sessionContext.js), which Claude Code adds as context. resume and compact get nothing,
+// since their conversation already has it.
 const HOOK_SCRIPT = `#!/bin/bash
-# Orkestra: forwards Claude Code status line and hook JSON to the app. Prints nothing, always exits 0.
+# Orkestra: forwards Claude Code status line and hook JSON to the app. Prints nothing (except a new
+# conversation's project summary), always exits 0.
 kind="$1"
 if [ -z "$ORKESTRA_SESSION" ] || [ -z "$ORKESTRA_INBOX" ] || [ ! -d "$ORKESTRA_INBOX" ]; then
   cat >/dev/null 2>&1
@@ -46,6 +50,9 @@ if [ -z "$ORKESTRA_SESSION" ] || [ -z "$ORKESTRA_INBOX" ] || [ ! -d "$ORKESTRA_I
 fi
 tmp="$ORKESTRA_INBOX/.tmp-$$-$RANDOM"
 cat > "$tmp" 2>/dev/null || exit 0
+if [ "$kind" = "start" ] && [ -n "$ORKESTRA_CONTEXT" ] && [ -f "$ORKESTRA_CONTEXT" ] && grep -Eq '"source" *: *"(startup|clear)"' "$tmp"; then
+  cat "$ORKESTRA_CONTEXT"
+fi
 ms=$(perl -MTime::HiRes=time -e 'printf "%d", time*1000' 2>/dev/null || echo "$(date +%s)000")
 mv "$tmp" "$ORKESTRA_INBOX/\${ms}_$$_\${RANDOM}__\${ORKESTRA_SESSION}__\${kind}.json" 2>/dev/null
 exit 0

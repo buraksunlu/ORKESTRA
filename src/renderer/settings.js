@@ -88,6 +88,13 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'brainOnQuit', value),
   },
   {
+    label: () => translate('Yeni oturuma proje özetini ver'),
+    help: () => translate('Oturum açılınca ve /clear sonrası, kasadaki proje notunun özeti Claude\'a verilir: proje ne, yarım kalan işler, sıradaki adım. Böylece kaldığı yeri sormadan bilir.'),
+    kind: 'toggle',
+    read: () => S.prefs.brainContext !== false,
+    write: (value) => ork.call('setPref', 'brainContext', value),
+  },
+  {
     label: () => translate('Not modeli'),
     help: () => translate('Notları yazan model. Haiku ucuz ve hızlı; Sonnet işi daha doğru okur, birkaç kat pahalıdır.'),
     kind: 'choice',

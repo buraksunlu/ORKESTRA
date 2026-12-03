@@ -18,11 +18,12 @@ const I18n = require('../shared/i18n');
 const { translate } = I18n;
 const { searchConversations, allTranscripts } = require('./search');
 const brainExport = require('./brainExport');
+const sessionContext = require('./sessionContext');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku' };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -198,6 +199,25 @@ function saveSessionToBrain(s, reason, file) {
   if (reason === 'done' && !brainExport.saveIsDue(s.brainWork, Date.now())) return;
   if (file === s.transcriptPath) s.brainWork = null; // counting starts again for the conversation it stays in
   saveDayToBrain({ onlyFiles: [file] }).then(reportBackgroundSave);
+}
+
+const CONTEXT_DIR = path.join(DATA, 'context');
+
+// The project summary a session starts with, as the file hook.sh prints (sessionContext.js); '' for none:
+// the setting is off, no vault is chosen, or no vault note names the session's repository. Never stops a start.
+function sessionContextFile(id, cwd) {
+  const file = path.join(CONTEXT_DIR, `${id}.json`);
+  try {
+    fs.rmSync(file, { force: true });
+    if (!pref('brainContext')) return '';
+    const text = sessionContext.contextFor(cwd, pref('brainVault'));
+    if (!text) return '';
+    fs.mkdirSync(CONTEXT_DIR, { recursive: true });
+    fs.writeFileSync(file, sessionContext.hookOutput(text));
+    return file;
+  } catch {
+    return '';
+  }
 }
 
 function reportBackgroundSave(result) {
@@ -898,6 +918,7 @@ app.whenReady().then(() => {
   env.remoteFor = (cwd) => !!ws.remoteProjects[cwd];
 
   env.autoResume = () => pref('autoResume');
+  env.sessionContext = sessionContextFile;
   mgr = new SessionManager(env);
   if (ws.limits) mgr.limits = ws.limits; // last known values until a session reports fresh ones
   mgr.on('data', queueData);

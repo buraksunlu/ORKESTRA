@@ -561,6 +561,8 @@ const I18N_EN = {
   '⌘Q ile çıkarken henüz yazılmamış işler notlara yazılır. En fazla 25 sn bekler; yetişmeyen iş bir sonraki kayda kalır.': 'Quitting with ⌘Q writes the work not yet in a note. It waits 25 s at most; what does not make it goes into the next save.',
   'Seçilmedi': 'Not chosen',
   'Not modeli': 'Note model',
+  'Yeni oturuma proje özetini ver': 'Give new sessions the project summary',
+  'Oturum açılınca ve /clear sonrası, kasadaki proje notunun özeti Claude\'a verilir: proje ne, yarım kalan işler, sıradaki adım. Böylece kaldığı yeri sormadan bilir.': 'When a session starts and after /clear, Claude gets a summary of the project\'s note in the vault: what the project is, unfinished work, the next step. So it knows where things stand without asking.',
   'Notları yazan model. Haiku ucuz ve hızlı; Sonnet işi daha doğru okur, birkaç kat pahalıdır.': 'The model that writes the notes. Haiku is cheap and fast; Sonnet reads the work more accurately and costs a few times more.',
   'Haiku (varsayılan)': 'Haiku (default)',
   'Seç…': 'Choose…',

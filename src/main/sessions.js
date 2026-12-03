@@ -377,6 +377,8 @@ class SessionManager extends EventEmitter {
     // Remote Control is remembered per project: start connected when the project has it on.
     if (this.ctx.remoteFor && this.ctx.remoteFor(s.cwd)) args.push('--remote-control', s.name);
 
+    // The project summary a new conversation starts with (main.js sessionContextFile; '' for none).
+    const contextFile = this.ctx.sessionContext ? this.ctx.sessionContext(s.id, cwd) : '';
     const env = cleanEnv(process.env);
     Object.assign(env, {
       PATH,
@@ -385,6 +387,7 @@ class SessionManager extends EventEmitter {
       LANG: env.LANG || 'en_US.UTF-8',
       ORKESTRA_SESSION: s.id,
       ORKESTRA_INBOX: inboxDir,
+      ORKESTRA_CONTEXT: contextFile,
     });
 
     let p;

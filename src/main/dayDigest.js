@@ -251,6 +251,8 @@ module.exports = {
   commitsFor,
   digestText,
   temporaryFolders,
+  projectDir,
+  isInside,
   typedText,
   shorten,
   localDate,
