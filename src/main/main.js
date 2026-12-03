@@ -441,6 +441,15 @@ function cleanDrops() {
   } catch {}
 }
 
+// The PNG on the clipboard as bytes, or null when the clipboard holds no image.
+async function clipboardPng() {
+  const items = await clipboard.read();
+  const imageItem = items.find((item) => item.types.includes('image/png'));
+  if (!imageItem) return null;
+  const blob = await imageItem.getType('image/png');
+  return Buffer.from(await blob.arrayBuffer());
+}
+
 // ---------------------------------------------------------------- IPC
 
 const calls = {
@@ -647,16 +656,17 @@ const calls = {
     return { ids, map, layout: sp.layout, name: sp.name, missing };
   },
   nextWaiting: (currentId) => nextWaiting(mgr.list(), currentId),
-  clipboardRead: () => ({ text: clipboard.readText(), image: !clipboard.readImage().isEmpty() }),
+  // Electron 45's clipboard is async and has no readImage(): an image is looked up by its MIME type instead.
+  clipboardRead: async () => ({ text: await clipboard.readText(), image: await clipboard.has('image/png') }),
   // An image on the clipboard (e.g. ⌃⇧⌘4) saved as a PNG in drops/, so it can be pasted as a path like a dropped
   // file. Claude Code's own clipboard read (Ctrl+V) does not reliably reach the image from inside the app.
-  saveClipboardImage: () => {
-    const img = clipboard.readImage();
-    if (img.isEmpty()) return null;
+  saveClipboardImage: async () => {
+    const png = await clipboardPng();
+    if (!png) return null;
     const dir = path.join(DATA, 'drops');
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, `${Date.now()}-pano.png`);
-    fs.writeFileSync(file, img.toPNG());
+    fs.writeFileSync(file, png);
     return file;
   },
   // A dropped file that has no usable path (or only a temporary one): keep our own copy and return its path.
