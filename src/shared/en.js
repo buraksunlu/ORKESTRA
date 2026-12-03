@@ -561,6 +561,7 @@ const I18N_EN = {
   '⌘Q ile çıkarken henüz yazılmamış işler notlara yazılır. En fazla 25 sn bekler; yetişmeyen iş bir sonraki kayda kalır.': 'Quitting with ⌘Q writes the work not yet in a note. It waits 25 s at most; what does not make it goes into the next save.',
   'Seçilmedi': 'Not chosen',
   'Bugün': 'Today',
+  'Bugün: günün özeti, açık sorular, akşam turu': 'Today: the day\'s summary, open questions, the evening round',
   'Kasada henüz gösterilecek bir şey yok.': 'Nothing to show from the vault yet.',
   'tur çalışıyor': 'round running',
   'tur tamam': 'round done',

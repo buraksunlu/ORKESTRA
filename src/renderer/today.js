@@ -1,43 +1,59 @@
 'use strict';
-// The "Bugün" card at the top of the sidebar, read from the second-brain vault (main: todayCard.js): the newest
-// day note's summary and plans, the first open questions with a one-line answer box, and the evening round's
-// state. Folds open and shut; hidden while no vault is chosen. Uses $, el, S, ork and toast from app.js.
+// The "Bugün" card, read from the second-brain vault (main: todayCard.js): the newest day note's summary and
+// plans, the first open questions with a one-line answer box, and the evening round's state. It opens from the
+// 📅 button at the bottom of the sidebar as a popover (closed by a click outside, like the other popovers) and
+// the button is hidden while no vault is chosen. Uses $, el, S, ork, toast, modelMenu and closeModelMenu.
 
-const todayBox = $('#today');
-const TODAY_REFRESH_MS = 5 * 60 * 1000;
-let todayOpen = localStorage.getItem('todayOpen') !== 'off';
-let todayVault = null; // the vault the card was last drawn for, to redraw when Settings changes it
+const todayButton = $('#btn-today');
+let todayVault = null; // the vault the button was last set up for, to follow Settings
+let todayPopover = null; // the open card, while it is the page's popover
 
-async function refreshToday() {
-  todayVault = S.prefs && S.prefs.brainVault;
-  const card = todayVault ? await ork.call('todayCard') : null;
-  drawToday(card);
+function todayIsOpen() {
+  return todayPopover !== null && modelMenu === todayPopover;
 }
 
-function drawToday(card) {
-  todayBox.replaceChildren();
-  todayBox.hidden = !card;
+function syncTodayButton() {
+  todayVault = S.prefs && S.prefs.brainVault;
+  todayButton.hidden = !todayVault;
+  if (!todayVault && todayIsOpen()) closeModelMenu();
+}
+
+async function openToday() {
+  closeModelMenu();
+  const card = await ork.call('todayCard');
   if (!card) return;
-  todayBox.appendChild(todayHead(card.round));
-  if (!todayOpen) return;
+  const box = el('div', 'popover today-pop');
+  fillToday(box, card);
+  document.body.appendChild(box);
+  // Above the button, which sits at the bottom of the window.
+  const anchor = todayButton.getBoundingClientRect();
+  box.style.left = `${Math.max(8, anchor.left)}px`;
+  box.style.bottom = `${window.innerHeight - anchor.top + 6}px`;
+  modelMenu = box;
+  todayPopover = box;
+}
+
+// Draws the card again in the open popover (after an answer), keeping it where it is.
+async function redrawToday() {
+  if (!todayIsOpen()) return;
+  const card = await ork.call('todayCard');
+  if (card && todayIsOpen()) fillToday(todayPopover, card);
+}
+
+function fillToday(box, card) {
+  box.replaceChildren(todayHead(card.round));
   const body = el('div', 'today-body');
   if (card.daily) body.appendChild(dailyPart(card.daily));
   for (const question of card.questions) body.appendChild(questionPart(question, card.canAnswer));
   if (!body.children.length) body.appendChild(el('div', 'today-empty muted', translate('Kasada henüz gösterilecek bir şey yok.')));
-  todayBox.appendChild(body);
+  box.appendChild(body);
 }
 
-// The title row: fold arrow, "Bugün", and the evening round's state on the right.
+// The title row: "Bugün" and the evening round's state on the right.
 function todayHead(round) {
-  const head = el('button', 'today-head');
-  head.appendChild(el('span', 'today-fold', todayOpen ? '▾' : '▸'));
+  const head = el('div', 'today-head');
   head.appendChild(el('span', 'today-title', translate('Bugün')));
   if (round) head.appendChild(el('span', `today-round ${round.status}`, roundText(round)));
-  head.onclick = () => {
-    todayOpen = !todayOpen;
-    localStorage.setItem('todayOpen', todayOpen ? 'on' : 'off');
-    refreshToday();
-  };
   return head;
 }
 
@@ -99,14 +115,18 @@ function answerBox(id) {
     const result = await ork.call('answerQuestion', id, box.value);
     if (!result.file) return toast(translate('Cevap yazılamadı.'));
     toast(translate('Cevap kasaya not olarak yazıldı; akşam turu işleyecek.'), 4000);
-    refreshToday();
+    redrawToday();
   };
   return box;
 }
 
-ork.on('today-changed', refreshToday);
+// The page closes popovers on any mousedown outside them; kept off this button so a second click closes it.
+todayButton.onmousedown = (event) => event.stopPropagation();
+todayButton.onclick = () => {
+  if (todayIsOpen()) closeModelMenu();
+  else openToday();
+};
+ork.on('today-changed', redrawToday);
 ork.on('state', () => {
-  if (S.prefs && S.prefs.brainVault !== todayVault) refreshToday();
+  if (!S.prefs || S.prefs.brainVault !== todayVault) syncTodayButton();
 });
-window.addEventListener('focus', refreshToday);
-setInterval(refreshToday, TODAY_REFRESH_MS);
