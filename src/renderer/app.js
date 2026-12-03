@@ -219,16 +219,18 @@ let dragId = null;
 const collapsed = new Set(JSON.parse(localStorage.getItem('collapsedGroups') || '[]'));
 
 // Sessions grouped by their project's category (set in the ⌘N picker). No categories in use: one flat group.
+// Temporary sessions are left out: they live only in their pane.
 function sessionGroups() {
   const cats = S.categories || [];
-  const used = S.sessions.some((s) => s.category && cats.some((k) => k.id === s.category));
-  if (!used) return [{ key: null, title: null, items: S.sessions }];
+  const listed = S.sessions.filter((s) => !s.temporary);
+  const used = listed.some((s) => s.category && cats.some((k) => k.id === s.category));
+  if (!used) return [{ key: null, title: null, items: listed }];
   const groups = [];
   for (const k of cats) {
-    const items = S.sessions.filter((s) => s.category === k.id);
+    const items = listed.filter((s) => s.category === k.id);
     if (items.length) groups.push({ key: k.id, title: k.name, items });
   }
-  const rest = S.sessions.filter((s) => !s.category || !cats.some((k) => k.id === s.category));
+  const rest = listed.filter((s) => !s.category || !cats.some((k) => k.id === s.category));
   if (rest.length) groups.push({ key: '__none', title: 'Diğer', items: rest });
   return groups;
 }
@@ -360,8 +362,6 @@ function renderList() {
   }
   list.scrollTop = scroll;
   if (typeof renderSpaces === 'function') renderSpaces();
-  const waiting = S.sessions.filter((s) => s.state === 'done' || s.state === 'ask').length;
-  $('#side-count').textContent = S.sessions.length ? (waiting ? `${S.sessions.length} · ${waiting} bekliyor` : `${S.sessions.length} oturum`) : '';
 }
 
 // ------------------------------------------------------------------ panes (stage)
@@ -436,6 +436,11 @@ function renderHead(id) {
     renameSessionMenu(id, pn);
   };
   head.appendChild(pn);
+  if (s.temporary) {
+    const mark = el('span', 'temp-mark', '🕶 Geçici');
+    mark.title = 'Listede yok, kaydedilmez; bölmeyi kapatınca oturum biter.';
+    head.appendChild(mark);
+  }
   if (s.git) {
     const b = el('span', 'g', `🌿 ${s.git.branch}`);
     head.appendChild(b);
@@ -954,6 +959,18 @@ function showInFocused(id) {
 // Takes a pane off the screen (the session keeps running).
 function hidePane(key) {
   if (!Layout.has(S.tree, key)) return;
+  // A temporary session has no row in the list to come back to, so taking it off the screen ends it.
+  if (isTemporary(key)) return closeSession(key);
+  removePane(key);
+}
+
+function isTemporary(key) {
+  const s = S.byId.get(key);
+  return !!(s && s.temporary);
+}
+
+function removePane(key) {
+  if (!Layout.has(S.tree, key)) return;
   const keys = Layout.leaves(S.tree);
   const i = keys.indexOf(key);
   setTree(Layout.remove(S.tree, key));
@@ -971,7 +988,7 @@ async function closeSession(id) {
   if (ok) {
     S.selected.delete(id);
     if (Layout.has(S.tree, 'diff:' + id)) setTree(Layout.remove(S.tree, 'diff:' + id));
-    hidePane(id);
+    removePane(id);
   }
 }
 
@@ -1481,9 +1498,9 @@ const modalNew = {
 };
 
 let pendingShow = null;
-// ＋ at the top / ⌘⇧N: Claude on the Desktop right away, without the project picker.
-async function quickSession() {
-  const id = await ork.call('quickSession');
+// 🕶 at the top / ⌘⇧N: a throwaway Claude on the Desktop right away, without the project picker.
+async function temporarySession() {
+  const id = await ork.call('temporarySession');
   if (!id) return toast('Masaüstü klasörü bulunamadı.');
   pendingShow = id;
   if (S.byId.has(id)) {
@@ -1631,7 +1648,7 @@ function zoomPane(key, delta) {
 
 const commands = {
   newSession: () => modalNew.show(),
-  quickSession: () => quickSession(),
+  temporarySession: () => temporarySession(),
   broadcast: () => modalBc.show(),
   modelMenu() {
     const p = S.focused && panes.get(S.focused);
@@ -1738,8 +1755,8 @@ function sidebarButtonTitle() {
   document.querySelectorAll('.side-toggle').forEach((b) => (b.title = t));
 }
 document.querySelectorAll('.side-toggle').forEach((b) => (b.onclick = () => commands.toggleSidebar()));
-$('#btn-new').onclick = () => modalNew.show();
-$('#btn-quick').onclick = () => quickSession();
+$('#btn-quick').onclick = () => modalNew.show();
+$('#btn-temp').onclick = () => temporarySession();
 $('#btn-new-2').onclick = () => modalNew.show();
 window.addEventListener('resize', () => requestAnimationFrame(() => S.visible.forEach(fitTerm)));
 setInterval(() => {

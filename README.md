@@ -69,7 +69,7 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 - **Search all conversations (⌘⇧F).** Searches your messages and Claude's replies in open and closed conversations; click a result to switch to it or reopen it.
 - **Remote Control.** Each pane header has a 📡 button (dim when off, colored with a green dot when on) that runs Claude's `/remote-control` in that session. ⌥-click opens the session on claude.ai. The choice is remembered per project, so new or restored sessions there start connected. ⌘N also has a "Start with Remote Control" option.
 - **Projects and categories (⌘N).** Create categories, rename or delete them, move projects by drag and drop or the category picker, edit a project's name and path, add folders from outside `~/Projects`, or remove a project from the list (never deleting the folder). The sidebar groups sessions by category; collapsed groups glow if something inside is done or waiting.
-- **Quick session on the Desktop (＋ / ⌘⇧N).** The ＋ next to the session count at the top starts Claude right away in `~/Desktop`, without picking a project.
+- **New session (＋) and temporary session (🕶 / ⌘⇧N).** The ＋ next to the logo at the top opens the new-session picker, like ⌘N. The 🕶 before it starts a throwaway Claude in `~/Desktop`, like a private tab: it stays off the list, is not saved, and ends when you take its pane off the screen. Claude Code still keeps the conversation in its own history.
 - **Rename sessions.** Right-click a session in the sidebar, or double-click the name in a pane header, and type a new name (Enter saves, Esc cancels; leave it empty to go back to the folder name). The name is kept across restarts and in workspaces.
 - **Drop files and images.** Drag a file (including a screenshot preview) onto a pane to insert its shell-escaped path into the input box; Claude attaches images as `[Image #N]`. Files without a permanent path are copied to `~/Library/Application Support/Orkestra/drops/` (deleted after 7 days). Pasting an image with ⌘V (for example a ⌃⇧⌘4 screenshot) saves it as a PNG in the same folder and inserts its path, so Claude attaches it the same way.
 - **Bulk messages (⌘⇧B).** Send one message to the sessions selected with ⌘-click, or to everything on screen.
@@ -80,7 +80,7 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 | Key | Action |
 |---|---|
 | ⌘N | New session, worktree, or resume an old conversation |
-| ⌘⇧N | Quick Claude session on the Desktop (no project) |
+| ⌘⇧N | Temporary Claude session on the Desktop (off the list, not saved) |
 | ⌘J | Next session waiting for you (permissions first, then finished) |
 | ⌘1-9 | Switch to the session in the list |
 | ⌘⇧M | Model and effort of the focused chat |

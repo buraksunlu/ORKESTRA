@@ -208,3 +208,19 @@ test('queue: sends one message at a time, only when the session is free, honouri
   assert.equal(s.limitHit, null);
   clearTimeout(m._pending);
 });
+
+test('temporary sessions: shown in the snapshot, never written to the workspace file', () => {
+  const { SessionManager } = require('../src/main/sessions');
+  const m = new SessionManager({ claude: '/usr/bin/true', PATH: process.env.PATH, settingsPath: '/dev/null', inboxDir: '/tmp' });
+  clearInterval(m.gitTimer);
+  clearInterval(m.remoteTimer);
+  for (const [id, temporary] of [['kept', false], ['throwaway', true]]) {
+    const s = m._newRecord({ id, cwd: '/tmp' });
+    s.temporary = temporary;
+    m.sessions.set(id, s);
+    m.order.push(id);
+  }
+  const shown = m.snapshot().sessions;
+  assert.deepEqual(shown.map((s) => [s.id, s.temporary]), [['kept', false], ['throwaway', true]]);
+  assert.deepEqual(m.saved().map((s) => s.id), ['kept']);
+});

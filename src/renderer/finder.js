@@ -45,6 +45,7 @@ function finderResults(raw) {
     if (sc > 0) groups.space.push({ kind: 'space', sp, sc });
   }
   for (const s of S.sessions) {
+    if (s.temporary) continue; // only on screen, like a private tab
     const sc = Math.max(fscore(s.name, q), fscore(s.git && s.git.branch, q), fscore(dirLabel(s), q, false), fscore(s.cwd, q, false) * 0.6);
     if (sc > 0) groups.session.push({ kind: 'session', s, sc: sc + (q ? 0 : 0.01 * (4 - (STATE_ORDER[s.state] || 0))) });
   }

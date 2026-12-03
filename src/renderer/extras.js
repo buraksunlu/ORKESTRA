@@ -537,7 +537,7 @@ const modalSpace = {
     $('#sp-title').textContent = this.rename ? 'Çalışma alanını yeniden adlandır' : 'Çalışma alanı kaydet';
     $('#sp-pick').hidden = !!this.rename;
     if (!this.rename) {
-      this.chosen = S.visible.slice(0, MAX_PANES);
+      this.chosen = S.visible.filter((id) => !isTemporary(id)).slice(0, MAX_PANES);
       this.renderPicker();
     }
     const input = $('#sp-name');

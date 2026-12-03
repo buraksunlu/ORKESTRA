@@ -482,11 +482,11 @@ const calls = {
     scheduleSave();
     return id;
   },
-  // The ＋ at the top: a plain Claude on the Desktop, no project to pick.
-  quickSession: () => {
+  // A throwaway Claude on the Desktop: not in the list, not saved, ended when its pane is closed.
+  temporarySession: () => {
     const cwd = app.getPath('desktop');
     if (!fs.existsSync(cwd)) return null;
-    return mgr.create({ cwd, name: 'Masaüstü' });
+    return mgr.create({ cwd, name: 'Geçici', temporary: true });
   },
   restart: (id) => mgr.restart(id),
   // ---- worktrees (parallel agents in one repository) ----
@@ -529,7 +529,8 @@ const calls = {
   closeSession: async (id) => {
     const s = mgr.sessions.get(id);
     if (!s) return false;
-    if (s.pty) {
+    // A temporary session is closed by taking its pane off the screen; asking first would only slow that down.
+    if (s.pty && !s.temporary) {
       const r = await dialog.showMessageBox(win, {
         type: 'question',
         buttons: ['Oturumu kapat', 'Vazgeç'],
@@ -701,7 +702,7 @@ function menu() {
       label: 'Oturum',
       submenu: [
         { label: 'Yeni oturum…', accelerator: 'CmdOrCtrl+N', click: cmd('newSession') },
-        { label: 'Masaüstünde hızlı oturum', accelerator: 'CmdOrCtrl+Shift+N', click: cmd('quickSession') },
+        { label: 'Geçici oturum (masaüstünde)', accelerator: 'CmdOrCtrl+Shift+N', click: cmd('temporarySession') },
         { label: 'Sıradaki bekleyen', accelerator: 'CmdOrCtrl+J', click: cmd('nextWaiting') },
         { label: 'Toplu mesaj…', accelerator: 'CmdOrCtrl+Shift+B', click: cmd('broadcast') },
         { label: 'Model ve effort…', accelerator: 'CmdOrCtrl+Shift+M', click: cmd('modelMenu') },

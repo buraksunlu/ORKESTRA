@@ -53,13 +53,14 @@ class SessionManager extends EventEmitter {
 
   // ---- creation ----------------------------------------------------------
 
-  create({ cwd, worktree = null, resumeId = null, name = null, model = null, effort = null }) {
+  create({ cwd, worktree = null, resumeId = null, name = null, model = null, effort = null, temporary = false }) {
     if (resumeId) {
       const open = this.list().find((s) => s.claudeId === resumeId || s.id === resumeId);
       if (open) return open.id;
     }
     const id = resumeId || crypto.randomUUID();
     const s = this._newRecord({ id, claudeId: id, cwd, worktree, name, model, effort });
+    s.temporary = temporary;
     this.sessions.set(id, s);
     this.order.push(id);
     this._spawn(s, resumeId ? 'resume' : 'new');
@@ -242,6 +243,7 @@ class SessionManager extends EventEmitter {
       queue: Array.isArray(queue) ? queue.filter((q) => q && typeof q.text === 'string') : [],
       queuePaused: !!queuePaused,
       limitHit: null, // { kind, resetsAt } after "You've hit your … limit"
+      temporary: false, // a throwaway session: kept off the list and out of the workspace file
     };
   }
 
@@ -809,13 +811,15 @@ class SessionManager extends EventEmitter {
       rcBusy: s.rcBusy,
       model: s.model,
       effort: s.effort,
+      temporary: s.temporary,
     }));
     return { sessions, limits: this.limits };
   }
 
-  // What the workspace file keeps.
+  // What the workspace file keeps. Temporary sessions are not kept: they end with the app.
   saved() {
-    return this.list().map((s) => ({
+    const kept = this.list().filter((s) => !s.temporary);
+    return kept.map((s) => ({
       id: s.id,
       claudeId: s.claudeId,
       cwd: s.cwd,
