@@ -590,7 +590,8 @@ const calls = {
   answer: (id, allow) => mgr.answer(id, !!allow),
   // ---- queue
   enqueue: (id, text, front, notBefore) => mgr.enqueue(id, text, { front: !!front, notBefore: notBefore || null }),
-  scheduleQueued: (id, itemId, notBefore) => mgr.scheduleQueued(id, itemId, notBefore || null),
+  configureQueued: (id, itemId, settings) => mgr.configureQueued(id, itemId, settings || {}),
+  moveQueuedTo: (id, itemId, toIndex) => mgr.moveQueuedTo(id, itemId, toIndex),
   dequeue: (id, itemId) => mgr.dequeue(id, itemId),
   moveQueued: (id, itemId, delta) => mgr.moveQueued(id, itemId, delta),
   editQueued: (id, itemId, text) => mgr.editQueued(id, itemId, text),

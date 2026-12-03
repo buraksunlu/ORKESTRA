@@ -526,8 +526,18 @@ const I18N_EN = {
   '⏸ Limit sıfırlanınca': '⏸ After the limit resets',
   'Sırası gelince': 'When its turn comes',
   '⏰ Saat': '⏰ At a time',
-  'Zamanı kaydet': 'Save the time',
-  'Ne zaman gönderilsin': 'When to send it',
+  'Değiştirme': 'Keep',
+  'Model': 'Model',
+  'Effort': 'Effort',
+  'Hiçbir şey': 'Nothing',
+  'Önce': 'Before it',
+  'Ne zaman': 'When',
+  'Bu iş gidince kuyruğu duraklat': 'Pause the queue once this job is sent',
+  'önce {command}': '{command} first',
+  '⏸ sonra duraklat': '⏸ pause after',
+  'Ayarları kaydet': 'Save the settings',
+  'İşin ayarları: zaman, model, önce /clear ya da /compact, sonra duraklat': 'Job settings: time, model, /clear or /compact first, pause after',
+  'Claude yeni modelle açılıyor.': 'Claude is starting with the new model.',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

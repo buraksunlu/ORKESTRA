@@ -15,6 +15,17 @@ const worktrees = require('./worktrees');
 const { unpluggedDisk } = require('./disks');
 const { translate } = require('../shared/i18n');
 
+// What a queued job may run just before its own text.
+const BEFORE_COMMANDS = { clear: '/clear', compact: '/compact' };
+// After a job's model switch restarts Claude, its prompt box needs a moment before anything is typed into it.
+const RESTART_GRACE_MS = 5000;
+
+// Sets `key` on a queued job, or removes it when there is no value, so a job carries only what was chosen.
+function setOrDelete(item, key, value) {
+  if (value) item[key] = value;
+  else delete item[key];
+}
+
 // Variables a parent Claude Code session (or another terminal) sets; a fresh claude must not inherit them.
 const STRIP_ENV = [
   /^CLAUDECODE$/,
@@ -164,16 +175,33 @@ class SessionManager extends EventEmitter {
     return true;
   }
 
-  // When a job still waiting in the queue may go out: a time in ms, or null for "as soon as its turn comes".
-  // False when the job is gone. The app's own "continue after the limit" job keeps its time.
-  scheduleQueued(id, itemId, notBefore) {
+  // A waiting job's settings: when it may go out (notBefore, ms), the model and effort to switch to first,
+  // /clear or /compact just before it (before), and whether the queue pauses once it is sent (pauseAfter).
+  // A setting left empty is removed. False when the job is gone or is the app's own "continue after the limit".
+  configureQueued(id, itemId, settings = {}) {
     const s = this.sessions.get(id);
     const item = s && s.queue.find((q) => q.id === itemId);
     if (!item || item.kind === 'resume') return false;
-    if (notBefore) item.notBefore = notBefore;
-    else delete item.notBefore;
+    setOrDelete(item, 'notBefore', settings.notBefore);
+    setOrDelete(item, 'model', settings.model);
+    setOrDelete(item, 'effort', settings.effort);
+    setOrDelete(item, 'before', BEFORE_COMMANDS[settings.before] ? settings.before : null);
+    setOrDelete(item, 'pauseAfter', !!settings.pauseAfter);
+    delete item.stepsDone; // new settings: the steps start over
     this._changed();
     return true;
+  }
+
+  // Drag and drop in the queue window: the job goes to `toIndex` and the others close up around it.
+  moveQueuedTo(id, itemId, toIndex) {
+    const s = this.sessions.get(id);
+    if (!s) return;
+    const from = s.queue.findIndex((q) => q.id === itemId);
+    if (from < 0) return;
+    const [item] = s.queue.splice(from, 1);
+    const to = Math.max(0, Math.min(s.queue.length, toIndex));
+    s.queue.splice(to, 0, item);
+    this._changed();
   }
 
   moveQueued(id, itemId, delta) {
@@ -212,15 +240,51 @@ class SessionManager extends EventEmitter {
     if (s.state !== 'done' && s.state !== 'idle') return { ok: false, reason: translate('Claude meşgul.') };
     const item = s.queue[0];
     if (!force && (s.queuePaused || (item.notBefore && item.notBefore > now))) return { ok: false, reason: translate('Bekliyor.') };
+    const stepsDone = item.stepsDone || [];
+    if (stepsDone.includes('model') && now - s.spawnedAt < RESTART_GRACE_MS) return { ok: false, reason: translate('Claude yeni modelle açılıyor.') };
+    const step = this._nextStep(s, item);
+    if (step) return this._runStep(s, item, step, now);
     s.queue.shift();
     if (item.kind === 'resume') s.limitHit = null;
     if (s.landing && s.landing.itemId === item.id) s.landing.sent = true;
-    this._type(s, item.text);
+    if (item.pauseAfter) s.queuePaused = true;
+    this._typeAsPrompt(s, item.text, now);
+    return { ok: true, item };
+  }
+
+  // Types a message or slash command as the session's next prompt.
+  _typeAsPrompt(s, text, now) {
+    this._type(s, text);
     // Slash commands send no UserPromptSubmit: mark the session busy now, and if no hook at all follows
     // (most built-in commands), settle back to idle after a few seconds.
-    if (item.text.startsWith('/')) s.slashAt = now;
+    if (text.startsWith('/')) s.slashAt = now;
     this._apply(s, { type: 'prompt' });
-    return { ok: true, item };
+  }
+
+  // What a configured job still needs before its text, in this order: the model switch (a restart with
+  // --resume, so it has to come before a /clear starts a new conversation), then /clear or /compact.
+  // Each step is its own turn; the queue loop asks again once the session is free.
+  _nextStep(s, item) {
+    const stepsDone = item.stepsDone || [];
+    if (!stepsDone.includes('model') && this._wantsModelChange(s, item)) return 'model';
+    if (item.before && !stepsDone.includes('before')) return 'before';
+    return null;
+  }
+
+  _wantsModelChange(s, item) {
+    if (item.model && item.model !== s.model) return true;
+    if (item.effort && item.effort !== s.effort) return true;
+    return false;
+  }
+
+  _runStep(s, item, step, now) {
+    item.stepsDone = [...(item.stepsDone || []), step];
+    if (step === 'model') {
+      const result = this.setModel(s.id, { model: item.model || s.model, effort: item.effort || s.effort });
+      return { ok: result.ok, step, reason: result.reason };
+    }
+    this._typeAsPrompt(s, BEFORE_COMMANDS[item.before], now);
+    return { ok: true, step };
   }
 
   // Sends now when the session is free, otherwise queues it (front of the queue when `urgent`).

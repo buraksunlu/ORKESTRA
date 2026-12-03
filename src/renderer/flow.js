@@ -156,6 +156,116 @@ function clockInput(choice, timeClass) {
   return input;
 }
 
+// ---- a waiting job's settings (⚙): timing, model and effort, /clear or /compact before it, pause after it
+
+// A job's settings as the ⚙ panel edits them. An empty model or effort means "leave the session's as it is".
+function settingsFor(item) {
+  return {
+    when: choiceFor(item),
+    model: item.model || null,
+    effort: item.effort || null,
+    before: item.before || null,
+    pauseAfter: !!item.pauseAfter,
+  };
+}
+
+// The panel under a job. Changes `settings` in place; `onChange` redraws it.
+function jobSettingsPanel(settings, onChange) {
+  const panel = el('div', 'q-settings');
+  panel.appendChild(el('div', 'q-set-label', translate('Ne zaman')));
+  panel.appendChild(whenPicker(settings.when, onChange, 'q-item-time'));
+  const keep = translate('Değiştirme');
+  const models = [[null, keep], ...modelChoices().filter((m) => m.alias).map((m) => [m.alias, m.label])];
+  panel.appendChild(optionRow(translate('Model'), models, settings.model, (value) => (settings.model = value), onChange));
+  const efforts = [[null, keep], ...EFFORTS.filter(Boolean).map((effort) => [effort, effort])];
+  panel.appendChild(optionRow(translate('Effort'), efforts, settings.effort, (value) => (settings.effort = value), onChange));
+  const befores = [[null, translate('Hiçbir şey')], ['clear', '/clear'], ['compact', '/compact']];
+  panel.appendChild(optionRow(translate('Önce'), befores, settings.before, (value) => (settings.before = value), onChange));
+  panel.appendChild(pauseAfterBox(settings));
+  return panel;
+}
+
+// A label and a row of buttons, one of them lit. `pick` stores the chosen value.
+function optionRow(label, options, current, pick, onChange) {
+  const wrap = el('div');
+  wrap.appendChild(el('div', 'q-set-label', label));
+  const row = el('div', 'q-when');
+  for (const [value, text] of options) {
+    const button = el('button', `q-when-opt${current === value ? ' on' : ''}`, text);
+    button.onclick = (e) => {
+      e.stopPropagation();
+      pick(value);
+      onChange();
+    };
+    row.appendChild(button);
+  }
+  wrap.appendChild(row);
+  return wrap;
+}
+
+function pauseAfterBox(settings) {
+  const label = el('label', 'q-set-check');
+  const box = el('input');
+  box.type = 'checkbox';
+  box.checked = settings.pauseAfter;
+  box.onchange = () => {
+    settings.pauseAfter = box.checked;
+  };
+  label.append(box, document.createTextNode(translate('Bu iş gidince kuyruğu duraklat')));
+  return label;
+}
+
+// Short marks for what a job will do besides sending its text, shown under it.
+function jobBadges(item) {
+  const badges = [];
+  if (item.model || item.effort) badges.push(`🤖 ${[item.model && modelLabel(item.model), item.effort].filter(Boolean).join(' · ')}`);
+  if (item.before) badges.push(translate('önce {command}', { command: `/${item.before}` }));
+  if (item.pauseAfter) badges.push(translate('⏸ sonra duraklat'));
+  return badges;
+}
+
+// ---- drag and drop inside the queue window
+
+let queueDragFrom = null; // index of the job being dragged
+const QUEUE_DRAG_TYPE = 'application/x-orkestra-queue'; // its own type, so panes and text boxes ignore it
+
+// Makes a job row draggable; dropping on the top half of a row puts the job before it, the bottom half after.
+// `onMove(toIndex)` gets the job's place in the list once it has been taken out.
+function queueDragHandlers(row, index, onMove) {
+  row.draggable = true;
+  row.ondragstart = (e) => {
+    queueDragFrom = index;
+    e.dataTransfer.setData(QUEUE_DRAG_TYPE, String(index));
+    e.dataTransfer.effectAllowed = 'move';
+    row.classList.add('dragging');
+  };
+  row.ondragend = () => {
+    queueDragFrom = null;
+    row.classList.remove('dragging');
+  };
+  row.ondragover = (e) => {
+    if (queueDragFrom === null) return;
+    e.preventDefault();
+    const before = dropsBefore(row, e);
+    row.classList.toggle('drop-before', before);
+    row.classList.toggle('drop-after', !before);
+  };
+  row.ondragleave = () => row.classList.remove('drop-before', 'drop-after');
+  row.ondrop = (e) => {
+    row.classList.remove('drop-before', 'drop-after');
+    if (queueDragFrom === null) return;
+    e.preventDefault();
+    let toIndex = dropsBefore(row, e) ? index : index + 1;
+    if (queueDragFrom < toIndex) toIndex -= 1; // the job's own old place closes up first
+    if (toIndex !== queueDragFrom) onMove(toIndex);
+  };
+}
+
+function dropsBefore(row, e) {
+  const rect = row.getBoundingClientRect();
+  return e.clientY < rect.top + rect.height / 2;
+}
+
 // The ≡ button and ⌘⇧L: open the session's queue, or close it when it is already open.
 function toggleQueue(id, anchor) {
   if (modelMenu && modelMenu.dataset.queueFor === id) return closeModelMenu();
@@ -170,15 +280,15 @@ function openQueue(id, anchor) {
   box.dataset.queueFor = id;
   // The job being edited and its unsaved text. Kept outside render() because every state update re-renders.
   let editing = null;
-  // Timing for the next job typed in the box, and the job whose timing is being changed with ⏰.
+  // Timing for the next job typed in the box, and the job whose settings are open with ⚙.
   const newJobWhen = choiceFor(null);
-  let scheduling = null; // { itemId, choice }
+  let configuring = null; // { itemId, settings }
   const focusNewJobBox = () => {
     const input = box.querySelector('.q-input');
     if (input) input.focus();
   };
   const startEdit = (q) => {
-    scheduling = null;
+    configuring = null;
     editing = { itemId: q.id, text: q.text };
     render();
     restoreQueueFocus(box, { className: 'q-edit', start: q.text.length, end: q.text.length });
@@ -201,22 +311,23 @@ function openQueue(id, anchor) {
     render();
     focusNewJobBox();
   };
-  const startSchedule = (q) => {
+  const startConfigure = (q) => {
     editing = null;
-    scheduling = { itemId: q.id, choice: choiceFor(q) };
+    configuring = { itemId: q.id, settings: settingsFor(q) };
     render();
   };
-  const cancelSchedule = () => {
-    scheduling = null;
+  const cancelConfigure = () => {
+    configuring = null;
     render();
   };
-  const saveSchedule = async () => {
-    if (!scheduling) return;
-    const when = choiceTime(scheduling.choice);
+  const saveConfigure = async () => {
+    if (!configuring) return;
+    const { itemId, settings } = configuring;
+    const when = choiceTime(settings.when);
     if (when.error) return toast(when.error);
-    const { itemId } = scheduling;
-    scheduling = null;
-    const saved = await ork.call('scheduleQueued', id, itemId, when.time);
+    configuring = null;
+    const { model, effort, before, pauseAfter } = settings;
+    const saved = await ork.call('configureQueued', id, itemId, { notBefore: when.time, model, effort, before, pauseAfter });
     if (!saved) toast(translate('Bu iş artık kuyrukta değil; değişiklik kaydedilmedi.'));
     render();
   };
@@ -245,14 +356,14 @@ function openQueue(id, anchor) {
     box.textContent = '';
     // The job was sent or removed while being edited ("send now", another window): nothing left to edit.
     if (editing && !cur.queue.some((q) => q.id === editing.itemId)) editing = null;
-    if (scheduling && !cur.queue.some((q) => q.id === scheduling.itemId)) scheduling = null;
+    if (configuring && !cur.queue.some((q) => q.id === configuring.itemId)) configuring = null;
     const title = el('div', 'pop-title', translate('Kuyruk · {name}', { name: cur.name }));
     box.appendChild(title);
     if (!cur.queue.length) box.appendChild(el('div', 'pop-note', translate('Boş. Buraya yazdıkların sırayla, her biri bir önceki iş bitince gönderilir.')));
     cur.queue.forEach((q, i) => {
       const it = el('div', 'q-item');
       const isEditing = !!editing && editing.itemId === q.id;
-      const isScheduling = !!scheduling && scheduling.itemId === q.id;
+      const isConfiguring = !!configuring && configuring.itemId === q.id;
       // The "continue after the limit" job is the app's own; it is not edited.
       const editable = q.kind !== 'resume';
       const txt = isEditing ? editBox() : el('div', 'q-text', q.text);
@@ -262,6 +373,7 @@ function openQueue(id, anchor) {
       if (q.kind === 'resume') meta.appendChild(el('span', 'o', translate('⏰ {time} sonrası · limit sonrası devam', { time: hhmm(q.notBefore) })));
       else if (q.notBefore && q.notBefore > Date.now()) meta.appendChild(el('span', 'o', `⏰ ${hhmm(q.notBefore)}`));
       else meta.appendChild(el('span', 'muted', i === 0 ? (cur.queuePaused ? translate('duraklatıldı') : translate('sıradaki')) : `${i + 1}.`));
+      for (const badge of jobBadges(q)) meta.appendChild(el('span', 'q-badge', badge));
       const acts = el('div', 'q-acts');
       const b = (t, title, fn, dis) => {
         const x = el('button', 'hbtn', t);
@@ -276,18 +388,20 @@ function openQueue(id, anchor) {
       if (isEditing) {
         b('✓', translate('Kaydet (Enter)'), saveEdit);
         b('↩', translate('Vazgeç (Esc)'), cancelEdit);
-      } else if (isScheduling) {
-        b('✓', translate('Zamanı kaydet'), saveSchedule);
-        b('↩', translate('Vazgeç'), cancelSchedule);
+      } else if (isConfiguring) {
+        b('✓', translate('Ayarları kaydet'), saveConfigure);
+        b('↩', translate('Vazgeç'), cancelConfigure);
       } else {
         if (editable) b('✎', translate('Düzenle (çift tık)'), () => startEdit(q));
-        if (editable) b('⏰', translate('Ne zaman gönderilsin'), () => startSchedule(q));
+        if (editable) b('⚙', translate('İşin ayarları: zaman, model, önce /clear ya da /compact, sonra duraklat'), () => startConfigure(q));
         b('↑', translate('Yukarı'), () => ork.call('moveQueued', id, q.id, -1), i === 0);
         b('↓', translate('Aşağı'), () => ork.call('moveQueued', id, q.id, +1), i === cur.queue.length - 1);
         b('×', translate('Kuyruktan çıkar'), () => ork.call('dequeue', id, q.id));
       }
       it.append(txt, meta, acts);
-      if (isScheduling) it.appendChild(whenPicker(scheduling.choice, render, 'q-item-time'));
+      if (isConfiguring) it.appendChild(jobSettingsPanel(configuring.settings, render));
+      // A row being edited or configured stays put, so its text boxes can be used normally.
+      if (!isEditing && !isConfiguring) queueDragHandlers(it, i, (toIndex) => ork.call('moveQueuedTo', id, q.id, toIndex));
       box.appendChild(it);
     });
     const ta = el('textarea', 'input q-input');

@@ -1,0 +1,134 @@
+'use strict';
+// Queue jobs: timing (clock time, after the limit resets), per-job settings, drag and drop, and the steps a
+// configured job runs before its text.
+const test = require('node:test');
+const assert = require('node:assert');
+const Schedule = require('../src/renderer/schedule');
+
+const at = (hours, minutes) => new Date(2026, 11, 3, hours, minutes, 0, 0).getTime();
+
+test('a clock time still ahead today is today; one already past is tomorrow', () => {
+  const now = at(14, 30);
+  assert.equal(Schedule.atClock('15:00', now), at(15, 0));
+  assert.equal(Schedule.atClock('3:05', now), at(3, 5) + 24 * 60 * 60 * 1000);
+  assert.equal(Schedule.atClock('14:30', now), at(14, 30) + 24 * 60 * 60 * 1000, 'right now counts as past');
+});
+
+test('text that is not a clock time gives null', () => {
+  for (const text of ['', '25:00', '12:60', 'soon', '12', null]) assert.equal(Schedule.atClock(text, at(10, 0)), null, String(text));
+});
+
+test('after the reset: a minute after the 5-hour window resets, null when unknown or past', () => {
+  const now = at(14, 0);
+  const resetsAt = at(15, 10) / 1000;
+  assert.equal(Schedule.afterReset({ five_hour: { resets_at: resetsAt } }, now), at(15, 11));
+  assert.equal(Schedule.afterReset({ five_hour: { resets_at: at(13, 0) / 1000 } }, now), null, 'already reset');
+  assert.equal(Schedule.afterReset({ seven_day: { resets_at: resetsAt } }, now), null, 'no 5-hour window');
+  assert.equal(Schedule.afterReset(null, now), null);
+});
+
+function managerWith(id) {
+  const { SessionManager } = require('../src/main/sessions');
+  const m = new SessionManager({ claude: '/usr/bin/true', PATH: process.env.PATH, settingsPath: '/dev/null', inboxDir: '/tmp' });
+  clearInterval(m.gitTimer);
+  clearInterval(m.remoteTimer);
+  const s = m._newRecord({ id, cwd: '/tmp' });
+  m.sessions.set(id, s);
+  m.order.push(id);
+  return { m, s };
+}
+
+test('queue: a job can be added for later, given a time, or set back to "as soon as its turn comes"', () => {
+  const { m, s } = managerWith('t1');
+  const later = m.enqueue('t1', 'night job', { notBefore: at(3, 0) });
+  const plain = m.enqueue('t1', 'plain job');
+  assert.equal(s.queue[0].notBefore, at(3, 0));
+  assert.equal('notBefore' in s.queue[1], false);
+  assert.equal(m.configureQueued('t1', plain, { notBefore: at(4, 0) }), true);
+  assert.equal(s.queue[1].notBefore, at(4, 0));
+  assert.equal(m.configureQueued('t1', later, { notBefore: null }), true);
+  assert.equal('notBefore' in s.queue[0], false, 'back to no waiting');
+  assert.equal(m.configureQueued('t1', 'gone', { notBefore: at(5, 0) }), false, 'job no longer in the queue');
+  s.queue.unshift({ id: 'r', text: 'continue', notBefore: at(6, 0), kind: 'resume' });
+  assert.equal(m.configureQueued('t1', 'r', {}), false, "the app's own resume job keeps its time");
+  assert.equal(s.queue[0].notBefore, at(6, 0));
+  clearTimeout(m._pending);
+});
+
+test('queue: a job keeps only the settings chosen; an unknown "before" command is dropped', () => {
+  const { m, s } = managerWith('t3');
+  const job = m.enqueue('t3', 'job');
+  m.configureQueued('t3', job, { model: 'opus', effort: 'high', before: 'compact', pauseAfter: true });
+  assert.deepEqual(s.queue[0], { id: job, text: 'job', model: 'opus', effort: 'high', before: 'compact', pauseAfter: true });
+  m.configureQueued('t3', job, { before: 'rm -rf' });
+  assert.deepEqual(s.queue[0], { id: job, text: 'job' });
+  clearTimeout(m._pending);
+});
+
+test('queue: drag and drop moves a job to a new place and the others close up', () => {
+  const { m, s } = managerWith('t4');
+  const [a, b, c] = ['a', 'b', 'c'].map((text) => m.enqueue('t4', text));
+  m.moveQueuedTo('t4', a, 2);
+  assert.deepEqual(s.queue.map((q) => q.text), ['b', 'c', 'a']);
+  m.moveQueuedTo('t4', a, 0);
+  assert.deepEqual(s.queue.map((q) => q.text), ['a', 'b', 'c']);
+  m.moveQueuedTo('t4', c, 99);
+  assert.deepEqual(s.queue.map((q) => q.text), ['a', 'b', 'c'], 'past the end means last');
+  m.moveQueuedTo('t4', 'gone', 0);
+  assert.deepEqual(s.queue.map((q) => q.id), [a, b, c]);
+  clearTimeout(m._pending);
+});
+
+test('queue: a configured job switches the model, then runs /clear, then goes out and pauses the queue', async () => {
+  const { m, s } = managerWith('t5');
+  const typed = [];
+  let killed = 0;
+  s.pty = { write: (data) => typed.push(data), kill: () => (killed += 1) };
+  s.state = 'done';
+  const job = m.enqueue('t5', 'the job');
+  m.enqueue('t5', 'the next job');
+  m.configureQueued('t5', job, { model: 'opus', before: 'clear', pauseAfter: true });
+
+  const first = m.sendQueued('t5', { now: at(10, 0) });
+  assert.equal(first.step, 'model');
+  assert.equal(s.model, 'opus');
+  assert.equal(killed, 1, 'restarted with the new model');
+
+  s.spawnedAt = at(10, 0);
+  s.state = 'idle';
+  assert.equal(m.sendQueued('t5', { now: at(10, 0) + 1000 }).ok, false, 'waits while Claude starts again');
+  const second = m.sendQueued('t5', { now: at(10, 0) + 6000 });
+  assert.equal(second.step, 'before');
+  assert.equal(typed[0], '/clear');
+
+  s.state = 'done';
+  const third = m.sendQueued('t5', { now: at(10, 1) });
+  assert.equal(third.item.id, job);
+  assert.equal(s.queuePaused, true, 'paused after the job');
+  assert.deepEqual(s.queue.map((q) => q.text), ['the next job']);
+  await new Promise((resolve) => setTimeout(resolve, 250)); // let the Enter presses go out
+  clearTimeout(m._pending);
+});
+
+test('queue: a job asking for the model the session already has does not restart it', () => {
+  const { m, s } = managerWith('t6');
+  s.pty = { write() {}, kill: () => assert.fail('no restart expected') };
+  s.state = 'done';
+  s.model = 'sonnet';
+  const job = m.enqueue('t6', 'job');
+  m.configureQueued('t6', job, { model: 'sonnet' });
+  assert.equal(m.sendQueued('t6', { now: at(9, 0) }).item.id, job);
+  clearTimeout(m._pending);
+});
+
+test('queue: a job set for later is not sent before its time', () => {
+  const { m, s } = managerWith('t2');
+  s.state = 'done';
+  s.pty = { write() {} };
+  m.enqueue('t2', 'night job', { notBefore: at(3, 0) });
+  assert.equal(m.sendQueued('t2', { now: at(2, 59) }).ok, false);
+  assert.equal(s.queue.length, 1);
+  assert.equal(m.sendQueued('t2', { now: at(3, 0) }).ok, true);
+  assert.equal(s.queue.length, 0);
+  clearTimeout(m._pending);
+});
