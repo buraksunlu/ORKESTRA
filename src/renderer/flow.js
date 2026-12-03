@@ -44,11 +44,18 @@ function setQueueDraft(id, text) {
   localStorage.setItem('queueDrafts', JSON.stringify(Object.fromEntries(queueDrafts)));
 }
 
+// The ≡ button and ⌘⇧L: open the session's queue, or close it when it is already open.
+function toggleQueue(id, anchor) {
+  if (modelMenu && modelMenu.dataset.queueFor === id) return closeModelMenu();
+  openQueue(id, anchor);
+}
+
 function openQueue(id, anchor) {
   closeModelMenu();
   const s = S.byId.get(id);
   if (!s) return;
   const box = el('div', 'popover queue-pop');
+  box.dataset.queueFor = id;
   const render = () => {
     const cur = S.byId.get(id) || s;
     box.textContent = '';
@@ -229,9 +236,11 @@ function headExtras(head, s) {
   const n = s.queue ? s.queue.length : 0;
   const q = el('button', `qbtn${n ? ' has' : ''}${s.queuePaused && n ? ' paused' : ''}`, n ? `≡ ${n}` : '≡');
   q.title = n ? translate('Kuyrukta {n} iş{pausedNote} · ⌘⇧L', { n, pausedNote: s.queuePaused ? translate(' (duraklatıldı)') : '' }) : translate('Kuyruk: Claude bitirince sırayla gönderilecek işler · ⌘⇧L');
+  // The page closes popovers on any mousedown outside them; kept off this button so a second click can close it.
+  q.onmousedown = (e) => e.stopPropagation();
   q.onclick = (e) => {
     e.stopPropagation();
-    openQueue(s.id, q);
+    toggleQueue(s.id, q);
   };
   head.appendChild(q);
 }
@@ -416,7 +425,7 @@ Object.assign(commands, {
   queue() {
     const p = S.focused && panes.get(S.focused);
     const b = p && p.querySelector('.qbtn');
-    if (b) openQueue(S.focused, b);
+    if (b) toggleQueue(S.focused, b);
     else toast(translate('Önce bir oturuma odaklan.'));
   },
   compact: () => (S.focused ? compactSession(S.focused) : toast(translate('Önce bir oturuma odaklan.'))),
