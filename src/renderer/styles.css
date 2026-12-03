@@ -372,6 +372,12 @@ select.input { appearance: auto; padding: 6px 8px; }
 .q-acts .hbtn:hover:not(:disabled) { color: var(--text); }
 .q-acts .hbtn:disabled { opacity: .3; cursor: default; }
 .q-input { margin: 4px 0 6px; font-size: 12px; }
+.q-when { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 4px; }
+.q-item .q-when { grid-column: 1 / -1; margin: 4px 0 0; }
+.q-when-opt { font: 11px var(--sans); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; cursor: pointer; }
+.q-when-opt:hover { color: var(--text); border-color: var(--muted); }
+.q-when-opt.on { color: var(--orange); border-color: #6a4527; background: #2a1f16; }
+.q-when-time { width: auto; padding: 1px 6px; font: 12px var(--mono); }
 .q-edit { grid-column: 1; width: 100%; font: 12px/1.4 var(--mono); resize: vertical; }
 
 /* ---------------------------------------------------------------- diff line numbers and comments */

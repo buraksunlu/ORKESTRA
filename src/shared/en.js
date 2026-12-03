@@ -520,6 +520,14 @@ const I18N_EN = {
   'Vazgeç (Esc)': 'Cancel (Esc)',
   'Düzenle (çift tık)': 'Edit (double-click)',
   'Bu iş artık kuyrukta değil; değişiklik kaydedilmedi.': 'This job is no longer in the queue; the change was not saved.',
+  'Geçerli bir saat seç.': 'Pick a valid time.',
+  'Limitin bir sonraki sıfırlanma saati henüz bilinmiyor.': 'The next usage limit reset time is not known yet.',
+  '⏸ Limit sıfırlanınca ({time})': '⏸ After the limit resets ({time})',
+  '⏸ Limit sıfırlanınca': '⏸ After the limit resets',
+  'Sırası gelince': 'When its turn comes',
+  '⏰ Saat': '⏰ At a time',
+  'Zamanı kaydet': 'Save the time',
+  'Ne zaman gönderilsin': 'When to send it',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

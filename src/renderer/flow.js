@@ -77,7 +77,7 @@ function clipboardImage(clipboardData) {
 function focusedQueueBox(box) {
   const active = document.activeElement;
   if (!active || !box.contains(active)) return null;
-  const className = ['q-input', 'q-edit'].find((name) => active.classList.contains(name));
+  const className = ['q-input', 'q-edit', 'q-new-time', 'q-item-time'].find((name) => active.classList.contains(name));
   if (!className) return null;
   return { className, start: active.selectionStart, end: active.selectionEnd };
 }
@@ -87,7 +87,73 @@ function restoreQueueFocus(box, saved) {
   const again = box.querySelector(`.${saved.className}`);
   if (!again) return;
   again.focus();
-  again.setSelectionRange(saved.start, saved.end);
+  if (saved.start !== null) again.setSelectionRange(saved.start, saved.end); // a time box has no caret
+}
+
+// ---- when a job goes out: as soon as its turn comes, at a clock time, or after the usage limit resets
+
+// "15:00": the clock time an hour from now, rounded down to the hour, as a time box wants it (24-hour).
+function nextFullHour() {
+  const hour = (new Date().getHours() + 1) % 24;
+  return `${String(hour).padStart(2, '0')}:00`;
+}
+
+// A job's current timing as a picker choice. `mode` is 'now', 'clock' or 'reset'.
+function choiceFor(item) {
+  if (item && item.notBefore && item.notBefore > Date.now()) {
+    const time = new Date(item.notBefore);
+    return { mode: 'clock', clock: `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}` };
+  }
+  return { mode: 'now', clock: nextFullHour() };
+}
+
+// The send time a choice stands for: { time } (null time: no waiting), or { error } when it cannot be worked out.
+function choiceTime(choice) {
+  if (choice.mode === 'clock') {
+    const time = Schedule.atClock(choice.clock);
+    if (!time) return { error: translate('Geçerli bir saat seç.') };
+    return { time };
+  }
+  if (choice.mode === 'reset') {
+    const time = Schedule.afterReset(S.limits);
+    if (!time) return { error: translate('Limitin bir sonraki sıfırlanma saati henüz bilinmiyor.') };
+    return { time };
+  }
+  return { time: null };
+}
+
+// Three buttons and, for "Saat", a time box. Changes `choice` in place; `onChange` redraws what depends on it.
+// `timeClass` tells this picker's time box apart from the other one's when the window is redrawn.
+function whenPicker(choice, onChange, timeClass) {
+  const row = el('div', 'q-when');
+  const resetAt = Schedule.afterReset(S.limits);
+  const resetLabel = resetAt ? translate('⏸ Limit sıfırlanınca ({time})', { time: hhmm(resetAt) }) : translate('⏸ Limit sıfırlanınca');
+  const options = [
+    ['now', translate('Sırası gelince')],
+    ['clock', translate('⏰ Saat')],
+    ['reset', resetLabel],
+  ];
+  for (const [mode, label] of options) {
+    const button = el('button', `q-when-opt${choice.mode === mode ? ' on' : ''}`, label);
+    button.onclick = (e) => {
+      e.stopPropagation();
+      choice.mode = mode;
+      onChange();
+    };
+    row.appendChild(button);
+  }
+  if (choice.mode === 'clock') row.appendChild(clockInput(choice, timeClass));
+  return row;
+}
+
+function clockInput(choice, timeClass) {
+  const input = el('input', `input q-when-time ${timeClass}`);
+  input.type = 'time';
+  input.value = choice.clock;
+  input.oninput = () => {
+    choice.clock = input.value;
+  };
+  return input;
 }
 
 // The ≡ button and ⌘⇧L: open the session's queue, or close it when it is already open.
@@ -104,11 +170,15 @@ function openQueue(id, anchor) {
   box.dataset.queueFor = id;
   // The job being edited and its unsaved text. Kept outside render() because every state update re-renders.
   let editing = null;
+  // Timing for the next job typed in the box, and the job whose timing is being changed with ⏰.
+  const newJobWhen = choiceFor(null);
+  let scheduling = null; // { itemId, choice }
   const focusNewJobBox = () => {
     const input = box.querySelector('.q-input');
     if (input) input.focus();
   };
   const startEdit = (q) => {
+    scheduling = null;
     editing = { itemId: q.id, text: q.text };
     render();
     restoreQueueFocus(box, { className: 'q-edit', start: q.text.length, end: q.text.length });
@@ -130,6 +200,25 @@ function openQueue(id, anchor) {
     }
     render();
     focusNewJobBox();
+  };
+  const startSchedule = (q) => {
+    editing = null;
+    scheduling = { itemId: q.id, choice: choiceFor(q) };
+    render();
+  };
+  const cancelSchedule = () => {
+    scheduling = null;
+    render();
+  };
+  const saveSchedule = async () => {
+    if (!scheduling) return;
+    const when = choiceTime(scheduling.choice);
+    if (when.error) return toast(when.error);
+    const { itemId } = scheduling;
+    scheduling = null;
+    const saved = await ork.call('scheduleQueued', id, itemId, when.time);
+    if (!saved) toast(translate('Bu iş artık kuyrukta değil; değişiklik kaydedilmedi.'));
+    render();
   };
   const editBox = () => {
     const input = el('textarea', 'input q-edit');
@@ -156,12 +245,14 @@ function openQueue(id, anchor) {
     box.textContent = '';
     // The job was sent or removed while being edited ("send now", another window): nothing left to edit.
     if (editing && !cur.queue.some((q) => q.id === editing.itemId)) editing = null;
+    if (scheduling && !cur.queue.some((q) => q.id === scheduling.itemId)) scheduling = null;
     const title = el('div', 'pop-title', translate('Kuyruk · {name}', { name: cur.name }));
     box.appendChild(title);
     if (!cur.queue.length) box.appendChild(el('div', 'pop-note', translate('Boş. Buraya yazdıkların sırayla, her biri bir önceki iş bitince gönderilir.')));
     cur.queue.forEach((q, i) => {
       const it = el('div', 'q-item');
       const isEditing = !!editing && editing.itemId === q.id;
+      const isScheduling = !!scheduling && scheduling.itemId === q.id;
       // The "continue after the limit" job is the app's own; it is not edited.
       const editable = q.kind !== 'resume';
       const txt = isEditing ? editBox() : el('div', 'q-text', q.text);
@@ -185,13 +276,18 @@ function openQueue(id, anchor) {
       if (isEditing) {
         b('✓', translate('Kaydet (Enter)'), saveEdit);
         b('↩', translate('Vazgeç (Esc)'), cancelEdit);
+      } else if (isScheduling) {
+        b('✓', translate('Zamanı kaydet'), saveSchedule);
+        b('↩', translate('Vazgeç'), cancelSchedule);
       } else {
         if (editable) b('✎', translate('Düzenle (çift tık)'), () => startEdit(q));
+        if (editable) b('⏰', translate('Ne zaman gönderilsin'), () => startSchedule(q));
         b('↑', translate('Yukarı'), () => ork.call('moveQueued', id, q.id, -1), i === 0);
         b('↓', translate('Aşağı'), () => ork.call('moveQueued', id, q.id, +1), i === cur.queue.length - 1);
         b('×', translate('Kuyruktan çıkar'), () => ork.call('dequeue', id, q.id));
       }
       it.append(txt, meta, acts);
+      if (isScheduling) it.appendChild(whenPicker(scheduling.choice, render, 'q-item-time'));
       box.appendChild(it);
     });
     const ta = el('textarea', 'input q-input');
@@ -203,10 +299,13 @@ function openQueue(id, anchor) {
     const add = async () => {
       const t = ta.value.trim();
       if (!t) return;
+      const when = choiceTime(newJobWhen);
+      if (when.error) return toast(when.error);
       ta.value = '';
       setQueueDraft(id, '');
+      newJobWhen.mode = 'now'; // the next job goes back to "as soon as its turn comes"
       sync();
-      await ork.call('enqueue', id, t, false);
+      await ork.call('enqueue', id, t, false, when.time);
     };
     ta.oninput = () => {
       setQueueDraft(id, ta.value);
@@ -223,6 +322,7 @@ function openQueue(id, anchor) {
       }
     };
     box.appendChild(ta);
+    box.appendChild(whenPicker(newJobWhen, render, 'q-new-time'));
     const actions = el('div', 'pop-actions');
     const pause = el('button', 'btn ghost', cur.queuePaused ? translate('▶ Devam ettir') : translate('⏸ Duraklat'));
     pause.onclick = () => ork.call('pauseQueue', id, !cur.queuePaused);

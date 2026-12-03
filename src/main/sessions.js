@@ -132,11 +132,13 @@ class SessionManager extends EventEmitter {
     return s.name;
   }
 
-  enqueue(id, text, { front = false } = {}) {
+  // `notBefore` (ms): the job waits in its place until that time, and the jobs behind it wait with it.
+  enqueue(id, text, { front = false, notBefore = null } = {}) {
     const s = this.sessions.get(id);
     const t = String(text || '').trim();
     if (!s || !t) return null;
     const item = { id: crypto.randomUUID(), text: t };
+    if (notBefore) item.notBefore = notBefore;
     if (front) s.queue.unshift(item);
     else s.queue.push(item);
     this._changed();
@@ -158,6 +160,18 @@ class SessionManager extends EventEmitter {
     const t = String(text || '').trim();
     if (!item || !t) return false;
     item.text = t;
+    this._changed();
+    return true;
+  }
+
+  // When a job still waiting in the queue may go out: a time in ms, or null for "as soon as its turn comes".
+  // False when the job is gone. The app's own "continue after the limit" job keeps its time.
+  scheduleQueued(id, itemId, notBefore) {
+    const s = this.sessions.get(id);
+    const item = s && s.queue.find((q) => q.id === itemId);
+    if (!item || item.kind === 'resume') return false;
+    if (notBefore) item.notBefore = notBefore;
+    else delete item.notBefore;
     this._changed();
     return true;
   }

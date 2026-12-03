@@ -292,8 +292,14 @@ function notifyInfo(title, body) {
 
 // ---------------------------------------------------------------- keep the Mac awake while Claude works
 let awakeId = null;
+// A running session with a job set for later: the Mac has to be awake when that time comes.
+function hasTimedJob(s) {
+  if (!s.pty || s.queuePaused) return false;
+  return s.queue.some((item) => item.notBefore && item.notBefore > Date.now());
+}
+
 function updateAwake() {
-  const busy = mgr && mgr.list().some((s) => s.pty && (s.state === 'running' || s.state === 'ask'));
+  const busy = mgr && mgr.list().some((s) => (s.pty && (s.state === 'running' || s.state === 'ask')) || hasTimedJob(s));
   const want = busy && pref('keepAwake');
   if (want && awakeId === null) awakeId = powerSaveBlocker.start('prevent-app-suspension');
   if (!want && awakeId !== null) {
@@ -583,7 +589,8 @@ const calls = {
   broadcast: (ids, text) => mgr.broadcast(ids, text),
   answer: (id, allow) => mgr.answer(id, !!allow),
   // ---- queue
-  enqueue: (id, text, front) => mgr.enqueue(id, text, { front: !!front }),
+  enqueue: (id, text, front, notBefore) => mgr.enqueue(id, text, { front: !!front, notBefore: notBefore || null }),
+  scheduleQueued: (id, itemId, notBefore) => mgr.scheduleQueued(id, itemId, notBefore || null),
   dequeue: (id, itemId) => mgr.dequeue(id, itemId),
   moveQueued: (id, itemId, delta) => mgr.moveQueued(id, itemId, delta),
   editQueued: (id, itemId, text) => mgr.editQueued(id, itemId, text),
