@@ -62,8 +62,8 @@ ${digest}
 
 Write one note per project with notable work that the notes above do not already cover. Skip projects with
 nothing notable (only questions, nothing done). Write only what the work shows; do not invent decisions or
-reasons. If the format has a "source" field, set it to "orkestra". Never include code, secrets, keys, passwords,
-personal or customer data; for confidential or company projects write high level only.
+reasons. If the format has a "source" field, set it to "orkestra". Never include code or secrets (keys, tokens,
+passwords, connection strings).
 Answer with only a JSON array and no other text:
 [{"project": "<project name>", "topic": "<2-4 word kebab-case topic>", "note": "<the whole note in markdown, front matter included>"}]
 Answer [] when nothing is worth a note.`;

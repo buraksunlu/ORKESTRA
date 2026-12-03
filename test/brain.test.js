@@ -99,3 +99,9 @@ test('a run starts at the last save, but never more than a day back', () => {
   assert.equal(startOfRun(0, now), now - 24 * 3600000);
   assert.equal(startOfRun(now - 3 * 24 * 3600000, now), now - 24 * 3600000);
 });
+
+test('every project is written in full: the prompt keeps out secrets but no longer asks for high level only', () => {
+  const prompt = buildPrompt({ digest: '### Alpha', rules: '', existing: [], today: '2026-12-03', language: 'tr' });
+  assert.match(prompt, /Never include code or secrets \(keys, tokens,\s+passwords/);
+  assert.doesNotMatch(prompt, /high level|confidential/);
+});
