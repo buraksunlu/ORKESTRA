@@ -149,7 +149,7 @@ A colored diff of each session's uncommitted work. Comment on a line and it goes
 <td valign="top">
 
 ### ⇕ Context & /compact
-Context % on every pane, a badge that tells you when to `/clear` or start fresh, and one-click `/compact`.
+Context % on every pane, a badge that tells you when to `/clear` or start fresh, one-click `/compact`, and 🧹 to `/clear` one pane or every pane on screen.
 
 </td>
 <td valign="top">
@@ -208,6 +208,7 @@ The whole interface, menus and notifications in both languages, following your m
 - **Queue (⌘⇧L).** Line up jobs for a session; each is sent when Claude finishes the previous one. It waits during permission prompts or when there is unsent text in the input box. Reorder by dragging (or ↑ / ↓), edit (✎ or double-click; Enter saves, Esc cancels), remove, pause, "send now". A job being edited is held back until you save. Under ⚙ each waiting job has its own settings: **when** it goes out (at a clock time, or a minute after the 5-hour limit resets; the jobs behind it wait with it and the Mac stays awake until then), the **model and effort** to switch to first, **/clear or /compact** just before it, and **pause the queue** once it is sent. These run in that order, each as its own step. Paste a screenshot with ⌘V into the queue box and its path goes in, so Claude gets the image with that job. The queue survives restarts.
 - **Resume after a limit.** When "You've hit your session/weekly limit" appears, the session is marked ⏸ and a "continue where you left off" message is queued, sent automatically a minute after the reset. Can be turned off from the menu bar.
 - **Compact (⌘⇧K).** Every pane header shows the context percentage; click it to send `/compact` (queued if Claude is busy). It turns orange / red as context fills up; right-click to set the threshold (30 / 50 / 75 % / off).
+- **Clear (🧹).** The 🧹 next to compact sends `/clear` to that session; the 🧹 at the bottom left sends it to every session on screen, after asking. A working session gets it first in its queue and is cleared once the current job is done; one waiting on a permission question or holding unsent text is left alone.
 - **When to /clear.** Next to the context percentage, a small badge says what to do: 🟢 fresh, 🟡 fine, ♻️ `/clear` (prompt cache went cold, so the next message re-sends the whole context at full price), 🟠 `/clear` (context 60 %+), 🔴 new chat (80 %+). Hover it for the cache minutes left.
 - **Bulk messages (⌘⇧B).** Send one message to the sessions selected with ⌘-click, or to everything on screen.
 - **Per-chat model (⌘⇧M).** Change the model and effort of the focused chat only; your Claude settings stay untouched.
@@ -252,8 +253,14 @@ Run several agents on one project, each in its own git worktree and branch.
 
 <br>
 
-- **Settings (⚙ at the bottom left / ⌘,).** One window for the app's preferences: language, the compact warning threshold, continuing after a usage limit, preventing sleep while Claude works, and the default terminal font size.
-- **Save the day to a second brain (🧠 at the bottom left).** Writes the work since the last save as session notes into a notes vault's inbox folder (e.g. an Obsidian vault). The day is read locally from Claude Code's own records: the messages you typed, Claude's closing reply of each turn and the day's commit subjects, all cut short; tool output and code are left out. One small `claude -p` call (Haiku, no tools, no MCP servers, no hooks) turns that into one note per project, following an optional rules file in the vault, and skips work already noted there today. Every note is a new file. With nothing new it makes no call at all. It can also run when you quit (⌘Q). Choose the folders in Settings.
+- **Settings (⚙ at the bottom left / ⌘,).** One window for the app's preferences: language, the compact warning threshold, continuing after a usage limit, preventing sleep while Claude works, the default terminal font size, and the second brain (vault folders, saving on quit, the project summary for new sessions, the note model).
+- **Second brain (🧠 at the bottom left).** Keeps a notes vault (e.g. an Obsidian vault) up to date with your Claude Code work, and gives new sessions what the vault knows. Choose the vault, its inbox folder and an optional rules file in Settings.
+  - **What is read.** Claude Code's own records, read locally: the messages you typed (kept whole: your corrections and preferences are in them), Claude's closing reply of each turn and the commit subjects, cut short. Tool output and code never leave the machine.
+  - **How it is written.** Small `claude -p` calls (Haiku by default, Sonnet in Settings; no tools, no MCP servers, no hooks) turn the work into one note per project, following the vault's rules file. Each note is a new file in the inbox folder; nothing else in the vault is touched. Work is written by the day it was done, under that day's date, and notes already in the inbox for that day are not repeated.
+  - **Nothing is skipped.** Each conversation remembers how far it is already in notes. Work too big for one call is split over several (Claude's replies are shortened first, never your messages). A call that fails (usage limit, network) leaves its work for the next save. Work older than a week is not written, and you are told how much.
+  - **When.** In the background when a session is about to compact, after `/clear`, and when it finishes a turn after 15 messages or 45 minutes of unsaved work; with the 🧠 button; and when you quit (⌘Q), waiting 25 seconds at most. With nothing new no model is called.
+  - **Project names.** A vault note whose front matter has `repo: <path>` names the project: work in that repository (symlinks resolved) is filed under the note's folder name.
+  - **New sessions start informed.** When a session starts (or after `/clear`) in a repository that a vault note names, Claude gets a short summary of that note as context: what the project is, unfinished work, the next step and when the note was updated (60 lines at most). Resumed and compacted conversations get nothing new. It can be turned off in Settings.
 - **Shortcuts (? at the bottom left).** One window that lists Orkestra's shortcuts, the keys for typing in a terminal pane, and Claude Code's own shortcuts, message prefixes (`/`, `!`, `@`) and common commands.
 - **Turkish and English.** The whole interface, menus and notifications come in both languages. "System language" (the default) picks Turkish when macOS is in Turkish and English otherwise; switching takes effect at once and leaves running sessions alone.
 
