@@ -1,0 +1,105 @@
+'use strict';
+// Starting the vault's evening round from Orkestra (eveningRound.js), with a fake round_marker.py and a fake
+// claude: the vault's script decides, two rounds never overlap, and a broken round is marked failed.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { startRoundChecks, limitTooHigh, roundArgs } = require('../src/main/eveningRound');
+
+// Logs its arguments; `due` exits with the code in due-code.txt.
+const FAKE_MARKER = `import sys, pathlib
+vault = pathlib.Path(__file__).resolve().parent.parent.parent
+with open(vault / "marker.log", "a") as log:
+    log.write(" ".join(sys.argv[1:]) + "\\n")
+if sys.argv[1] == "due":
+    sys.exit(int((vault / "due-code.txt").read_text()))
+`;
+
+// Logs that it ran, waits a little, writes the heartbeat it is told to, exits with the code it is told to.
+const FAKE_CLAUDE = `#!/bin/bash
+echo "round $*" >> marker.log
+sleep 0.3
+cp heartbeat-after.json 90-AI/heartbeats/last-run.json 2>/dev/null
+exit $(cat claude-code.txt)
+`;
+
+function fakeVault({ due = 0, claudeExit = 0, statusAfter = 'ok' } = {}) {
+  const vault = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-round-'));
+  fs.mkdirSync(path.join(vault, '90-AI', 'scripts'), { recursive: true });
+  fs.mkdirSync(path.join(vault, '90-AI', 'heartbeats'), { recursive: true });
+  fs.writeFileSync(path.join(vault, '90-AI', 'scripts', 'round_marker.py'), FAKE_MARKER);
+  fs.writeFileSync(path.join(vault, 'due-code.txt'), String(due));
+  fs.writeFileSync(path.join(vault, 'claude-code.txt'), String(claudeExit));
+  fs.writeFileSync(path.join(vault, 'heartbeat-after.json'), JSON.stringify({ evening_round: { status: statusAfter } }));
+  const claude = path.join(vault, 'claude');
+  fs.writeFileSync(claude, FAKE_CLAUDE, { mode: 0o755 });
+  const log = () => (fs.existsSync(path.join(vault, 'marker.log')) ? fs.readFileSync(path.join(vault, 'marker.log'), 'utf8').trim().split('\n') : []);
+  return { vault, claude, log };
+}
+
+function checks(setup, limits = null) {
+  return startRoundChecks({ vault: () => setup.vault, limits: () => limits, tools: { claude: setup.claude, PATH: process.env.PATH, env: process.env } });
+}
+
+const roundsIn = (lines) => lines.filter((line) => line.startsWith('round')).length;
+
+test('the 5-hour limit blocks a round past 85%, unless its window has already reset', () => {
+  const now = Date.now();
+  assert.equal(limitTooHigh({ five_hour: { used_percentage: 90, resets_at: now / 1000 + 600 } }, now), true);
+  assert.equal(limitTooHigh({ five_hour: { used_percentage: 80 } }, now), false);
+  assert.equal(limitTooHigh({ five_hour: { used_percentage: 90, resets_at: now / 1000 - 60 } }, now), false);
+  assert.equal(limitTooHigh(null, now), false);
+});
+
+test('the round runs on Sonnet with narrow tools and without Orkestra settings (no hooks inside it)', () => {
+  const args = roundArgs();
+  assert.deepEqual(args.slice(0, 3), ['-p', '--model', 'sonnet']);
+  assert.equal(args.includes('--settings'), false);
+  assert.match(args[args.indexOf('--allowedTools') + 1], /Bash\(python3:\*\),Bash\(git:\*\),Bash\(mv -n:\*\)/);
+  assert.equal(args[args.length - 1], 'Run the evening round per 90-AI/skills/scheduled-run.md, runner=orkestra');
+});
+
+test('not due (the script exits 1): no round starts, and Orkestra never calls start itself', async () => {
+  const setup = fakeVault({ due: 1 });
+  const round = checks(setup);
+  assert.equal(await round.check(), 'not-due');
+  round.stop();
+  assert.equal(roundsIn(setup.log()), 0);
+  assert.ok(setup.log().every((line) => !line.startsWith('start')));
+});
+
+test('due: exactly one round runs even when checks overlap', async () => {
+  const setup = fakeVault({ due: 0 });
+  const round = checks(setup);
+  const results = await Promise.all([round.check(), round.check()]);
+  await round.finished();
+  round.stop();
+  assert.equal(roundsIn(setup.log()), 1, results.join(','));
+  assert.equal(round.running(), false);
+});
+
+test('a round that breaks and leaves the marker running is marked failed; one that finished itself is left alone', async () => {
+  const broken = fakeVault({ claudeExit: 1, statusAfter: 'running' });
+  const first = checks(broken);
+  await first.check();
+  await first.finished();
+  first.stop();
+  assert.ok(broken.log().includes('finish failed'));
+
+  const finished = fakeVault({ claudeExit: 1, statusAfter: 'failed' });
+  const second = checks(finished);
+  await second.check();
+  await second.finished();
+  second.stop();
+  assert.ok(!finished.log().includes('finish failed'));
+});
+
+test('with the 5-hour limit nearly used up, the round waits and the script is not even asked', async () => {
+  const setup = fakeVault({ due: 0 });
+  const round = startRoundChecks({ vault: () => setup.vault, limits: () => ({ five_hour: { used_percentage: 92 } }), tools: { claude: setup.claude, PATH: process.env.PATH, env: process.env } });
+  assert.equal(await round.check(), 'limit');
+  round.stop();
+  assert.deepEqual(setup.log(), []);
+});

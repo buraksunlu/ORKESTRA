@@ -19,6 +19,7 @@ const { translate } = I18n;
 const { searchConversations, allTranscripts } = require('./search');
 const brainExport = require('./brainExport');
 const sessionContext = require('./sessionContext');
+const eveningRound = require('./eveningRound');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
@@ -947,6 +948,13 @@ app.whenReady().then(() => {
   createWindow();
   setupTray();
   setInterval(updateTray, 30000); // a 5h window that has reset drops its number
+  // The vault's evening round, when its own scheduled task missed it (eveningRound.js decides with the vault).
+  eveningRound.startRoundChecks({
+    vault: () => pref('brainVault'),
+    limits: () => mgr.limits,
+    tools: { claude: env.claude, PATH: env.PATH, env: process.env },
+    onChange: () => send('today-changed'),
+  });
 
   win.webContents.once('did-finish-load', () => {
     for (const saved of ws.sessions) {

@@ -1,0 +1,105 @@
+'use strict';
+// Starts the second-brain vault's evening round from Orkestra, for the days the vault's own scheduled task
+// misses. The vault's round_marker.py decides whether a round is due; the round records its own start and
+// finish. Orkestra only marks a round "failed" when its `claude -p` broke and left the marker on "running".
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const CHECK_EVERY_MS = 15 * 60 * 1000;
+const LIMIT_CEILING = 85; // no round while the 5-hour usage limit is used more than this (%); it waits for a reset
+const ROUND_MODEL = 'sonnet';
+const ROUND_PROMPT = 'Run the evening round per 90-AI/skills/scheduled-run.md, runner=orkestra';
+// What the round may do without asking: edit inside the vault (the working folder), read anywhere (it reads
+// project repositories too), and only the shell commands its skill uses.
+const ROUND_TOOLS = [
+  'Read',
+  'Glob',
+  'Grep',
+  'Edit',
+  'Write',
+  'Bash(python3:*)',
+  'Bash(git:*)',
+  'Bash(mv -n:*)',
+  'Bash(cp -n:*)',
+  'Bash(mkdir -p:*)',
+  'Bash(ls:*)',
+  'Bash(head:*)',
+  'Bash(date:*)',
+  'Bash(TZ=Europe/Istanbul date:*)',
+  'Bash(sh 90-AI/scripts/vault_commit.sh:*)',
+];
+
+function markerScript(vault) {
+  return path.join(vault, '90-AI', 'scripts', 'round_marker.py');
+}
+
+// The last round as the vault recorded it ({ date, started, finished, status, runner }), or null.
+function lastRun(vault) {
+  try {
+    const data = JSON.parse(fs.readFileSync(path.join(vault, '90-AI', 'heartbeats', 'last-run.json'), 'utf8'));
+    return data.evening_round || null;
+  } catch {
+    return null;
+  }
+}
+
+// True while the 5-hour limit is used past LIMIT_CEILING; a window that has already reset counts as empty.
+function limitTooHigh(limits, now = Date.now()) {
+  const five = limits && limits.five_hour;
+  if (!five || typeof five.used_percentage !== 'number') return false;
+  if (five.resets_at && five.resets_at * 1000 <= now) return false;
+  return five.used_percentage > LIMIT_CEILING;
+}
+
+// Runs a program and resolves with its exit code (or -1 when it could not start).
+function exitCodeOf(program, args, options) {
+  return new Promise((resolve) => {
+    const child = spawn(program, args, { ...options, stdio: 'ignore' });
+    child.on('error', () => resolve(-1));
+    child.on('close', (code) => resolve(code === null ? -1 : code));
+  });
+}
+
+function roundArgs() {
+  // No Orkestra --settings: its hooks (notes, shared log, project summary) must not run inside the round.
+  return ['-p', '--model', ROUND_MODEL, '--strict-mcp-config', '--permission-mode', 'acceptEdits', '--allowedTools', ROUND_TOOLS.join(','), ROUND_PROMPT];
+}
+
+// The checks, every CHECK_EVERY_MS and once at start. tools: { claude, PATH, env }; vault() and limits() give
+// the current values; onChange() is called when a round starts or ends. Returns { check, running, stop }.
+function startRoundChecks({ vault, limits, tools, onChange = () => {} }) {
+  let round = null; // the round Orkestra started, while it runs; two rounds never overlap
+  const env = { ...tools.env, PATH: tools.PATH };
+
+  async function check() {
+    const folder = vault();
+    if (round || !folder || !tools.claude || !fs.existsSync(markerScript(folder))) return 'skipped';
+    if (limitTooHigh(limits())) return 'limit';
+    const due = await exitCodeOf('python3', [markerScript(folder), 'due'], { cwd: folder, env });
+    if (due !== 0 || round) return 'not-due';
+    round = runRound(folder);
+    onChange();
+    return 'started';
+  }
+
+  async function runRound(folder) {
+    const code = await exitCodeOf(tools.claude, roundArgs(), { cwd: folder, env });
+    const run = lastRun(folder);
+    if (code !== 0 && run && run.status === 'running') await exitCodeOf('python3', [markerScript(folder), 'finish', 'failed'], { cwd: folder, env });
+    round = null;
+    onChange();
+    return code;
+  }
+
+  const timer = setInterval(check, CHECK_EVERY_MS);
+  check();
+  return {
+    check,
+    running: () => round !== null,
+    finished: () => round, // the running round's promise (tests wait on it), or null
+    stop: () => clearInterval(timer),
+  };
+}
+
+module.exports = { startRoundChecks, lastRun, limitTooHigh, roundArgs, ROUND_TOOLS };
