@@ -22,7 +22,7 @@ const brainExport = require('./brainExport');
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku' };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -167,7 +167,7 @@ function readBrainState() {
 function saveDayToBrain() {
   if (brainRun) return brainRun;
   const startedAt = Date.now();
-  const settings = { vault: pref('brainVault'), inbox: pref('brainInbox'), rulesFile: pref('brainRules'), language: currentLanguage() };
+  const settings = { vault: pref('brainVault'), inbox: pref('brainInbox'), rulesFile: pref('brainRules'), language: currentLanguage(), model: pref('brainModel') };
   const tools = { claude: mgr.ctx.claude, PATH: mgr.ctx.PATH, env: process.env, transcripts: allTranscripts.bind(null, path.join(os.homedir(), '.claude', 'projects')), tmpDir: os.tmpdir() };
   brainRun = brainExport
     .saveDay(settings, tools, { lastSavedAt: readBrainState().lastSavedAt, now: startedAt })

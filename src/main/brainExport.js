@@ -8,7 +8,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { buildDigest, digestText, shorten } = require('./dayDigest');
 
-const MODEL = 'haiku';
+const MODELS = ['haiku', 'sonnet']; // the first is the default: cheap; sonnet reads the work more accurately
 const CALL_TIMEOUT_MS = 180 * 1000;
 const EXISTING_NOTE_CHARS = 1200; // each note already in the inbox today, as the model sees it
 const LOOK_BACK_MS = 24 * 60 * 60 * 1000; // the first run, or one after a long break, looks back a day at most
@@ -105,9 +105,15 @@ function noteFileName(inboxDir, today, note) {
   return name;
 }
 
+// The model chosen in Settings, or the default when the setting holds anything else.
+function noteModel(chosen) {
+  if (MODELS.includes(chosen)) return chosen;
+  return MODELS[0];
+}
+
 // One `claude -p` call with the prompt on stdin. Resolves with { text, costUsd }.
-function askClaude({ claude, PATH, env, prompt, cwd }) {
-  const args = ['-p', '--model', MODEL, '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '', '--output-format', 'json'];
+function askClaude({ claude, PATH, env, prompt, cwd, model }) {
+  const args = ['-p', '--model', noteModel(model), '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '', '--output-format', 'json'];
   return new Promise((resolve, reject) => {
     const child = spawn(claude, args, { cwd, env: { ...env, PATH } });
     let out = '';
@@ -133,7 +139,7 @@ function askClaude({ claude, PATH, env, prompt, cwd }) {
   });
 }
 
-// The whole run. settings: { vault, inbox, rulesFile, language }; tools: { claude, PATH, env, transcripts, tmpDir }.
+// The whole run. settings: { vault, inbox, rulesFile, language, model }; tools: { claude, PATH, env, transcripts, tmpDir }.
 // Resolves with { notes: [{ project, file }], projects: [names read], costUsd } or { error }.
 async function saveDay(settings, tools, { lastSavedAt, now = Date.now() } = {}) {
   if (!settings.vault || !settings.inbox || !fs.existsSync(settings.inbox)) return { error: 'no-inbox' };
@@ -148,7 +154,7 @@ async function saveDay(settings, tools, { lastSavedAt, now = Date.now() } = {}) 
     } catch {}
   }
   const prompt = buildPrompt({ digest: digestText(projects), rules, existing: todaysNotes(settings.inbox, today), today, language: settings.language });
-  const answer = await askClaude({ claude: tools.claude, PATH: tools.PATH, env: tools.env, prompt, cwd: tools.tmpDir });
+  const answer = await askClaude({ claude: tools.claude, PATH: tools.PATH, env: tools.env, prompt, cwd: tools.tmpDir, model: settings.model });
   const notes = parseNotes(answer.text).map((note) => {
     const file = noteFileName(settings.inbox, today, note);
     fs.writeFileSync(path.join(settings.inbox, file), note.note.trim() + '\n', { flag: 'wx' });
@@ -157,4 +163,4 @@ async function saveDay(settings, tools, { lastSavedAt, now = Date.now() } = {}) 
   return { notes, projects: projects.map((project) => project.name), costUsd: answer.costUsd };
 }
 
-module.exports = { saveDay, buildPrompt, parseNotes, noteFileName, slug, startOfRun, todaysNotes, localDate };
+module.exports = { saveDay, noteModel, buildPrompt, parseNotes, noteFileName, slug, startOfRun, todaysNotes, localDate };

@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { buildDigest, digestText, readConversation, fitTurns, typedText } = require('../src/main/dayDigest');
-const { parseNotes, noteFileName, slug, startOfRun, todaysNotes, buildPrompt } = require('../src/main/brainExport');
+const { parseNotes, noteFileName, slug, startOfRun, todaysNotes, buildPrompt, noteModel } = require('../src/main/brainExport');
 
 const SINCE = Date.parse('2026-12-03T08:00:00Z');
 const at = (minutes) => new Date(SINCE + minutes * 60000).toISOString();
@@ -104,4 +104,11 @@ test('every project is written in full: the prompt keeps out secrets but no long
   const prompt = buildPrompt({ digest: '### Alpha', rules: '', existing: [], today: '2026-12-03', language: 'tr' });
   assert.match(prompt, /Never include code or secrets \(keys, tokens,\s+passwords/);
   assert.doesNotMatch(prompt, /high level|confidential/);
+});
+
+test('the note model is the one chosen in Settings, Haiku when nothing valid is chosen', () => {
+  assert.equal(noteModel('sonnet'), 'sonnet');
+  assert.equal(noteModel('haiku'), 'haiku');
+  assert.equal(noteModel(''), 'haiku');
+  assert.equal(noteModel('opus; rm -rf'), 'haiku');
 });

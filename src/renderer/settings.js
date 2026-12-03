@@ -87,6 +87,17 @@ const SETTINGS = [
     read: () => !!S.prefs.brainOnQuit,
     write: (value) => ork.call('setPref', 'brainOnQuit', value),
   },
+  {
+    label: () => translate('Not modeli'),
+    help: () => translate('Notları yazan model. Haiku ucuz ve hızlı; Sonnet işi daha doğru okur, birkaç kat pahalıdır.'),
+    kind: 'choice',
+    choices: () => [
+      { value: 'haiku', label: translate('Haiku (varsayılan)') },
+      { value: 'sonnet', label: 'Sonnet' },
+    ],
+    read: () => S.prefs.brainModel || 'haiku',
+    write: (value) => ork.call('setPref', 'brainModel', value),
+  },
 ];
 
 const modalSettings = {
