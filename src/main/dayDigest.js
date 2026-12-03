@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const readline = require('readline');
 const { execFileSync } = require('child_process');
+const { noteForDir } = require('./vaultProjects');
 
 const PROMPT_CHARS = 300; // a typed message, cut to this length
 const REPLY_CHARS = 500; // Claude's closing reply of a turn
@@ -120,14 +121,21 @@ function fitTurns(turns, budget = PROJECT_CHARS) {
   return [turns[0], { prompt: `(${skipped} turns left out)`, reply: '' }, ...turns.slice(keepFrom)];
 }
 
+// The vault's name for a project when one of its notes names the repository; the folder name otherwise.
+function projectName(dir, projectNotes) {
+  const note = noteForDir(dir, projectNotes);
+  if (note) return note.name;
+  return path.basename(dir);
+}
+
 // Groups conversations by project, leaving out folders under `skip` (the vault itself, temporary folders).
-function groupByProject(conversations, skip) {
+function groupByProject(conversations, skip, projectNotes = []) {
   const projects = new Map();
   for (const conversation of conversations) {
     if (!conversation.cwd || !conversation.turns.length) continue;
     const dir = projectDir(conversation.cwd);
     if (isInside(dir, skip) || isInside(conversation.cwd, skip)) continue;
-    if (!projects.has(dir)) projects.set(dir, { name: path.basename(dir), dir, titles: [], turns: [] });
+    if (!projects.has(dir)) projects.set(dir, { name: projectName(dir, projectNotes), dir, titles: [], turns: [] });
     const project = projects.get(dir);
     if (conversation.title) project.titles.push(conversation.title);
     project.turns.push(...conversation.turns);
@@ -140,8 +148,10 @@ function temporaryFolders() {
   return [os.tmpdir(), '/tmp', '/private/tmp', '/private/var/folders'];
 }
 
-// transcripts: [{ full, mtime }] (search.js allTranscripts). Returns the projects worked on since `sinceMs`.
-async function buildDigest(transcripts, { sinceMs, skip = [] }) {
+// transcripts: [{ full, mtime }] (search.js allTranscripts); projectNotes: vaultProjects.js projectNotes;
+// temporary: folders never counted as project work (tests pass [] since their files live there).
+// Returns the projects worked on since `sinceMs`.
+async function buildDigest(transcripts, { sinceMs, skip = [], projectNotes = [], temporary = temporaryFolders() }) {
   const recent = transcripts.filter((file) => file.mtime >= sinceMs);
   const conversations = [];
   for (const file of recent) {
@@ -149,7 +159,7 @@ async function buildDigest(transcripts, { sinceMs, skip = [] }) {
       conversations.push(await readConversation(file.full, sinceMs));
     } catch {}
   }
-  const projects = groupByProject(conversations, [...skip, ...temporaryFolders()]);
+  const projects = groupByProject(conversations, [...skip, ...temporary], projectNotes);
   for (const project of projects) {
     project.turns = fitTurns(project.turns);
     project.commits = commitSubjects(project.dir, sinceMs);

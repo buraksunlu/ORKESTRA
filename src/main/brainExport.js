@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { buildDigest, digestText, shorten } = require('./dayDigest');
+const { projectNotes } = require('./vaultProjects');
 
 const MODELS = ['haiku', 'sonnet']; // the first is the default: cheap; sonnet reads the work more accurately
 const CALL_TIMEOUT_MS = 180 * 1000;
@@ -144,7 +145,7 @@ function askClaude({ claude, PATH, env, prompt, cwd, model }) {
 async function saveDay(settings, tools, { lastSavedAt, now = Date.now() } = {}) {
   if (!settings.vault || !settings.inbox || !fs.existsSync(settings.inbox)) return { error: 'no-inbox' };
   const sinceMs = startOfRun(lastSavedAt, now);
-  const projects = await buildDigest(tools.transcripts(), { sinceMs, skip: [settings.vault] });
+  const projects = await buildDigest(tools.transcripts(), { sinceMs, skip: [settings.vault], projectNotes: projectNotes(settings.vault) });
   if (!projects.length) return { notes: [], projects: [], costUsd: 0 }; // nothing new: no model call at all
   const today = localDate(now);
   let rules = '';
