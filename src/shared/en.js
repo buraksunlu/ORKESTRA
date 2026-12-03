@@ -416,7 +416,6 @@ const I18N_EN = {
   'Bitince tek satırla sonucu yaz.': 'When done, write the result in one line.',
   'git merge --ff-only başarısız oldu.': 'git merge --ff-only failed.',
   '{branch} dalı henüz ana dala alınmadı.': 'The {branch} branch has not landed on the main branch yet.',
-  '⌘J sıradaki · ⌘⇧B toplu mesaj · ⌘-tık seç': '⌘J next · ⌘⇧B bulk message · ⌘-click select',
   'Ekranda oturum yok': 'No sessions on screen',
   'Soldan bir oturum seç ya da': 'Pick a session on the left, or press',
   'ile yenisini aç.': 'to open a new one.',
