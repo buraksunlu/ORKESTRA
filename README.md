@@ -1,27 +1,78 @@
-# ORKESTRA 🎼
+<div align="center">
 
-A macOS desktop app that runs several [Claude Code](https://claude.com/claude-code) sessions in a single window.
+<img src="docs/images/logo.png" width="128" alt="ORKESTRA logo: a conductor with a glowing baton">
 
-## Why
+# ORKESTRA
 
-Once you have 3-4 Claude Code sessions going, each one lives in its own terminal window. You hop between windows to find out which one finished, which one is waiting for a permission, and how much of your usage limit is left — and every window repeats the same status line at the bottom.
+**Conduct all your Claude Code sessions from one window.**
 
-ORKESTRA puts it all on one screen:
+A macOS app that runs several [Claude Code](https://claude.com/claude-code) sessions side by side,<br>
+shows at a glance which one is done or waiting for you, and keeps queues, workspaces and limits in one place.
+
+![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-111?logo=apple&logoColor=white)
+![Electron](https://img.shields.io/badge/Electron-45-2b2e3a?logo=electron&logoColor=9feaf9)
+![Node.js](https://img.shields.io/badge/Node.js-22-2f6a31?logo=node.js&logoColor=white)
+![Claude Code](https://img.shields.io/badge/for-Claude%20Code-d97757)
+![Languages](https://img.shields.io/badge/UI-Türkçe%20%7C%20English-5fb9ff)
+
+[Install](#-install) · [Quick start](#-quick-start) · [Features](#-features) · [Shortcuts](#%EF%B8%8F-shortcuts) · [How it works](#%EF%B8%8F-how-it-works)
+
+</div>
+
+<br>
+
+<p align="center">
+  <img src="docs/images/app-overview.svg" width="100%" alt="The ORKESTRA window: a sidebar of sessions on the left, three Claude Code panes on the right, one glowing green because it is done and one glowing orange because it waits for a permission, and a shared limits bar at the bottom">
+</p>
+<p align="center"><sub>Illustration with sample sessions: <b>Alpha</b> is done, <b>Backend</b> waits for a permission, <b>Docs</b> is working with one job queued.</sub></p>
+
+---
+
+## 🎼 Why
+
+Once you have 3-4 Claude Code sessions going, each one lives in its own terminal window.
+
+<table>
+<tr>
+<th width="50%">😵 Without ORKESTRA</th>
+<th width="50%">🎼 With ORKESTRA</th>
+</tr>
+<tr>
+<td valign="top">
+
+- You hop between windows to see which one finished.
+- A session sits for an hour on a permission prompt you never saw.
+- Every window repeats the same status line at the bottom.
+- You check your usage limit somewhere else.
+
+</td>
+<td valign="top">
 
 - **Left:** every session, with project, branch, changed-file count and state.
 - **Right:** the 1-6 sessions you pick, as real Claude Code terminals split side by side and stacked.
-- **Bottom:** one shared bar for account-wide info — 5h / 7d limits, total cost, clock.
-- **Glow and notifications:** a finished session glows green, one that needs you glows orange. You see what needs attention without reading anything.
+- **Bottom:** one shared bar for account-wide info: 5h / 7d limits, total cost, clock.
+- **Glow and notifications:** you see what needs attention without reading anything.
+
+</td>
+</tr>
+</table>
 
 It runs only on your own Mac, with your own `claude` install. It never touches `~/.claude/settings.json` or your status line script; each session is started with its own `--settings`.
 
-## Requirements
+### Read the room in one look
 
-- macOS (the packaged app targets Apple Silicon)
-- Node.js 22 and npm
-- The `claude` command (Claude Code), installed and logged in
+| Glow | State | What it means |
+|:---:|---|---|
+| 🟢 | **Done** | Claude finished its turn. The row shows its last message. |
+| 🟠 | **Needs you** | A permission or a question is waiting. Approve or reject right from the row. |
+| 🟡 | **Running** | Claude is working, or a command / agent it started still runs in the background. |
+| ⏸ | **Paused at a limit** | A "continue" message is queued and goes out a minute after the reset. |
 
-## Install
+---
+
+## 📦 Install
+
+**You need:** macOS (the packaged app targets Apple Silicon) · Node.js 22 and npm · the `claude` command, installed and logged in.
 
 ```bash
 git clone https://github.com/buraksunlu/Orkestra.git
@@ -33,75 +84,252 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 
 `install-app` signs the app ad hoc, so no Apple developer account is needed. To update, quit ORKESTRA and run it again.
 
-## Quick start
+## 🚀 Quick start
 
-1. Open ORKESTRA and press **⌘N** to start a session: pick a project (new conversation, worktree, or resume an old one).
-2. Start a few more and place them on the right by clicking or dragging them from the list.
-3. Work on something else. When a session finishes or asks for permission you get a Mac notification and a Dock badge.
-4. Press **⌘J** to jump to the next session waiting for you. Approve or reject permissions right from its row with ✓ / ✕.
-5. Happy with the layout? Save it as a workspace with **⌘⇧S**, bring it back later with **⌘⌥1-9**.
+| | |
+|:---:|---|
+| **1** | Open ORKESTRA and press <kbd>⌘N</kbd> to start a session: pick a project (new conversation, worktree, or resume an old one). |
+| **2** | Start a few more and place them on the right by clicking or dragging them from the list. |
+| **3** | Work on something else. When a session finishes or asks for permission you get a Mac notification and a Dock badge. |
+| **4** | Press <kbd>⌘J</kbd> to jump to the next session waiting for you. Approve or reject permissions right from its row with ✓ / ✕. |
+| **5** | Happy with the layout? Save it as a workspace with <kbd>⌘⇧S</kbd>, bring it back later with <kbd>⌘⌥1-9</kbd>. |
 
-## How it works
+---
 
-- Each pane is a real `claude --session-id <id> --settings <own settings>` process driven through `node-pty` and rendered with `xterm.js`, so Claude Code's full-screen UI works as-is.
-- State (done, waiting for permission, background work running, context %, limits) is read from Claude Code's hooks and status line output, which a small script writes into an inbox under `~/Library/Application Support/Orkestra/`.
-- Pane layout, workspaces, queues and categories are saved to disk, so you pick up where you left off after a restart.
+## ✨ Features
 
-## Features
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🔔 Glow & notifications
+Green when done, orange when it needs you. Mac notifications you can answer inline, a Dock badge and a menu bar icon.
+
+</td>
+<td width="33%" valign="top">
+
+### ✅ Permissions in place
+See `Bash: npm install …` on the row and press **✓ Approve** or **✕ Reject** without opening the session.
+
+</td>
+<td width="33%" valign="top">
+
+### 🪟 Flexible layout
+Up to 6 panes. Drag dividers, dock a pane on another's edge, swap by dropping in the middle.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### ≡ Queue
+Line up jobs; each is sent when Claude finishes the previous one. Paste a screenshot into a job with <kbd>⌘V</kbd>.
+
+</td>
+<td valign="top">
+
+### ⎇ Parallel agents
+Several agents on one project, each in its own git worktree, with shared-file warnings and a safe "merge into main".
+
+</td>
+<td valign="top">
+
+### 🗂 Workspaces
+Save a set of sessions and their layout, restore it with <kbd>⌘⌥1-9</kbd>. Closed sessions resume where they left off.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### ✏️ Changes view
+A colored diff of each session's uncommitted work. Comment on a line and it goes straight to that session's Claude.
+
+</td>
+<td valign="top">
+
+### ⇕ Context & /compact
+Context % on every pane, a badge that tells you when to `/clear` or start fresh, and one-click `/compact`.
+
+</td>
+<td valign="top">
+
+### ⏸ Resume after a limit
+Hit your 5h or weekly limit and the session picks up again by itself a minute after the reset.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🔎 Find anything
+<kbd>⌘K</kbd> fuzzy-finds sessions, workspaces and projects; <kbd>⌘⇧F</kbd> searches every conversation.
+
+</td>
+<td valign="top">
+
+### 📡 Remote Control
+One button per pane turns on Claude's `/remote-control`, remembered per project.
+
+</td>
+<td valign="top">
+
+### 🌐 Türkçe & English
+The whole interface, menus and notifications in both languages, following your macOS language.
+
+</td>
+</tr>
+</table>
+
+### All features in detail
+
+<details>
+<summary><b>👀 See what needs you</b></summary>
+
+<br>
 
 - **Glow and notifications.** Green glow: done. Orange glow: waiting for permission or an answer. A Mac notification and Dock badge appear while the app is in the background.
 - **Background work awareness.** If Claude ends its turn but a command or agent it started is still running, the session is not "done": a yellow "◌ 1 command running in background" shows (hover for details). When that finishes and Claude completes, you get the green glow and notification.
 - **No status line inside sessions.** ORKESTRA replaces it with the shared bar.
 - **Last message.** A finished session's row shows Claude's last message, and so does the notification.
 - **Menu bar.** A conductor icon with what is waiting (🟠 permission, 🟢 done) and the 5h limit percentage. Click for sessions and workspaces.
+- **Reply from a notification.** Answer a "done" notification inline; approve or reject permission notifications with buttons.
+- **Prevent sleep.** The Mac stays awake while a session is running or waiting (the display may still sleep). Can be turned off from the menu bar.
+
+</details>
+
+<details>
+<summary><b>✋ Act without switching windows</b></summary>
+
+<br>
+
 - **Answer permissions in place.** A waiting row shows what is requested (`Bash: npm install …`, `Edit: ~/…/x.js`) with **✓ Approve / ✕ Reject**. Approve picks "1. Yes" in Claude Code's dialog; Reject sends Esc. The buttons only appear while the permission dialog is really on that session's screen and never touch Claude's own multiple-choice questions.
 - **Changes view (⌘⇧D).** Click `✏️ N` on a row or pane header to open that session's uncommitted changes (including new files) as a colored diff in its own pane. It refreshes when the session finishes a job or the changed-file count changes. Click a line number (⇧-click for a range), write a comment, press ⌘Enter, and it goes to that session's Claude together with the file, lines and change.
-- **Flexible layout.** Up to 6 panes, split horizontally and vertically. Drag the dividers to resize (double-click equalizes the group). Drag a pane by its header onto another pane's **edge** to dock it there, onto its **middle** to swap. Each pane remembers its own font size (⌘+ / ⌘- / ⌘0).
-- **Workspaces.** Save a set of up to six sessions under a name (⌘⇧S or the ＋ at the top left): tick any sessions from the sidebar, not only the ones on screen. Those already on screen keep their layout. Workspaces sit at the top of the sidebar like folders: their sessions leave the main list and appear under them. Click a workspace or press ⌘⌥1-9 to restore all its sessions in the saved layout and show them under it; closed ones resume from where they left off. The ▸ only shows or hides them. A session lives in one workspace, so saving it into another moves it; right-click a session to take it out of its workspace. Right-click a workspace to update, rename or delete it.
-- **Parallel agents in worktrees (⎇).** Run several agents on one project, each in its own git worktree and branch. The ⎇ button in a pane header lists the project's worktrees and opens a new one (**＋ Paralel ajan**). When two worktrees, or a worktree and the main branch, change the same file, both panes show **⚠ shared file** while the work is still going on. **Ana dala al** asks that worktree's agent to merge the main branch in, resolve any conflicts and run the tests; after its turn ORKESTRA checks the result and moves the main branch forward with `git merge --ff-only` only, so the main branch never ends up half-merged. **Sil** removes the worktree and its branch, and asks first when that would lose work. Nothing is pushed. List git-ignored files a new worktree needs (such as `.env`) in a `.worktreeinclude` file at the project root; Claude Code copies them in.
-- **Quick switch (⌘K).** Fuzzy-find workspaces, open sessions (name, branch, folder) and projects — typing letters in order is enough. The last row searches all conversations.
 - **Queue (⌘⇧L).** Line up jobs for a session; each is sent when Claude finishes the previous one. It waits during permission prompts or when there is unsent text in the input box. Reorder, edit (✎ or double-click; Enter saves, Esc cancels), remove, pause, "send now". A job being edited is held back until you save. Paste a screenshot with ⌘V into the queue box and its path goes in, so Claude gets the image with that job. The queue survives restarts.
 - **Resume after a limit.** When "You've hit your session/weekly limit" appears, the session is marked ⏸ and a "continue where you left off" message is queued, sent automatically a minute after the reset. Can be turned off from the menu bar.
 - **Compact (⌘⇧K).** Every pane header shows the context percentage; click it to send `/compact` (queued if Claude is busy). It turns orange / red as context fills up; right-click to set the threshold (30 / 50 / 75 % / off).
 - **When to /clear.** Next to the context percentage, a small badge says what to do: 🟢 fresh, 🟡 fine, ♻️ `/clear` (prompt cache went cold, so the next message re-sends the whole context at full price), 🟠 `/clear` (context 60 %+), 🔴 new chat (80 %+). Hover it for the cache minutes left.
-- **Reply from a notification.** Answer a "done" notification inline; approve or reject permission notifications with buttons.
-- **Prevent sleep.** The Mac stays awake while a session is running or waiting (the display may still sleep). Can be turned off from the menu bar.
-- **Search all conversations (⌘⇧F).** Searches your messages and Claude's replies in open and closed conversations; click a result to switch to it or reopen it.
+- **Bulk messages (⌘⇧B).** Send one message to the sessions selected with ⌘-click, or to everything on screen.
+- **Per-chat model (⌘⇧M).** Change the model and effort of the focused chat only; your Claude settings stay untouched.
 - **Remote Control.** Each pane header has a 📡 button (dim when off, colored with a green dot when on) that runs Claude's `/remote-control` in that session. ⌥-click opens the session on claude.ai. The choice is remembered per project, so new or restored sessions there start connected. ⌘N also has a "Start with Remote Control" option. Pressing 📡 while Claude is working queues the switch (dashed outline): it happens as soon as the task is done, before the next queued job; press it again to cancel.
+- **Drop files and images.** Drag a file (including a screenshot preview) onto a pane to insert its shell-escaped path into the input box; Claude attaches images as `[Image #N]`. Files without a permanent path are copied to `~/Library/Application Support/Orkestra/drops/` (deleted after 7 days). Pasting an image with ⌘V (for example a ⌃⇧⌘4 screenshot) saves it as a PNG in the same folder and inserts its path, so Claude attaches it the same way.
+
+</details>
+
+<details>
+<summary><b>🗂 Organize sessions and projects</b></summary>
+
+<br>
+
+- **Flexible layout.** Up to 6 panes, split horizontally and vertically. Drag the dividers to resize (double-click equalizes the group). Drag a pane by its header onto another pane's **edge** to dock it there, onto its **middle** to swap. Each pane remembers its own font size (⌘+ / ⌘- / ⌘0).
+- **Workspaces.** Save a set of up to six sessions under a name (⌘⇧S or the ＋ at the top left): tick any sessions from the sidebar, not only the ones on screen. Those already on screen keep their layout. Workspaces sit at the top of the sidebar like folders: their sessions leave the main list and appear under them. Click a workspace or press ⌘⌥1-9 to restore all its sessions in the saved layout and show them under it; closed ones resume from where they left off. The ▸ only shows or hides them. A session lives in one workspace, so saving it into another moves it; right-click a session to take it out of its workspace. Right-click a workspace to update, rename or delete it.
+- **Quick switch (⌘K).** Fuzzy-find workspaces, open sessions (name, branch, folder) and projects — typing letters in order is enough. The last row searches all conversations.
+- **Search all conversations (⌘⇧F).** Searches your messages and Claude's replies in open and closed conversations; click a result to switch to it or reopen it.
 - **Projects and categories (⌘N).** Create categories, rename or delete them, move projects by drag and drop or the category picker, edit a project's name and path, add folders from outside `~/Projects`, or remove a project from the list (never deleting the folder). The sidebar groups sessions by category; collapsed groups glow if something inside is done or waiting.
 - **New session (＋) and temporary session (🕶 / ⌘⇧N).** The ＋ next to the logo at the top opens the new-session picker, like ⌘N. The 🕶 before it starts a throwaway Claude in `~/Desktop`, like a private tab: it stays off the list, is not saved, and ends when you take its pane off the screen. Claude Code still keeps the conversation in its own history.
 - **Rename sessions.** Right-click a session in the sidebar, or double-click the name in a pane header, and type a new name (Enter saves, Esc cancels; leave it empty to go back to the folder name). The name is kept across restarts and in workspaces.
-- **Drop files and images.** Drag a file (including a screenshot preview) onto a pane to insert its shell-escaped path into the input box; Claude attaches images as `[Image #N]`. Files without a permanent path are copied to `~/Library/Application Support/Orkestra/drops/` (deleted after 7 days). Pasting an image with ⌘V (for example a ⌃⇧⌘4 screenshot) saves it as a PNG in the same folder and inserts its path, so Claude attaches it the same way.
-- **Bulk messages (⌘⇧B).** Send one message to the sessions selected with ⌘-click, or to everything on screen.
-- **Per-chat model (⌘⇧M).** Change the model and effort of the focused chat only; your Claude settings stay untouched.
+- **Projects on external disks.** A session whose folder is on a disk that is not plugged in stays in the list, marked 💾, and starts again once the disk is back.
+
+</details>
+
+<details>
+<summary><b>⎇ Parallel agents in worktrees</b></summary>
+
+<br>
+
+Run several agents on one project, each in its own git worktree and branch.
+
+- The ⎇ button in a pane header lists the project's worktrees and opens a new one (**＋ Paralel ajan**).
+- When two worktrees, or a worktree and the main branch, change the same file, both panes show **⚠ shared file** while the work is still going on.
+- **Ana dala al** asks that worktree's agent to merge the main branch in, resolve any conflicts and run the tests; after its turn ORKESTRA checks the result and moves the main branch forward with `git merge --ff-only` only, so the main branch never ends up half-merged.
+- **Sil** removes the worktree and its branch, and asks first when that would lose work.
+- Nothing is pushed. List git-ignored files a new worktree needs (such as `.env`) in a `.worktreeinclude` file at the project root; Claude Code copies them in.
+
+</details>
+
+<details>
+<summary><b>⚙️ App settings and languages</b></summary>
+
+<br>
+
 - **Settings (⚙ at the bottom left / ⌘,).** One window for the app's preferences: language, the compact warning threshold, continuing after a usage limit, preventing sleep while Claude works, and the default terminal font size.
 - **Shortcuts (? at the bottom left).** One window that lists Orkestra's shortcuts, the keys for typing in a terminal pane, and Claude Code's own shortcuts, message prefixes (`/`, `!`, `@`) and common commands.
 - **Turkish and English.** The whole interface, menus and notifications come in both languages. "System language" (the default) picks Turkish when macOS is in Turkish and English otherwise; switching takes effect at once and leaves running sessions alone.
-- **Projects on external disks.** A session whose folder is on a disk that is not plugged in stays in the list, marked 💾, and starts again once the disk is back.
 
-## Shortcuts
+</details>
+
+---
+
+## ⌨️ Shortcuts
+
+<table>
+<tr>
+<td valign="top">
+
+**Sessions**
 
 | Key | Action |
 |---|---|
-| ⌘N | New session, worktree, or resume an old conversation |
-| ⌘⇧N | Temporary Claude session on the Desktop (off the list, not saved) |
-| ⌘, | Settings |
-| ⌘J | Next session waiting for you (permissions first, then finished) |
-| ⌘1-9 | Switch to the session in the list |
-| ⌘⇧M | Model and effort of the focused chat |
-| ⌘⇧B | Bulk message |
-| ⌘⇧D | Changes (diff) of the focused session |
-| ⌘⇧L | Queue of the focused session |
-| ⌘⇧K | Compact the focused session (`/compact`) |
-| ⌘K | Quick switch: workspace, session, project |
-| ⌘⇧F | Search all conversations |
-| ⌘⇧S / ⌘⌥1-9 | Save sessions as a workspace / open a workspace |
-| ⌘W / ⌘⇧W | Remove from screen / close the session |
-| ⌘B | Toggle the sidebar |
-| ⌘+ / ⌘- / ⌘0 | Font size of the focused pane (terminal or diff) |
-| ⇧Enter | New line in Claude |
+| <kbd>⌘N</kbd> | New session, worktree, or resume |
+| <kbd>⌘⇧N</kbd> | Temporary session on the Desktop |
+| <kbd>⌘J</kbd> | Next session waiting for you |
+| <kbd>⌘1-9</kbd> | Switch to a session in the list |
+| <kbd>⌘K</kbd> | Quick switch |
+| <kbd>⌘⇧F</kbd> | Search all conversations |
+| <kbd>⌘W</kbd> / <kbd>⌘⇧W</kbd> | Remove from screen / close |
 
-## Commands
+</td>
+<td valign="top">
+
+**Focused session**
+
+| Key | Action |
+|---|---|
+| <kbd>⌘⇧L</kbd> | Queue |
+| <kbd>⌘⇧K</kbd> | Compact (`/compact`) |
+| <kbd>⌘⇧D</kbd> | Changes (diff) |
+| <kbd>⌘⇧M</kbd> | Model and effort |
+| <kbd>⌘⇧B</kbd> | Bulk message |
+| <kbd>⌘+</kbd> <kbd>⌘-</kbd> <kbd>⌘0</kbd> | Font size of the pane |
+| <kbd>⇧Enter</kbd> | New line in Claude |
+
+</td>
+<td valign="top">
+
+**Window**
+
+| Key | Action |
+|---|---|
+| <kbd>⌘⇧S</kbd> | Save as a workspace |
+| <kbd>⌘⌥1-9</kbd> | Open a workspace |
+| <kbd>⌘B</kbd> | Toggle the sidebar |
+| <kbd>⌘,</kbd> | Settings |
+
+</td>
+</tr>
+</table>
+
+---
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    UI["🎼 ORKESTRA window<br/>xterm.js panes"]
+    PTY["claude --session-id …<br/>--settings …<br/>one per pane"]
+    HOOK["hook.sh<br/>hooks + status line"]
+    INBOX[("inbox/<br/>one JSON per event")]
+    UI <-->|node-pty| PTY
+    PTY -->|events| HOOK
+    HOOK --> INBOX
+    INBOX -->|state, context %, limits| UI
+```
+
+- Each pane is a real `claude --session-id <id> --settings <own settings>` process driven through `node-pty` and rendered with `xterm.js`, so Claude Code's full-screen UI works as-is.
+- State (done, waiting for permission, background work running, context %, limits) is read from Claude Code's hooks and status line output, which a small script writes into an inbox under `~/Library/Application Support/Orkestra/`.
+- Pane layout, workspaces, queues and categories are saved to disk, so you pick up where you left off after a restart.
+
+## 🛠 Development
 
 ```bash
 npm install          # dependencies (node-pty is built for Electron)
@@ -115,6 +343,6 @@ npm run icon         # build the app icon and menu bar icon from build/logo-sour
 
 Data lives in `~/Library/Application Support/Orkestra/` (`workspace.json`, `hook.sh`, `claude-settings.json`, `inbox/`). While developing, set `ORKESTRA_DATA=/other/folder` to use a separate data directory.
 
-## License
+## 📄 License
 
 No license has been chosen yet; all rights reserved by default.

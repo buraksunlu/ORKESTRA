@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 780" width="1280" height="780" role="img" aria-label="ORKESTRA main window: a sidebar of sessions and three Claude Code panes side by side">
+  <!-- Illustration of the ORKESTRA main window for the README. Sample names only; not a real screenshot. -->
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+      .text { fill: #dce3ed; }
+      .muted { fill: #7d8794; }
+      .green { fill: #85df5e; }
+      .yellow { fill: #f1c655; }
+      .orange { fill: #f2a86a; }
+      .blue { fill: #5fb9ff; }
+    </style>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <filter id="rowGlow" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+    <clipPath id="paneA"><rect x="290" y="58" width="520" height="658" rx="8"/></clipPath>
+    <clipPath id="paneB"><rect x="820" y="58" width="430" height="324" rx="8"/></clipPath>
+    <clipPath id="paneC"><rect x="820" y="392" width="430" height="324" rx="8"/></clipPath>
+  </defs>
+
+  <!-- window -->
+  <rect x="20" y="20" width="1240" height="740" rx="14" fill="#0b0d10" stroke="#262c34" filter="url(#shadow)"/>
+
+  <!-- ================= sidebar ================= -->
+  <path d="M34 20 H280 V726 H20 V34 A14 14 0 0 1 34 20 Z" fill="#12161b"/>
+  <line x1="280" y1="20" x2="280" y2="726" stroke="#262c34"/>
+  <circle cx="42" cy="38" r="6" fill="#ff5f57"/>
+  <circle cx="62" cy="38" r="6" fill="#febc2e"/>
+  <circle cx="82" cy="38" r="6" fill="#28c840"/>
+
+  <image x="34" y="58" width="26" height="26" href="data:image/png;base64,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"/>
+  <text x="66" y="77" class="sans text" font-size="14" font-weight="700" letter-spacing="1.5">ORKESTRA</text>
+  <text x="228" y="77" class="sans muted" font-size="14">🕶</text>
+  <text x="252" y="77" class="sans muted" font-size="16">＋</text>
+
+  <rect x="32" y="94" width="236" height="28" rx="7" fill="#181d23" stroke="#262c34"/>
+  <text x="44" y="112" class="sans muted" font-size="12">Search sessions, projects…</text>
+  <rect x="232" y="100" width="28" height="16" rx="4" fill="none" stroke="#262c34"/>
+  <text x="246" y="112" class="sans muted" font-size="10" text-anchor="middle">⌘K</text>
+
+  <text x="36" y="150" class="sans text" font-size="12" font-weight="600">▾  🗂  Release week</text>
+
+  <!-- row: done (green glow) -->
+  <rect x="30" y="162" width="240" height="64" rx="9" fill="none" stroke="#85df5e" stroke-width="3" filter="url(#rowGlow)">
+    <animate attributeName="opacity" values=".25;.85;.25" dur="2.4s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="30" y="162" width="240" height="64" rx="9" fill="#181d23" stroke="#85df5e" stroke-opacity=".7"/>
+  <circle cx="44" cy="180" r="4" fill="#85df5e"/>
+  <text x="56" y="184" class="sans text" font-size="13" font-weight="600">Alpha</text>
+  <rect x="222" y="172" width="40" height="17" rx="8" fill="#1f3a1b"/>
+  <text x="242" y="184" class="sans green" font-size="10.5" text-anchor="middle">done</text>
+  <text x="56" y="202" class="mono muted" font-size="11">🌿 main   <tspan class="yellow">✏️ 3</tspan></text>
+  <text x="56" y="218" class="sans muted" font-size="11" font-style="italic">Tests pass, README updated.</text>
+
+  <!-- row: waiting for permission (orange glow) -->
+  <rect x="30" y="234" width="240" height="64" rx="9" fill="none" stroke="#f2a86a" stroke-width="3" filter="url(#rowGlow)">
+    <animate attributeName="opacity" values=".3;.95;.3" dur="1.6s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="30" y="234" width="240" height="64" rx="9" fill="#181d23" stroke="#f2a86a" stroke-opacity=".8"/>
+  <circle cx="44" cy="252" r="4" fill="#f2a86a"/>
+  <text x="56" y="256" class="sans text" font-size="13" font-weight="600">Backend</text>
+  <rect x="186" y="244" width="76" height="17" rx="8" fill="#3d2a1a"/>
+  <text x="224" y="256" class="sans orange" font-size="10.5" text-anchor="middle">needs you</text>
+  <text x="56" y="274" class="mono muted" font-size="11">Bash: npm install zod</text>
+  <rect x="56" y="280" width="62" height="14" rx="4" fill="#1f3a1b"/>
+  <text x="87" y="291" class="sans green" font-size="10" text-anchor="middle">✓ Approve</text>
+  <rect x="124" y="280" width="56" height="14" rx="4" fill="#2e1718"/>
+  <text x="152" y="291" class="sans" fill="#ff9a9c" font-size="10" text-anchor="middle">✕ Reject</text>
+
+  <!-- row: running with background work -->
+  <rect x="30" y="306" width="240" height="64" rx="9" fill="#181d23" stroke="#262c34"/>
+  <circle cx="44" cy="324" r="4" fill="#f1c655">
+    <animate attributeName="opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/>
+  </circle>
+  <text x="56" y="328" class="sans text" font-size="13" font-weight="600">Docs</text>
+  <text x="262" y="328" class="sans yellow" font-size="10.5" text-anchor="end">running</text>
+  <text x="56" y="346" class="mono muted" font-size="11">🌿 docs/api   <tspan class="blue">⎇ 2</tspan></text>
+  <text x="56" y="362" class="sans yellow" font-size="11">◌ 1 command in background</text>
+
+  <text x="36" y="400" class="sans muted" font-size="10.5" font-weight="600" letter-spacing="1">PROJECTS</text>
+  <rect x="30" y="410" width="240" height="44" rx="9" fill="none" stroke="#262c34"/>
+  <circle cx="44" cy="426" r="4" fill="#7d8794"/>
+  <text x="56" y="430" class="sans text" font-size="13">Beta</text>
+  <text x="56" y="446" class="sans orange" font-size="11">⏸ limit · resumes at 15:10</text>
+  <rect x="30" y="460" width="240" height="44" rx="9" fill="none" stroke="#262c34"/>
+  <circle cx="44" cy="476" r="4" fill="#7d8794"/>
+  <text x="56" y="480" class="sans text" font-size="13">Gamma</text>
+  <text x="56" y="496" class="mono muted" font-size="11">🌿 main</text>
+
+  <text x="40" y="712" class="sans muted" font-size="14">⚙</text>
+  <text x="64" y="712" class="sans muted" font-size="13" font-weight="600">?</text>
+
+  <!-- ================= pane A: done ================= -->
+  <rect x="290" y="58" width="520" height="658" rx="8" fill="none" stroke="#85df5e" stroke-width="4" filter="url(#glow)">
+    <animate attributeName="opacity" values=".2;.75;.2" dur="2.4s" repeatCount="indefinite"/>
+  </rect>
+  <g clip-path="url(#paneA)">
+    <rect x="290" y="58" width="520" height="658" fill="#0f1216"/>
+    <rect x="290" y="58" width="520" height="30" fill="#161b21"/>
+    <line x1="290" y1="88" x2="810" y2="88" stroke="#262c34"/>
+    <text x="302" y="78" class="sans text" font-size="12" font-weight="600">Alpha</text>
+    <text x="348" y="78" class="mono muted" font-size="11">🌿 main  <tspan class="yellow">✏️ 3</tspan>  <tspan class="blue">🤖 Opus · high ▾</tspan></text>
+    <rect x="572" y="68" width="38" height="16" rx="8" fill="#1f3a1b"/>
+    <text x="591" y="80" class="sans green" font-size="10.5" text-anchor="middle">done</text>
+    <text x="618" y="80" class="mono" font-size="11">🟢</text>
+    <rect x="640" y="67" width="54" height="18" rx="6" fill="none" stroke="#262c34"/>
+    <text x="667" y="80" class="mono muted" font-size="11" text-anchor="middle">⇕ 34%</text>
+    <rect x="700" y="67" width="34" height="18" rx="6" fill="none" stroke="#262c34"/>
+    <text x="717" y="80" class="mono muted" font-size="11" text-anchor="middle">≡</text>
+    <rect x="740" y="67" width="26" height="18" rx="6" fill="#17251a" stroke="#3b6b2a"/>
+    <text x="753" y="80" class="sans" font-size="11" text-anchor="middle">📡</text>
+    <text x="790" y="80" class="sans muted" font-size="13" text-anchor="middle">–</text>
+
+    <text x="306" y="118" class="mono muted" font-size="12">&gt; Add input validation to the signup form</text>
+    <text x="306" y="136" class="mono muted" font-size="12">  and update the README</text>
+    <text x="306" y="168" class="mono text" font-size="12"><tspan class="text">⏺</tspan> I'll add the validation first, then the docs.</text>
+    <text x="306" y="200" class="mono text" font-size="12"><tspan class="green">⏺</tspan> <tspan font-weight="700">Update</tspan>(src/signup.js)</text>
+    <text x="306" y="218" class="mono muted" font-size="12">  ⎿  Updated src/signup.js with <tspan class="green">18 additions</tspan></text>
+    <text x="306" y="250" class="mono text" font-size="12"><tspan class="green">⏺</tspan> <tspan font-weight="700">Update</tspan>(README.md)</text>
+    <text x="306" y="268" class="mono muted" font-size="12">  ⎿  Updated README.md with <tspan class="green">6 additions</tspan></text>
+    <text x="306" y="300" class="mono text" font-size="12"><tspan class="green">⏺</tspan> <tspan font-weight="700">Bash</tspan>(npm test)</text>
+    <text x="306" y="318" class="mono muted" font-size="12">  ⎿  <tspan class="green">42 passing</tspan> (1.2s)</text>
+    <text x="306" y="350" class="mono text" font-size="12"><tspan class="text">⏺</tspan> Done. The form now rejects empty and malformed</text>
+    <text x="306" y="368" class="mono text" font-size="12">  emails, tests pass and the README lists the</text>
+    <text x="306" y="386" class="mono text" font-size="12">  new rules.</text>
+
+    <rect x="304" y="640" width="492" height="36" rx="6" fill="none" stroke="#3a424d"/>
+    <text x="318" y="663" class="mono text" font-size="12">&gt; <tspan class="muted">Try "write a test for signup.js"</tspan></text>
+    <text x="306" y="700" class="mono muted" font-size="11">  ⏵⏵ auto mode on (shift+tab to cycle)</text>
+  </g>
+  <rect x="290" y="58" width="520" height="658" rx="8" fill="none" stroke="#85df5e" stroke-opacity=".55"/>
+
+  <!-- ================= pane B: waiting for permission ================= -->
+  <rect x="820" y="58" width="430" height="324" rx="8" fill="none" stroke="#f2a86a" stroke-width="4" filter="url(#glow)">
+    <animate attributeName="opacity" values=".25;.9;.25" dur="1.6s" repeatCount="indefinite"/>
+  </rect>
+  <g clip-path="url(#paneB)">
+    <rect x="820" y="58" width="430" height="324" fill="#0f1216"/>
+    <rect x="820" y="58" width="430" height="30" fill="#161b21"/>
+    <line x1="820" y1="88" x2="1250" y2="88" stroke="#262c34"/>
+    <text x="832" y="78" class="sans text" font-size="12" font-weight="600">Backend</text>
+    <text x="892" y="78" class="mono muted" font-size="11">🌿 feat/auth</text>
+    <rect x="1036" y="68" width="76" height="16" rx="8" fill="#3d2a1a"/>
+    <text x="1074" y="80" class="sans orange" font-size="10.5" text-anchor="middle">needs you</text>
+    <rect x="1118" y="67" width="54" height="18" rx="6" fill="#2a1f16" stroke="#6a4527"/>
+    <text x="1145" y="80" class="mono orange" font-size="11" text-anchor="middle">⇕ 61%</text>
+    <rect x="1178" y="67" width="34" height="18" rx="6" fill="none" stroke="#2f5574"/>
+    <text x="1195" y="80" class="mono blue" font-size="11" text-anchor="middle">≡ 2</text>
+    <text x="1232" y="80" class="sans muted" font-size="13" text-anchor="middle">–</text>
+
+    <text x="834" y="116" class="mono text" font-size="12"><tspan class="text">⏺</tspan> I need the zod package for the schema.</text>
+    <rect x="832" y="132" width="406" height="150" rx="6" fill="none" stroke="#f2a86a" stroke-opacity=".8"/>
+    <text x="846" y="154" class="mono orange" font-size="12" font-weight="700">Bash command</text>
+    <text x="846" y="176" class="mono text" font-size="12">  npm install zod</text>
+    <text x="846" y="206" class="mono text" font-size="12">Do you want to proceed?</text>
+    <text x="846" y="228" class="mono blue" font-size="12">❯ 1. Yes</text>
+    <text x="846" y="248" class="mono muted" font-size="12">  2. Yes, and don't ask again</text>
+    <text x="846" y="268" class="mono muted" font-size="12">  3. No, and tell Claude what to do</text>
+  </g>
+  <rect x="820" y="58" width="430" height="324" rx="8" fill="none" stroke="#f2a86a" stroke-opacity=".6"/>
+
+  <!-- ================= pane C: running, with a queue ================= -->
+  <g clip-path="url(#paneC)">
+    <rect x="820" y="392" width="430" height="324" fill="#0f1216"/>
+    <rect x="820" y="392" width="430" height="30" fill="#161b21"/>
+    <line x1="820" y1="422" x2="1250" y2="422" stroke="#262c34"/>
+    <text x="832" y="412" class="sans text" font-size="12" font-weight="600">Docs</text>
+    <text x="870" y="412" class="mono muted" font-size="11">🌿 docs/api</text>
+    <text x="1030" y="414" class="sans yellow" font-size="10.5">running</text>
+    <rect x="1078" y="401" width="34" height="18" rx="6" fill="none" stroke="#2f5574"/>
+    <text x="1095" y="414" class="mono blue" font-size="11" text-anchor="middle">⎇ ↑2</text>
+    <rect x="1118" y="401" width="54" height="18" rx="6" fill="none" stroke="#262c34"/>
+    <text x="1145" y="414" class="mono muted" font-size="11" text-anchor="middle">⇕ 22%</text>
+    <rect x="1178" y="401" width="34" height="18" rx="6" fill="none" stroke="#2f5574"/>
+    <text x="1195" y="414" class="mono blue" font-size="11" text-anchor="middle">≡ 1</text>
+    <text x="1232" y="414" class="sans muted" font-size="13" text-anchor="middle">–</text>
+
+    <rect x="820" y="423" width="430" height="24" fill="#131a22"/>
+    <text x="834" y="439" class="mono blue" font-size="11">≡ next: Update the changelog for v2.1</text>
+
+    <text x="834" y="476" class="mono text" font-size="12"><tspan class="green">⏺</tspan> <tspan font-weight="700">Write</tspan>(docs/api/sessions.md)</text>
+    <text x="834" y="494" class="mono muted" font-size="12">  ⎿  Wrote 214 lines</text>
+    <text x="834" y="526" class="mono text" font-size="12"><tspan class="green">⏺</tspan> <tspan font-weight="700">Bash</tspan>(npm run docs:build)</text>
+    <text x="834" y="544" class="mono muted" font-size="12">  ⎿  Running in the background…</text>
+    <text x="834" y="584" class="mono orange" font-size="12">✻ <tspan class="text">Writing the API reference…</tspan> <tspan class="muted">(esc to interrupt)</tspan>
+      <animate attributeName="opacity" values="1;.55;1" dur="1.4s" repeatCount="indefinite"/>
+    </text>
+    <rect x="832" y="660" width="406" height="36" rx="6" fill="none" stroke="#3a424d"/>
+    <text x="846" y="683" class="mono muted" font-size="12">&gt;</text>
+  </g>
+  <rect x="820" y="392" width="430" height="324" rx="8" fill="none" stroke="#5fb9ff" stroke-opacity=".7"/>
+
+  <!-- ================= shared bottom bar ================= -->
+  <path d="M20 726 H1260 V746 A14 14 0 0 1 1246 760 H34 A14 14 0 0 1 20 746 Z" fill="#12161b"/>
+  <line x1="20" y1="726" x2="1260" y2="726" stroke="#262c34"/>
+  <text x="40" y="748" class="mono muted" font-size="11.5">5h</text>
+  <rect x="62" y="739" width="90" height="8" rx="4" fill="#262c34"/>
+  <rect x="62" y="739" width="34" height="8" rx="4" fill="#85df5e"/>
+  <text x="160" y="748" class="mono text" font-size="11.5">38%</text>
+  <text x="204" y="748" class="mono muted" font-size="11.5">7d</text>
+  <rect x="226" y="739" width="90" height="8" rx="4" fill="#262c34"/>
+  <rect x="226" y="739" width="19" height="8" rx="4" fill="#5fb9ff"/>
+  <text x="324" y="748" class="mono text" font-size="11.5">21%</text>
+  <text x="372" y="748" class="mono muted" font-size="11.5">·  $4.12 today  ·  3 sessions  ·  1 waiting</text>
+  <text x="1240" y="748" class="mono muted" font-size="11.5" text-anchor="end">14:32</text>
+</svg>
