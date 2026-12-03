@@ -44,6 +44,28 @@ function setQueueDraft(id, text) {
   localStorage.setItem('queueDrafts', JSON.stringify(Object.fromEntries(queueDrafts)));
 }
 
+// ⌘V in a queue text box reaches the box itself, not the app menu: the browser pastes text on its own but has
+// nowhere to put an image. A screenshot is saved like a dropped file and its path typed in instead, so Claude
+// attaches it when the job is sent.
+async function pasteImageIntoQueue(event, selector) {
+  const image = clipboardImage(event.clipboardData);
+  if (!image) return;
+  event.preventDefault();
+  const bytes = new Uint8Array(await image.arrayBuffer());
+  const imagePath = await ork.call('saveDrop', 'pano.png', bytes).catch(() => null);
+  if (!imagePath) return toast(translate('Panodaki görsel okunamadı.'));
+  insertImagePath(selector, imagePath);
+}
+
+// The pasted image, or null when the paste carries text (text wins, as in a terminal) or no image.
+function clipboardImage(clipboardData) {
+  if (!clipboardData || clipboardData.getData('text/plain')) return null;
+  for (const item of clipboardData.items) {
+    if (item.kind === 'file' && item.type.startsWith('image/')) return item.getAsFile();
+  }
+  return null;
+}
+
 // The ≡ button and ⌘⇧L: open the session's queue, or close it when it is already open.
 function toggleQueue(id, anchor) {
   if (modelMenu && modelMenu.dataset.queueFor === id) return closeModelMenu();
@@ -105,6 +127,7 @@ function openQueue(id, anchor) {
       setQueueDraft(id, ta.value);
       sync();
     };
+    ta.addEventListener('paste', (e) => pasteImageIntoQueue(e, '.q-input'));
     ta.onkeydown = async (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();

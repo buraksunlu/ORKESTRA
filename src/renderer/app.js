@@ -1709,8 +1709,13 @@ async function pasteIntoField(clip) {
   if (!clip || !clip.image || !inQueueBox) return;
   const imagePath = await ork.call('saveClipboardImage').catch(() => null);
   if (!imagePath) return toast(translate('Panodaki görsel okunamadı.'));
-  // Looked up again: a state update while saving may have rebuilt the queue window and its box.
-  const box = document.querySelector('.q-input');
+  insertImagePath('.q-input', imagePath);
+}
+
+// Types a saved image's path into a queue text box. The box is looked up again by `selector`: a state update
+// while the image was being saved may have rebuilt the queue window and its boxes.
+function insertImagePath(selector, imagePath) {
+  const box = document.querySelector(selector);
   if (!box) return;
   box.focus();
   document.execCommand('insertText', false, DropPaths.dropText([imagePath]));
