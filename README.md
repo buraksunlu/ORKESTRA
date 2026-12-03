@@ -75,6 +75,7 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 - **Bulk messages (⌘⇧B).** Send one message to the sessions selected with ⌘-click, or to everything on screen.
 - **Per-chat model (⌘⇧M).** Change the model and effort of the focused chat only; your Claude settings stay untouched.
 - **Settings (⚙ at the bottom left / ⌘,).** One window for the app's preferences: language, the compact warning threshold, continuing after a usage limit, preventing sleep while Claude works, and the default terminal font size.
+- **Shortcuts (? at the bottom left).** One window that lists Orkestra's shortcuts, the keys for typing in a terminal pane, and Claude Code's own shortcuts, message prefixes (`/`, `!`, `@`) and common commands.
 - **Turkish and English.** The whole interface, menus and notifications come in both languages. "System language" (the default) picks Turkish when macOS is in Turkish and English otherwise; switching takes effect at once and leaves running sessions alone.
 - **Projects on external disks.** A session whose folder is on a disk that is not plugged in stays in the list, marked 💾, and starts again once the disk is back.
 

@@ -24,6 +24,7 @@
       <div id="list"></div>
       <div class="side-foot">
         <button id="btn-settings" class="quick-new" title="Ayarlar (⌘,)" aria-label="Ayarlar">⚙</button>
+        <button id="btn-help" class="quick-new" title="Kısayollar ve komutlar" aria-label="Kısayollar ve komutlar">?</button>
         <div class="side-hint muted">⌘J sıradaki · ⌘⇧B toplu mesaj · ⌘-tık seç</div>
       </div>
     </aside>
@@ -108,6 +109,17 @@
     </div>
   </div>
 
+  <!-- Shortcuts and commands (help.js) -->
+  <div id="modal-help" class="modal" hidden>
+    <div class="modal-card help-card">
+      <div class="modal-title">Kısayollar ve komutlar</div>
+      <div id="hp-list" class="hp-list"></div>
+      <div class="modal-actions">
+        <button id="hp-close" class="btn primary">Kapat</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Search every conversation -->
   <div id="modal-search" class="modal" hidden>
     <div class="modal-card search-card">
@@ -137,5 +149,6 @@
   <script src="worktrees.js"></script>
   <script src="finder.js"></script>
   <script src="settings.js"></script>
+  <script src="help.js"></script>
 </body>
 </html>

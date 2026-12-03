@@ -37,6 +37,7 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 /* Bottom of the sidebar: the settings button, then the shortcut hint */
 .side-foot { display: flex; align-items: flex-start; gap: 8px; padding: 0 10px 12px; }
 .side-foot #btn-settings { flex-shrink: 0; font-size: 14px; }
+.side-foot #btn-help { flex-shrink: 0; margin-left: 0; font-size: 13px; font-weight: 600; }
 .side-hint { padding-top: 3px; font-size: 11px; text-wrap: balance; }
 
 .row { position: relative; padding: 8px 10px 8px 22px; border-radius: 8px; margin-bottom: 4px; cursor: pointer; border: 1px solid transparent; }
@@ -444,6 +445,17 @@ select.input { appearance: auto; padding: 6px 8px; }
 .st-control { width: 170px; flex: none; }
 .st-number { width: 80px; }
 .st-toggle { flex: none; width: 16px; height: 16px; }
+
+/* Shortcuts window (help.js): a scrolling list of sections, each row a key and what it does */
+.help-card { width: 640px; max-height: 82vh; }
+.hp-list { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-right: 4px; }
+.hp-legend { font-size: 11.5px; }
+.hp-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; color: #d97757; }
+.hp-row { display: flex; align-items: baseline; gap: 12px; padding: 5px 2px; border-bottom: 1px solid var(--line); }
+.hp-row:last-child { border-bottom: 0; }
+.hp-keys { flex: none; width: 150px; }
+.hp-keys kbd { font-size: 11.5px; color: var(--text); white-space: nowrap; }
+.hp-text { flex: 1; min-width: 0; font-size: 12.5px; }
 
 /* Pending queue jobs between a pane's header and its terminal (flow.js paneQueue) */
 .pane-queue { flex-shrink: 0; padding: 3px 10px 4px; background: #131a22; border-bottom: 1px solid var(--line); font: 11px/1.5 var(--mono); color: var(--blue); }
