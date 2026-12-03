@@ -95,6 +95,13 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'brainContext', value),
   },
   {
+    label: () => translate('Aynı projedeki oturumlar birbirini görsün'),
+    help: () => translate('Bir oturum işini bitirince, aynı projede açık diğer oturumlar bunu bir sonraki mesajlarıyla öğrenir (en fazla 5 satır). Kayıt Orkestra\'nın kendi klasöründe tutulur, 2 günde silinir.'),
+    kind: 'toggle',
+    read: () => S.prefs.sharedLog !== false,
+    write: (value) => ork.call('setPref', 'sharedLog', value),
+  },
+  {
     label: () => translate('Not modeli'),
     help: () => translate('Notları yazan model. Haiku ucuz ve hızlı; Sonnet işi daha doğru okur, birkaç kat pahalıdır.'),
     kind: 'choice',

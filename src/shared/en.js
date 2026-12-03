@@ -583,6 +583,8 @@ const I18N_EN = {
   'Ekrandaki bütün sohbetleri temizle (/clear)': 'Clear every conversation on screen (/clear)',
   'Ekrandaki bütün sohbetleri temizle': 'Clear every conversation on screen',
   'Not modeli': 'Note model',
+  'Aynı projedeki oturumlar birbirini görsün': 'Sessions on the same project see each other',
+  'Bir oturum işini bitirince, aynı projede açık diğer oturumlar bunu bir sonraki mesajlarıyla öğrenir (en fazla 5 satır). Kayıt Orkestra\'nın kendi klasöründe tutulur, 2 günde silinir.': 'When a session finishes a turn, the other open sessions on the same project learn of it with their next message (5 lines at most). The record stays in Orkestra\'s own folder and is cleared after 2 days.',
   'Yeni oturuma proje özetini ver': 'Give new sessions the project summary',
   'Oturum açılınca ve /clear sonrası, kasadaki proje notunun özeti Claude\'a verilir: proje ne, yarım kalan işler, sıradaki adım. Böylece kaldığı yeri sormadan bilir.': 'When a session starts and after /clear, Claude gets a summary of the project\'s note in the vault: what the project is, unfinished work, the next step. So it knows where things stand without asking.',
   'Notları yazan model. Haiku ucuz ve hızlı; Sonnet işi daha doğru okur, birkaç kat pahalıdır.': 'The model that writes the notes. Haiku is cheap and fast; Sonnet reads the work more accurately and costs a few times more.',

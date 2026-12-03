@@ -21,11 +21,13 @@ const brainExport = require('./brainExport');
 const sessionContext = require('./sessionContext');
 const eveningRound = require('./eveningRound');
 const todayCard = require('./todayCard');
+const sharedLog = require('./sharedLog');
+const { projectDir, isInside } = require('./dayDigest');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -219,6 +221,38 @@ function sessionContextFile(id, cwd) {
     return file;
   } catch {
     return '';
+  }
+}
+
+// ---------------------------------------------------------------- shared record between sessions
+
+const SHARED_DIR = path.join(DATA, 'shared');
+
+// The repository a session works in, worked out once per folder (it asks git).
+function projectOf(s) {
+  const cwd = s.liveCwd || s.cwd;
+  if (s.projectFor !== cwd) {
+    s.projectFor = cwd;
+    s.project = cwd ? projectDir(cwd) : null;
+  }
+  return s.project;
+}
+
+// A session finished a turn: one line in its project's log, and waiting for the project's other open sessions.
+// Sessions in the vault itself are left out (the evening round, saving notes).
+function shareFinishedTurn(s, lastReply) {
+  if (!pref('sharedLog') || !lastReply) return;
+  const project = projectOf(s);
+  const vault = pref('brainVault');
+  if (!project || (vault && isInside(project, [vault]))) return;
+  try {
+    const line = sharedLog.appendTurn(SHARED_DIR, project, { at: Date.now(), session: s.id, name: s.name, text: lastReply });
+    for (const other of mgr.sessions.values()) {
+      if (other.id === s.id || !other.pty || projectOf(other) !== project) continue; // only running sessions
+      other.sharedWaiting = sharedLog.addPending(SHARED_DIR, other.id, other.sharedWaiting, line);
+    }
+  } catch (error) {
+    console.error('[orkestra] shared log failed', error);
   }
 }
 
@@ -923,6 +957,7 @@ app.whenReady().then(() => {
 
   env.autoResume = () => pref('autoResume');
   env.sessionContext = sessionContextFile;
+  env.sharedPendingFile = (id) => sharedLog.pendingPath(SHARED_DIR, id);
   mgr = new SessionManager(env);
   if (ws.limits) mgr.limits = ws.limits; // last known values until a session reports fresh ones
   mgr.on('data', queueData);
@@ -937,6 +972,8 @@ app.whenReady().then(() => {
   mgr.on('waiting', onWaiting);
   mgr.on('notice', (text) => send('notice', text));
   mgr.on('brainSave', saveSessionToBrain);
+  mgr.on('turnDone', shareFinishedTurn);
+  mgr.on('promptSent', (s) => (s.sharedWaiting = null));
   mgr.on('limit', (s, hit) => {
     const at = new Date(hit.resetsAt).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
     const what = hit.kind === 'weekly' ? translate('Haftalık limit') : '5 saatlik limit';

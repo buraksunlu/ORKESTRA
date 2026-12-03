@@ -379,6 +379,8 @@ class SessionManager extends EventEmitter {
 
     // The project summary a new conversation starts with (main.js sessionContextFile; '' for none).
     const contextFile = this.ctx.sessionContext ? this.ctx.sessionContext(s.id, cwd) : '';
+    // Where other sessions' finished turns wait for this one's next message (main.js, sharedLog.js).
+    const sharedFile = this.ctx.sharedPendingFile ? this.ctx.sharedPendingFile(s.id) : '';
     const env = cleanEnv(process.env);
     Object.assign(env, {
       PATH,
@@ -388,6 +390,7 @@ class SessionManager extends EventEmitter {
       ORKESTRA_SESSION: s.id,
       ORKESTRA_INBOX: inboxDir,
       ORKESTRA_CONTEXT: contextFile,
+      ORKESTRA_SHARED: sharedFile,
     });
 
     let p;
@@ -523,6 +526,7 @@ class SessionManager extends EventEmitter {
     switch (kind) {
       case 'prompt':
         this._countBrainWork(s);
+        this.emit('promptSent', s); // hook.sh has just handed over what other sessions finished
         this._apply(s, { type: kind });
         break;
       case 'posttool':
@@ -542,6 +546,7 @@ class SessionManager extends EventEmitter {
         this._apply(s, { type: 'stop', tasks: data && data.background_tasks });
         if (s.landing && s.landing.sent) this._finishLanding(s);
         this.emit('brainSave', s, 'done', s.transcriptPath);
+        this.emit('turnDone', s, data && data.last_assistant_message);
         break;
       case 'stopfail': {
         // The turn ended on an API error (usage limit, network...). Claude is not working any more.
