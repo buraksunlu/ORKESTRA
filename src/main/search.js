@@ -107,4 +107,4 @@ async function searchConversations(query, { root = PROJECTS, limit = 30, hitsPer
   return out;
 }
 
-module.exports = { searchConversations, snippet };
+module.exports = { searchConversations, snippet, allTranscripts };

@@ -16,11 +16,13 @@ const worktrees = require('./worktrees');
 const { unpluggedDisk } = require('./disks');
 const I18n = require('../shared/i18n');
 const { translate } = I18n;
-const { searchConversations } = require('./search');
+const { searchConversations, allTranscripts } = require('./search');
+const brainExport = require('./brainExport');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
-// language: 'system' | 'tr' | 'en'.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system' };
+// language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
+// its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -132,6 +134,12 @@ app.on('before-quit', (e) => {
     return;
   }
   saveWorkspace();
+  if (savedDayOnQuit || !pref('brainOnQuit') || !pref('brainInbox')) return;
+  // Save the day first, then quit for real; a run with nothing new to save ends at once.
+  e.preventDefault();
+  savedDayOnQuit = true;
+  notifyInfo(translate('🧠 Gün kaydediliyor'), translate('Orkestra not yazılınca kapanacak.'));
+  saveDayToBrain().finally(() => app.quit());
 });
 
 app.on('will-quit', () => {
@@ -140,6 +148,37 @@ app.on('will-quit', () => {
 });
 
 app.on('window-all-closed', () => app.quit());
+
+// ---------------------------------------------------------------- second brain
+
+const BRAIN_STATE_FILE = path.join(DATA, 'brain.json'); // { lastSavedAt }: where the next run starts
+let savedDayOnQuit = false;
+let brainRun = null; // the run in progress, so a second click waits for it instead of starting another
+
+function readBrainState() {
+  try {
+    return JSON.parse(fs.readFileSync(BRAIN_STATE_FILE, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+// "🧠 Günü kaydet" and quitting: writes the work since the last save as notes into the vault's inbox.
+function saveDayToBrain() {
+  if (brainRun) return brainRun;
+  const startedAt = Date.now();
+  const settings = { vault: pref('brainVault'), inbox: pref('brainInbox'), rulesFile: pref('brainRules'), language: currentLanguage() };
+  const tools = { claude: mgr.ctx.claude, PATH: mgr.ctx.PATH, env: process.env, transcripts: allTranscripts.bind(null, path.join(os.homedir(), '.claude', 'projects')), tmpDir: os.tmpdir() };
+  brainRun = brainExport
+    .saveDay(settings, tools, { lastSavedAt: readBrainState().lastSavedAt, now: startedAt })
+    .then((result) => {
+      if (!result.error) fs.writeFileSync(BRAIN_STATE_FILE, JSON.stringify({ lastSavedAt: startedAt }));
+      return result;
+    })
+    .catch((error) => ({ error: error.message }))
+    .finally(() => (brainRun = null));
+  return brainRun;
+}
 
 // ---------------------------------------------------------------- workspace
 
@@ -502,6 +541,11 @@ const calls = {
     return { path: target, ...folderList() };
   },
   folderInfo: (dir) => ({ git: isGitRepo(dir), conversations: listConversations(dir) }),
+  saveDayToBrain: () => saveDayToBrain(),
+  pickFile: async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Markdown', extensions: ['md', 'txt'] }] });
+    return r.canceled ? null : r.filePaths[0];
+  },
   pickFolder: async () => {
     const r = await dialog.showOpenDialog(win, {
       properties: ['openDirectory', 'createDirectory'],

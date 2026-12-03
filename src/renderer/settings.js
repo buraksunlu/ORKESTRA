@@ -4,7 +4,8 @@
 // closeModelMenu from app.js.
 
 // Each setting: label and help (functions, so they are translated when drawn), kind, and how to read and
-// write its value. kind 'choice' has `choices`; 'toggle' is on/off; 'number' has `min` and `max`.
+// write its value. kind 'choice' has `choices`; 'toggle' is on/off; 'number' has `min` and `max`;
+// 'path' is a folder or file picked with a dialog (`pick` says which).
 const SETTINGS = [
   {
     label: () => translate('Dil'),
@@ -55,6 +56,37 @@ const SETTINGS = [
     read: () => S.fontSize,
     write: (value) => setDefaultFontSize(value),
   },
+  {
+    label: () => translate('İkinci beyin klasörü'),
+    help: () => translate('🧠 Günü kaydet notları bu kasaya yazar. Bu klasörde açılan oturumlar notlara girmez.'),
+    kind: 'path',
+    pick: 'pickFolder',
+    read: () => S.prefs.brainVault,
+    write: (value) => ork.call('setPref', 'brainVault', value),
+  },
+  {
+    label: () => translate('Notların yazılacağı klasör'),
+    help: () => translate('Kasanın gelen kutusu, ör. 00-Inbox. Her not yeni bir dosya olur; var olan notlara dokunulmaz.'),
+    kind: 'path',
+    pick: 'pickFolder',
+    read: () => S.prefs.brainInbox,
+    write: (value) => ork.call('setPref', 'brainInbox', value),
+  },
+  {
+    label: () => translate('Not kuralları dosyası'),
+    help: () => translate('İsteğe bağlı: notların biçimini ve gizlilik kurallarını anlatan dosya. Seçilmezse kısa bir oturum notu biçimi kullanılır.'),
+    kind: 'path',
+    pick: 'pickFile',
+    read: () => S.prefs.brainRules,
+    write: (value) => ork.call('setPref', 'brainRules', value),
+  },
+  {
+    label: () => translate('Kapanırken günü kaydet'),
+    help: () => translate('⌘Q ile çıkarken son kayıttan beri yapılan işler notlara yazılır. Yeni iş yoksa beklemeden kapanır.'),
+    kind: 'toggle',
+    read: () => !!S.prefs.brainOnQuit,
+    write: (value) => ork.call('setPref', 'brainOnQuit', value),
+  },
 ];
 
 const modalSettings = {
@@ -89,7 +121,34 @@ function settingRow(setting) {
 function settingControl(setting) {
   if (setting.kind === 'toggle') return toggleControl(setting);
   if (setting.kind === 'number') return numberControl(setting);
+  if (setting.kind === 'path') return pathControl(setting);
   return choiceControl(setting);
+}
+
+// The chosen path (home shortened to ~), "Seç…" to pick another and × to clear it.
+function pathControl(setting) {
+  const wrap = el('div', 'st-path');
+  const value = setting.read();
+  const shown = el('span', `st-path-value${value ? '' : ' muted'}`, value ? value.replace(/^\/Users\/[^/]+/, '~') : translate('Seçilmedi'));
+  shown.title = value || '';
+  const choose = el('button', 'btn ghost', translate('Seç…'));
+  choose.onclick = async () => {
+    const picked = await ork.call(setting.pick);
+    if (!picked) return;
+    await setting.write(picked);
+    modalSettings.render();
+  };
+  wrap.append(shown, choose);
+  if (value) {
+    const clear = el('button', 'btn ghost', '×');
+    clear.title = translate('Kaldır');
+    clear.onclick = async () => {
+      await setting.write('');
+      modalSettings.render();
+    };
+    wrap.appendChild(clear);
+  }
+  return wrap;
 }
 
 function choiceControl(setting) {

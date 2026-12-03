@@ -253,6 +253,7 @@ Run several agents on one project, each in its own git worktree and branch.
 <br>
 
 - **Settings (⚙ at the bottom left / ⌘,).** One window for the app's preferences: language, the compact warning threshold, continuing after a usage limit, preventing sleep while Claude works, and the default terminal font size.
+- **Save the day to a second brain (🧠 at the bottom left).** Writes the work since the last save as session notes into a notes vault's inbox folder (e.g. an Obsidian vault). The day is read locally from Claude Code's own records: the messages you typed, Claude's closing reply of each turn and the day's commit subjects, all cut short; tool output and code are left out. One small `claude -p` call (Haiku, no tools, no MCP servers, no hooks) turns that into one note per project, following an optional rules file in the vault, and skips work already noted there today. Every note is a new file. With nothing new it makes no call at all. It can also run when you quit (⌘Q). Choose the folders in Settings.
 - **Shortcuts (? at the bottom left).** One window that lists Orkestra's shortcuts, the keys for typing in a terminal pane, and Claude Code's own shortcuts, message prefixes (`/`, `!`, `@`) and common commands.
 - **Turkish and English.** The whole interface, menus and notifications come in both languages. "System language" (the default) picks Turkish when macOS is in Turkish and English otherwise; switching takes effect at once and leaves running sessions alone.
 
