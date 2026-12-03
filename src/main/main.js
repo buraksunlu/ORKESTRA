@@ -20,6 +20,7 @@ const { searchConversations, allTranscripts } = require('./search');
 const brainExport = require('./brainExport');
 const sessionContext = require('./sessionContext');
 const eveningRound = require('./eveningRound');
+const todayCard = require('./todayCard');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
@@ -589,6 +590,8 @@ const calls = {
   },
   folderInfo: (dir) => ({ git: isGitRepo(dir), conversations: listConversations(dir) }),
   saveDayToBrain: () => saveDayToBrain(),
+  todayCard: () => todayCard.todayCard(pref('brainVault'), pref('brainInbox')),
+  answerQuestion: (id, answer) => ({ file: todayCard.writeAnswer(pref('brainInbox'), id, answer) }),
   pickFile: async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Markdown', extensions: ['md', 'txt'] }] });
     return r.canceled ? null : r.filePaths[0];
