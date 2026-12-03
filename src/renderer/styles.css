@@ -187,6 +187,8 @@ textarea.input { font-family: var(--mono); font-size: 12.5px; }
 .pane-head .rc.on { filter: none; opacity: 1; border-color: #3b6b2a; background: #17251a; }
 .pane-head .rc.on::after { content: ''; position: absolute; right: 2px; top: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 4px var(--green); }
 .pane-head .rc.busy { cursor: progress; animation: blink 1s ease-in-out infinite; }
+/* Switch asked for while Claude works: waits for the turn to end (app.js remoteAfterTurn) */
+.pane-head .rc.waiting { opacity: .9; border-style: dashed; border-color: var(--yellow); }
 .np-rc { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12.5px; cursor: pointer; margin-left: 8px; }
 .np-rc input { accent-color: #85df5e; }
 

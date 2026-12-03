@@ -482,13 +482,15 @@ function renderHead(id) {
   if (typeof paneQueue === 'function') paneQueue(p, s); // pending jobs under the header (flow.js)
   if (s.alive) {
     // An antenna only; the state is in its look: grey = off, coloured with a green dot = on, blinking = switching.
-    const rc = el('button', `rc${s.remote ? ' on' : ''}${s.rcBusy ? ' busy' : ''}`, '📡');
+    const waiting = remoteAfterTurn.has(id);
+    const rc = el('button', `rc${s.remote ? ' on' : ''}${s.rcBusy ? ' busy' : ''}${waiting ? ' waiting' : ''}`, '📡');
     rc.setAttribute('aria-label', s.remote ? translate('Remote Control açık') : translate('Remote Control kapalı'));
     rc.title = s.remote
       ? translate('Remote Control açık: claude.ai/code/{remote}\nKapatmak için tıkla. ⌥-tık: tarayıcıda aç.', { remote: s.remote })
       : s.rcBusy
         ? translate('Remote Control değiştiriliyor…')
         : translate('Remote Control kapalı. Açmak için tıkla (bu projede hatırlanır).');
+    if (waiting) rc.title = remoteWaitingTitle(remoteAfterTurn.get(id));
     rc.onclick = (e) => {
       e.stopPropagation();
       if (e.altKey && s.remote) return window.open(`https://claude.ai/code/${s.remote}`);
@@ -558,15 +560,59 @@ function promptDraft(id) {
   return PromptBox.draft(rows);
 }
 
+// 📡 pressed while Claude works: its /remote-control command cannot be typed then, so the switch waits like a
+// queued job and the queue loop (flow.js remoteDue) runs it when the turn is over. Session id -> wanted state.
+const remoteAfterTurn = new Map();
+
 async function toggleRemote(id) {
   const s = S.byId.get(id);
   if (!s || s.rcBusy) return;
+  if (remoteAfterTurn.has(id)) return cancelRemoteAfterTurn(s);
   const on = !s.remote;
+  if (s.state === 'running' || s.state === 'ask') return waitRemoteAfterTurn(s, on);
   if (promptDraft(id)) {
     toast(translate('Yazı kutusunda gönderilmemiş bir metin var. Önce gönder ya da sil, sonra tekrar dene.'), 5000);
     return;
   }
-  const r = await ork.call('toggleRemote', id, on);
+  await switchRemote(s, on);
+}
+
+function waitRemoteAfterTurn(s, on) {
+  remoteAfterTurn.set(s.id, on);
+  renderHead(s.id);
+  if (on) toast(translate('📡 {name}: görev bitince Remote Control açılacak.', { name: s.name }), 4000);
+  else toast(translate('📡 {name}: görev bitince Remote Control kapanacak.', { name: s.name }), 4000);
+}
+
+function cancelRemoteAfterTurn(s) {
+  remoteAfterTurn.delete(s.id);
+  renderHead(s.id);
+  toast(translate('📡 {name}: bekleyen Remote Control değişikliğinden vazgeçildi.', { name: s.name }), 3000);
+}
+
+function remoteWaitingTitle(on) {
+  const change = on ? translate('Görev bitince Remote Control açılacak.') : translate('Görev bitince Remote Control kapanacak.');
+  return `${change}\n${translate('Vazgeçmek için tıkla.')}`;
+}
+
+// Asked by the queue loop each round. Runs a waiting switch once the turn is over and the input box is empty;
+// returns true when it started one, so the queue sends its next job only after it.
+function remoteDue(s) {
+  if (!remoteAfterTurn.has(s.id)) return false;
+  if (!s.alive) {
+    remoteAfterTurn.delete(s.id);
+    return false;
+  }
+  if (s.state !== 'done' && s.state !== 'idle') return false;
+  if (s.rcBusy || promptDraft(s.id)) return false;
+  const on = remoteAfterTurn.get(s.id);
+  remoteAfterTurn.delete(s.id);
+  switchRemote(s, on);
+  return true;
+}
+
+async function switchRemote(s, on) {
+  const r = await ork.call('toggleRemote', s.id, on);
   if (!r.ok) toast(r.reason || translate('Remote Control değiştirilemedi.'), 5000);
   else toast(on ? translate('● {name}: Remote Control açık. Bu projede yeni oturumlar da açık başlayacak.', { name: s.name }) : translate('○ {name}: Remote Control kapalı.', { name: s.name }));
 }

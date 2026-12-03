@@ -20,8 +20,10 @@ function queueDue(s, now = Date.now()) {
 setInterval(async () => {
   const now = Date.now();
   for (const s of S.sessions) {
+    if (remoteDue(s)) continue; // a Remote Control switch asked for during the turn goes first (app.js)
     if (!s.alive || !s.queue || !s.queue.length) continue;
     if (s.state !== 'done' && s.state !== 'idle') continue;
+    if (s.rcBusy) continue; // its /remote-control command is being typed
     if (!queueDue(s, now)) continue;
     if (queueInFlight.get(s.id) > now - 2500) continue;
     if (promptDraft(s.id)) continue; // never append to what the user is typing
