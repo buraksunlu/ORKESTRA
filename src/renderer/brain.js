@@ -18,12 +18,21 @@ brainButton.onclick = async () => {
   toast(brainResultText(result), 7000);
 };
 
-// One line for the toast: what was written, or why nothing was.
+// The toast: what was written (or why nothing was), then work passed over as too old, then a stop part-way.
 function brainResultText(result) {
   if (result.error === 'no-inbox') return translate('Notların yazılacağı klasör bulunamadı; Ayarlar\'dan seç.');
-  if (result.error) return translate('🧠 Kaydedilemedi: {error}', { error: result.error });
+  const lines = [brainWrittenText(result)];
+  if (result.tooOld) lines.push(translate('7 günden eski {count} tur nota yazılmadı.', { count: result.tooOld }));
+  if (result.error) lines.push(translate('Yazılamayan iş bir sonraki kayda kaldı ({error}).', { error: result.error }));
+  return lines.join(' ');
+}
+
+function brainWrittenText(result) {
+  if (result.notes.length) {
+    const names = [...new Set(result.notes.map((note) => note.project))].join(', ');
+    return translate('🧠 {count} not yazıldı: {names} (${cost})', { count: result.notes.length, names, cost: result.costUsd.toFixed(3) });
+  }
+  if (result.error) return translate('🧠 Kaydedilemedi.');
   if (!result.projects.length) return translate('🧠 Son kayıttan beri yeni iş yok.');
-  if (!result.notes.length) return translate('🧠 Kayda değer yeni iş yok ({projects}).', { projects: result.projects.join(', ') });
-  const names = result.notes.map((note) => note.project).join(', ');
-  return translate('🧠 {count} not yazıldı: {names} (${cost})', { count: result.notes.length, names, cost: result.costUsd.toFixed(3) });
+  return translate('🧠 Kayda değer yeni iş yok ({projects}).', { projects: result.projects.join(', ') });
 }

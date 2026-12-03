@@ -1,40 +1,78 @@
 'use strict';
-// "🧠 Günü kaydet": turns the day's Claude Code work into session notes in a second-brain vault's inbox folder.
-// The day is read locally (dayDigest.js). One small `claude -p` call (Haiku; no tools, MCP servers, hooks or
-// slash commands, so it costs little more than its input) writes the notes. Each note becomes a new file, so
-// nothing already in the vault is changed.
+// "🧠 Günü kaydet": turns Claude Code work not yet in a note into session notes in a second-brain vault's inbox
+// folder. The work is read locally (dayDigest.js), from where each conversation's last save stopped, and
+// written day by day: one small `claude -p` call per chunk (no tools, MCP servers, hooks or slash commands, so
+// it costs little more than its input). Each note becomes a new file, so nothing already in the vault changes.
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { buildDigest, digestText, shorten } = require('./dayDigest');
+const { readConversation, sortOutWork, workByDay, planCalls, commitsFor, digestText, temporaryFolders, shorten } = require('./dayDigest');
 const { projectNotes } = require('./vaultProjects');
 
 const MODELS = ['haiku', 'sonnet']; // the first is the default: cheap; sonnet reads the work more accurately
 const CALL_TIMEOUT_MS = 180 * 1000;
-const EXISTING_NOTE_CHARS = 1200; // each note already in the inbox today, as the model sees it
-const LOOK_BACK_MS = 24 * 60 * 60 * 1000; // the first run, or one after a long break, looks back a day at most
+const EXISTING_NOTE_CHARS = 1200; // each note already in the inbox for the day, as the model sees it
+const FIRST_LOOK_BACK_MS = 24 * 60 * 60 * 1000; // the very first save looks back a day
+const MAX_LOOK_BACK_MS = 7 * 24 * 60 * 60 * 1000; // work older than a week is not written; the user is told
 
 // The note format when the vault has no rules file of its own.
 const DEFAULT_RULES = `One note per project, at most ~30 lines, no code (give file paths instead).
 Front matter: type: session-note, project, date (YYYY-MM-DD), source.
 Sections: what was done; decisions (and why); learned / problems solved; next.`;
 
-function localDate(ms) {
-  const date = new Date(ms);
-  const pad = (number) => String(number).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+// ---- progress: how far each conversation is already in notes
+
+// From brain.json: `done` holds, per conversation record file, the time of the last entry already written into
+// a note; `floor` is where a record never saved before starts. An older brain.json held only lastSavedAt.
+function loadProgress(saved, now) {
+  const data = saved || {};
+  const floor = data.floor || data.lastSavedAt || now - FIRST_LOOK_BACK_MS;
+  return { floor, done: { ...(data.done || {}) } };
 }
 
-// Where this run starts: the last save, but never more than a day back.
-function startOfRun(lastSavedAt, now) {
-  return Math.max(lastSavedAt || 0, now - LOOK_BACK_MS);
+function savedUntil(progress, file) {
+  if (progress.done[file]) return progress.done[file];
+  return progress.floor;
 }
 
-// Notes already in the inbox for today (e.g. from the user's own save command), so the model does not repeat them.
-function todaysNotes(inboxDir, today) {
+function markSaved(progress, file, at) {
+  if (at > (progress.done[file] || 0)) progress.done[file] = at;
+}
+
+// The conversations with work not in a note yet, each read from where its last save stopped. Work older than
+// MAX_LOOK_BACK_MS is passed over and counted, so the user hears about it instead of losing it silently.
+async function readUnsaved(transcripts, progress, now) {
+  const oldest = now - MAX_LOOK_BACK_MS;
+  const conversations = [];
+  let tooOld = 0;
+  for (const transcript of transcripts) {
+    const since = savedUntil(progress, transcript.full);
+    if (transcript.mtime <= since) continue;
+    let conversation;
+    try {
+      conversation = await readConversation(transcript.full, since);
+    } catch {
+      continue;
+    }
+    const old = conversation.turns.filter((turn) => turn.at < oldest);
+    if (old.length) {
+      tooOld += old.length;
+      markSaved(progress, transcript.full, Math.max(...old.map((turn) => turn.lastAt)));
+      conversation.turns = conversation.turns.filter((turn) => turn.at >= oldest);
+    }
+    conversations.push(conversation);
+  }
+  return { conversations, tooOld };
+}
+
+// ---- the note files
+
+// Notes already in the inbox for a day (from an earlier save or the user's own save command), so the model
+// does not repeat them.
+function notesOfDay(inboxDir, day) {
   let names = [];
   try {
-    names = fs.readdirSync(inboxDir).filter((name) => name.startsWith(today) && name.endsWith('.md'));
+    names = fs.readdirSync(inboxDir).filter((name) => name.startsWith(day) && name.endsWith('.md'));
   } catch {
     return [];
   }
@@ -47,15 +85,37 @@ function todaysNotes(inboxDir, today) {
   });
 }
 
-function buildPrompt({ digest, rules, existing, today, language }) {
+// A file-name part: lower case, letters, digits and dashes only.
+function slug(text) {
+  const cleaned = String(text || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/ı/g, 'i')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned.slice(0, 40) || 'not';
+}
+
+// "2026-12-03-orkestra-queue-settings.md"; never an existing file's name.
+function noteFileName(inboxDir, day, note) {
+  const base = `${day}-${slug(note.project)}-${slug(note.topic)}`;
+  let name = `${base}.md`;
+  for (let copy = 2; fs.existsSync(path.join(inboxDir, name)); copy += 1) name = `${base}-${copy}.md`;
+  return name;
+}
+
+// ---- the model call
+
+function buildPrompt({ digest, rules, existing, date, language }) {
   const existingText = existing.length ? existing.map((note) => `--- ${note.name}\n${note.text}`).join('\n') : '(none)';
-  return `You turn a day of Claude Code work into session notes for a second-brain vault.
-Today is ${today}.
+  return `You turn Claude Code work into session notes for a second-brain vault.
+The work below was done on ${date}; date the notes ${date}.
 
 RULES FOR NOTES (from the vault; follow their format and language):
 ${rules || `${DEFAULT_RULES}\nWrite in ${language === 'en' ? 'English' : 'Turkish'}.`}
 
-NOTES ALREADY IN THE INBOX TODAY (do not repeat what they say):
+NOTES ALREADY IN THE INBOX FOR ${date} (an earlier save may have covered part of this work; do not repeat them):
 ${existingText}
 
 WORK (typed messages, Claude's closing replies and commit subjects, all cut short):
@@ -86,48 +146,35 @@ function parseNotes(answer) {
   return items.filter((item) => item && typeof item.project === 'string' && typeof item.note === 'string' && item.note.trim());
 }
 
-// A file-name part: lower case, letters, digits and dashes only.
-function slug(text) {
-  const cleaned = String(text || '')
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/ı/g, 'i')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return cleaned.slice(0, 40) || 'not';
-}
-
-// "2026-12-03-orkestra-queue-settings.md"; never an existing file's name.
-function noteFileName(inboxDir, today, note) {
-  const base = `${today}-${slug(note.project)}-${slug(note.topic)}`;
-  let name = `${base}.md`;
-  for (let copy = 2; fs.existsSync(path.join(inboxDir, name)); copy += 1) name = `${base}-${copy}.md`;
-  return name;
-}
-
 // The model chosen in Settings, or the default when the setting holds anything else.
 function noteModel(chosen) {
   if (MODELS.includes(chosen)) return chosen;
   return MODELS[0];
 }
 
-// One `claude -p` call with the prompt on stdin. Resolves with { text, costUsd }.
-function askClaude({ claude, PATH, env, prompt, cwd, model }) {
+// One `claude -p` call with the prompt on stdin. Resolves with { text, costUsd }. `signal` stops it (quitting).
+function askClaude({ claude, PATH, env, prompt, cwd, model, signal }) {
   const args = ['-p', '--model', noteModel(model), '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '', '--output-format', 'json'];
   return new Promise((resolve, reject) => {
     const child = spawn(claude, args, { cwd, env: { ...env, PATH } });
     let out = '';
     let err = '';
-    const timer = setTimeout(() => child.kill(), CALL_TIMEOUT_MS);
+    const stop = () => child.kill();
+    const timer = setTimeout(stop, CALL_TIMEOUT_MS);
+    if (signal) signal.addEventListener('abort', stop, { once: true });
+    const finish = () => {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', stop);
+    };
     child.stdout.on('data', (data) => (out += data));
     child.stderr.on('data', (data) => (err += data));
     child.on('error', (error) => {
-      clearTimeout(timer);
+      finish();
       reject(error);
     });
     child.on('close', (code) => {
-      clearTimeout(timer);
+      finish();
+      if (signal && signal.aborted) return reject(new Error('stopped'));
       if (code !== 0) return reject(new Error(shorten(err || out || `claude exited with ${code}`, 300)));
       try {
         const answer = JSON.parse(out);
@@ -140,28 +187,73 @@ function askClaude({ claude, PATH, env, prompt, cwd, model }) {
   });
 }
 
-// The whole run. settings: { vault, inbox, rulesFile, language, model }; tools: { claude, PATH, env, transcripts, tmpDir }.
-// Resolves with { notes: [{ project, file }], projects: [names read], costUsd } or { error }.
-async function saveDay(settings, tools, { lastSavedAt, now = Date.now() } = {}) {
-  if (!settings.vault || !settings.inbox || !fs.existsSync(settings.inbox)) return { error: 'no-inbox' };
-  const sinceMs = startOfRun(lastSavedAt, now);
-  const projects = await buildDigest(tools.transcripts(), { sinceMs, skip: [settings.vault], projectNotes: projectNotes(settings.vault) });
-  if (!projects.length) return { notes: [], projects: [], costUsd: 0 }; // nothing new: no model call at all
-  const today = localDate(now);
-  let rules = '';
-  if (settings.rulesFile) {
-    try {
-      rules = fs.readFileSync(settings.rulesFile, 'utf8');
-    } catch {}
-  }
-  const prompt = buildPrompt({ digest: digestText(projects), rules, existing: todaysNotes(settings.inbox, today), today, language: settings.language });
-  const answer = await askClaude({ claude: tools.claude, PATH: tools.PATH, env: tools.env, prompt, cwd: tools.tmpDir, model: settings.model });
-  const notes = parseNotes(answer.text).map((note) => {
-    const file = noteFileName(settings.inbox, today, note);
+// ---- the run
+
+// One chunk of one day: the model call, its notes written as new files, then the progress moved past the
+// chunk's turns and saved at once, so a later failure never writes them twice nor loses them.
+async function writeChunk(parts, day, run) {
+  const { settings, tools, progress, result } = run;
+  const partsWithCommits = parts.map((part) => ({ ...part, commits: commitsFor(part) }));
+  const prompt = buildPrompt({ digest: digestText(partsWithCommits), rules: run.rules, existing: notesOfDay(settings.inbox, day), date: day, language: settings.language });
+  const answer = await askClaude({ claude: tools.claude, PATH: tools.PATH, env: tools.env, prompt, cwd: tools.tmpDir, model: settings.model, signal: run.signal });
+  for (const note of parseNotes(answer.text)) {
+    const file = noteFileName(settings.inbox, day, note);
     fs.writeFileSync(path.join(settings.inbox, file), note.note.trim() + '\n', { flag: 'wx' });
-    return { project: note.project, file };
-  });
-  return { notes, projects: projects.map((project) => project.name), costUsd: answer.costUsd };
+    result.notes.push({ project: note.project, file });
+  }
+  result.costUsd += answer.costUsd;
+  for (const part of parts) {
+    for (const turn of part.turns) markSaved(progress, turn.file, turn.lastAt);
+  }
+  tools.saveProgress(progress);
 }
 
-module.exports = { saveDay, noteModel, buildPrompt, parseNotes, noteFileName, slug, startOfRun, todaysNotes, localDate };
+// Oldest day first, so a stop part-way leaves only the newest work for the next run.
+async function writeDays(days, run) {
+  for (const { day, projects } of days) {
+    for (const parts of planCalls(projects)) {
+      if (run.signal && run.signal.aborted) throw new Error('stopped');
+      await writeChunk(parts, day, run);
+    }
+  }
+}
+
+function readRules(rulesFile) {
+  if (!rulesFile) return '';
+  try {
+    return fs.readFileSync(rulesFile, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+// settings: { vault, inbox, rulesFile, language, model }.
+// tools: { claude, PATH, env, tmpDir, transcripts() → [{ full, mtime }], saveProgress(progress), temporary? }.
+// options: progress (as last saved), now, onlyFiles (save just these record files), signal (stops the run).
+// Resolves with { notes: [{ project, file }], projects: [names read], costUsd, tooOld, error? }; on an error the
+// notes written before it are kept and their progress saved.
+async function saveDay(settings, tools, { progress: saved, now = Date.now(), onlyFiles = null, signal = null } = {}) {
+  if (!settings.vault || !settings.inbox || !fs.existsSync(settings.inbox)) return { error: 'no-inbox' };
+  const progress = loadProgress(saved, now);
+  let transcripts = tools.transcripts();
+  if (onlyFiles) transcripts = transcripts.filter((transcript) => onlyFiles.includes(transcript.full));
+  const { conversations, tooOld } = await readUnsaved(transcripts, progress, now);
+  const { work, leftOut } = sortOutWork(conversations, [settings.vault, ...(tools.temporary || temporaryFolders())]);
+  for (const conversation of leftOut) markSaved(progress, conversation.file, conversation.lastAt);
+  const days = workByDay(work, projectNotes(settings.vault));
+  const projects = new Set();
+  for (const day of days) {
+    for (const project of day.projects) projects.add(project.name);
+  }
+  const result = { notes: [], projects: [...projects], costUsd: 0, tooOld };
+  const run = { settings, tools, progress, result, signal, rules: readRules(settings.rulesFile) };
+  try {
+    await writeDays(days, run);
+  } catch (error) {
+    result.error = error.message;
+  }
+  tools.saveProgress(progress); // also keeps what was passed over: left-out conversations, work too old
+  return result;
+}
+
+module.exports = { saveDay, loadProgress, readUnsaved, noteModel, buildPrompt, parseNotes, noteFileName, slug, notesOfDay };

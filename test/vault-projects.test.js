@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { scanProjectNotes, noteForDir, repoPath, frontMatterRepo } = require('../src/main/vaultProjects');
-const { buildDigest } = require('../src/main/dayDigest');
+const { readConversation, sortOutWork, workByDay } = require('../src/main/dayDigest');
 
 function folder(prefix) {
   return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
@@ -44,7 +44,7 @@ test('a session folder takes the name of the vault folder whose note names its r
   assert.equal(noteForDir(path.join(projects, 'Work', 'other'), notes), null);
 });
 
-test('the digest names a project after its vault note and keeps the folder name otherwise', async () => {
+test('saved work is named after its project\'s vault note and keeps the folder name otherwise', async () => {
   const projects = folder('ork-projects-');
   const records = folder('ork-records-');
   const lines = (cwd) => [
@@ -55,10 +55,13 @@ test('the digest names a project after its vault note and keeps the folder name 
     fs.mkdirSync(path.join(projects, name));
     const full = path.join(records, `${name}.jsonl`);
     fs.writeFileSync(full, lines(path.join(projects, name)).map((line) => JSON.stringify(line)).join('\n'));
-    return { full, mtime: Date.parse('2026-12-03T09:02:00Z') };
+    return full;
   });
   const projectNotes = [{ name: 'Bank-Assistant', file: 'x.md', repo: path.join(projects, 'assistant_app') }];
-  // The test folders sit under the temporary folder, which the digest normally skips; skip nothing here.
-  const digest = await buildDigest(files, { sinceMs: Date.parse('2026-12-03T08:00:00Z'), projectNotes, temporary: [] });
-  assert.deepEqual(digest.map((project) => project.name).sort(), ['Bank-Assistant', 'tool']);
+  const conversations = [];
+  for (const file of files) conversations.push(await readConversation(file, Date.parse('2026-12-03T08:00:00Z')));
+  // The test folders sit under the temporary folder, which a save normally skips; skip nothing here.
+  const { work } = sortOutWork(conversations, []);
+  const [day] = workByDay(work, projectNotes);
+  assert.deepEqual(day.projects.map((project) => project.name).sort(), ['Bank-Assistant', 'tool']);
 });

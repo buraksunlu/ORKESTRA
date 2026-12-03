@@ -151,9 +151,9 @@ app.on('window-all-closed', () => app.quit());
 
 // ---------------------------------------------------------------- second brain
 
-const BRAIN_STATE_FILE = path.join(DATA, 'brain.json'); // { lastSavedAt }: where the next run starts
+const BRAIN_STATE_FILE = path.join(DATA, 'brain.json'); // how far each conversation is in notes (brainExport.js)
 let savedDayOnQuit = false;
-let brainRun = null; // the run in progress, so a second click waits for it instead of starting another
+let brainQueue = Promise.resolve(); // saves run one after another; two at once would write the same work twice
 
 function readBrainState() {
   try {
@@ -163,21 +163,26 @@ function readBrainState() {
   }
 }
 
-// "🧠 Günü kaydet" and quitting: writes the work since the last save as notes into the vault's inbox.
-function saveDayToBrain() {
-  if (brainRun) return brainRun;
-  const startedAt = Date.now();
+function writeBrainState(progress) {
+  fs.writeFileSync(BRAIN_STATE_FILE, JSON.stringify(progress));
+}
+
+// Writes Claude Code work not yet in a note into the vault's inbox, after any save already running.
+// onlyFiles: just these conversation records (one session's); signal: stops it part-way (quitting).
+function saveDayToBrain({ onlyFiles = null, signal = null } = {}) {
   const settings = { vault: pref('brainVault'), inbox: pref('brainInbox'), rulesFile: pref('brainRules'), language: currentLanguage(), model: pref('brainModel') };
-  const tools = { claude: mgr.ctx.claude, PATH: mgr.ctx.PATH, env: process.env, transcripts: allTranscripts.bind(null, path.join(os.homedir(), '.claude', 'projects')), tmpDir: os.tmpdir() };
-  brainRun = brainExport
-    .saveDay(settings, tools, { lastSavedAt: readBrainState().lastSavedAt, now: startedAt })
-    .then((result) => {
-      if (!result.error) fs.writeFileSync(BRAIN_STATE_FILE, JSON.stringify({ lastSavedAt: startedAt }));
-      return result;
-    })
-    .catch((error) => ({ error: error.message }))
-    .finally(() => (brainRun = null));
-  return brainRun;
+  const tools = {
+    claude: mgr.ctx.claude,
+    PATH: mgr.ctx.PATH,
+    env: process.env,
+    tmpDir: os.tmpdir(),
+    transcripts: allTranscripts.bind(null, path.join(os.homedir(), '.claude', 'projects')),
+    saveProgress: writeBrainState,
+  };
+  const save = () => brainExport.saveDay(settings, tools, { progress: readBrainState(), onlyFiles, signal }).catch((error) => ({ error: error.message }));
+  const result = brainQueue.then(save);
+  brainQueue = result;
+  return result;
 }
 
 // ---------------------------------------------------------------- workspace
