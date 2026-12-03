@@ -434,7 +434,7 @@ const I18N_EN = {
   'Geçici oturum': 'Temporary session',
   'Yeni oturum (⌘N)': 'New session (⌘N)',
   'Yeni oturum': 'New session',
-  'Ortam, oturum, proje ara…': 'Search workspaces, sessions, projects…',
+  'Oturum, proje ara…': 'Find sessions, projects…',
   'Klasör ara…': 'Search folders…',
   'Seçili oturumlara gönderilecek mesaj…  (Enter gönder, ⇧Enter yeni satır)': 'Message for the selected sessions…  (Enter send, ⇧Enter new line)',
   'Ad, örn. Backend': 'Name, e.g. Backend',
