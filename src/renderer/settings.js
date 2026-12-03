@@ -82,7 +82,7 @@ const SETTINGS = [
   },
   {
     label: () => translate('Kapanırken günü kaydet'),
-    help: () => translate('⌘Q ile çıkarken son kayıttan beri yapılan işler notlara yazılır. Yeni iş yoksa beklemeden kapanır.'),
+    help: () => translate('⌘Q ile çıkarken henüz yazılmamış işler notlara yazılır. En fazla 25 sn bekler; yetişmeyen iş bir sonraki kayda kalır.'),
     kind: 'toggle',
     read: () => !!S.prefs.brainOnQuit,
     write: (value) => ork.call('setPref', 'brainOnQuit', value),

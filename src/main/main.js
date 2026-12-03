@@ -135,11 +135,15 @@ app.on('before-quit', (e) => {
   }
   saveWorkspace();
   if (savedDayOnQuit || !pref('brainOnQuit') || !pref('brainInbox')) return;
-  // Save the day first, then quit for real; a run with nothing new to save ends at once.
+  // Save first, then quit for real; a save with nothing new ends at once. Past the time limit every note call
+  // is stopped: work not written keeps its place and goes into the next save.
   e.preventDefault();
   savedDayOnQuit = true;
-  notifyInfo(translate('🧠 Gün kaydediliyor'), translate('Orkestra not yazılınca kapanacak.'));
-  saveDayToBrain().finally(() => app.quit());
+  notifyInfo(translate('🧠 Gün kaydediliyor'), translate('Orkestra notlar yazılınca kapanacak (en fazla {seconds} sn).', { seconds: QUIT_SAVE_LIMIT_MS / 1000 }));
+  brainExport.finishWithin(saveDayToBrain(), QUIT_SAVE_LIMIT_MS).then(() => {
+    brainStopper.abort();
+    app.quit();
+  });
 });
 
 app.on('will-quit', () => {
@@ -154,6 +158,8 @@ app.on('window-all-closed', () => app.quit());
 const BRAIN_STATE_FILE = path.join(DATA, 'brain.json'); // how far each conversation is in notes (brainExport.js)
 let savedDayOnQuit = false;
 let brainQueue = Promise.resolve(); // saves run one after another; two at once would write the same work twice
+const brainStopper = new AbortController(); // quitting stops every save, the running one and those waiting
+const QUIT_SAVE_LIMIT_MS = 25 * 1000;
 
 function readBrainState() {
   try {
@@ -168,8 +174,8 @@ function writeBrainState(progress) {
 }
 
 // Writes Claude Code work not yet in a note into the vault's inbox, after any save already running.
-// onlyFiles: just these conversation records (one session's); signal: stops it part-way (quitting).
-function saveDayToBrain({ onlyFiles = null, signal = null } = {}) {
+// onlyFiles: just these conversation records (one session's).
+function saveDayToBrain({ onlyFiles = null } = {}) {
   const settings = { vault: pref('brainVault'), inbox: pref('brainInbox'), rulesFile: pref('brainRules'), language: currentLanguage(), model: pref('brainModel') };
   const tools = {
     claude: mgr.ctx.claude,
@@ -179,7 +185,7 @@ function saveDayToBrain({ onlyFiles = null, signal = null } = {}) {
     transcripts: allTranscripts.bind(null, path.join(os.homedir(), '.claude', 'projects')),
     saveProgress: writeBrainState,
   };
-  const save = () => brainExport.saveDay(settings, tools, { progress: readBrainState(), onlyFiles, signal }).catch((error) => ({ error: error.message }));
+  const save = () => brainExport.saveDay(settings, tools, { progress: readBrainState(), onlyFiles, signal: brainStopper.signal }).catch((error) => ({ error: error.message }));
   const result = brainQueue.then(save);
   brainQueue = result;
   return result;

@@ -7,7 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { readConversation, typedText, fitTurns, planCalls, workByDay } = require('../src/main/dayDigest');
-const { saveDay, loadProgress, parseNotes, noteFileName, slug, notesOfDay, buildPrompt, noteModel } = require('../src/main/brainExport');
+const { saveDay, finishWithin, loadProgress, parseNotes, noteFileName, slug, notesOfDay, buildPrompt, noteModel } = require('../src/main/brainExport');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = new Date(2026, 11, 3, 18, 0).getTime(); // local time, so the day of each turn is plain to see
@@ -259,4 +259,25 @@ test('progress: an older brain.json with only lastSavedAt starts from it; a firs
   assert.deepEqual(loadProgress({ lastSavedAt: 123 }, NOW), { floor: 123, done: {} });
   assert.deepEqual(loadProgress(null, NOW), { floor: NOW - DAY_MS, done: {} });
   assert.deepEqual(loadProgress({ floor: 5, done: { a: 9 } }, NOW), { floor: 5, done: { a: 9 } });
+});
+
+test('quitting waits for a save at most the time limit; a quick save gives its own result', async () => {
+  const slow = new Promise((resolve) => setTimeout(() => resolve({ notes: ['late'] }), 200));
+  assert.deepEqual(await finishWithin(slow, 20), { error: 'timeout' });
+  assert.deepEqual(await finishWithin(Promise.resolve({ notes: [] }), 1000), { notes: [] });
+});
+
+test('a save stopped in the middle of a model call (quitting) writes nothing and keeps the work for next time', async () => {
+  const alpha = transcript([user(at(1), 'alpha work'), reply(at(2), 'Done.')]);
+  const run = setup([alpha]);
+  run.box.progress = { floor: SINCE };
+  fs.writeFileSync(run.tools.claude, '#!/bin/bash\ncat >/dev/null\nsleep 5\n', { mode: 0o755 });
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 200);
+  const began = Date.now();
+  const result = await run.save({ signal: controller.signal });
+  assert.equal(result.error, 'stopped');
+  assert.ok(Date.now() - began < 3000, 'the call is stopped, not waited for');
+  assert.deepEqual(fs.readdirSync(run.inbox), []);
+  assert.equal(run.box.progress.done[alpha], undefined);
 });

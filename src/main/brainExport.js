@@ -227,6 +227,15 @@ async function writeDays(days, run) {
   }
 }
 
+// Waits for `work` at most `limitMs` (quitting): resolves with its result, or { error: 'timeout' } past the limit.
+function finishWithin(work, limitMs) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve({ error: 'timeout' }), limitMs);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
 function readRules(rulesFile) {
   if (!rulesFile) return '';
   try {
@@ -265,4 +274,4 @@ async function saveDay(settings, tools, { progress: saved, now = Date.now(), onl
   return result;
 }
 
-module.exports = { saveDay, saveIsDue, loadProgress, readUnsaved, noteModel, buildPrompt, parseNotes, noteFileName, slug, notesOfDay };
+module.exports = { saveDay, finishWithin, saveIsDue, loadProgress, readUnsaved, noteModel, buildPrompt, parseNotes, noteFileName, slug, notesOfDay };
