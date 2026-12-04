@@ -208,7 +208,8 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .pane.st-done .chip { background: #1f3a1b; color: var(--green); }
 .pane.st-ask .chip { background: #3d2a1a; color: var(--orange); }
 .pane.st-running .chip { color: var(--yellow); }
-.pane-body { flex: 1; min-height: 0; padding: 4px 0 0 6px; position: relative; }
+/* Room around the terminal so its text does not touch the pane's edges; less on the right, where its scrollbar is. */
+.pane-body { flex: 1; min-height: 0; padding: 10px 6px 6px 12px; position: relative; }
 .term-host { width: 100%; height: 100%; }
 .pane-exited { position: absolute; inset: auto 0 0 0; padding: 10px; background: rgba(17,15,23,.92); border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; justify-content: center; }
 

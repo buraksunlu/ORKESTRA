@@ -49,7 +49,7 @@ function getTerm(id) {
   const term = new Terminal({
     fontFamily: "Menlo, 'SF Mono', monospace",
     fontSize: fontFor(id),
-    lineHeight: 1.1,
+    lineHeight: 1.25, // a little air between lines; box drawing still joins, xterm draws it to the full cell
     cursorBlink: true,
     allowProposedApi: true,
     scrollback: 8000,
