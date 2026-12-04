@@ -69,8 +69,8 @@ test('hand-added folder stays in the list; hidden auto-found folder disappears',
 test('recent and home sections; missing folders are flagged', () => {
   const c = C.addFolder({}, '/gone');
   const secs = C.sections(c, { discovered, recent: [`${P}/Beta`], home: '/Users/x', exists: (p) => p !== '/gone' });
-  assert.deepEqual(secs.map((s) => s.title), ['Son kullanılanlar', 'Projeler', 'Diğer']);
-  assert.equal(secs[1].items.find((i) => i.path === '/gone').missing, true);
+  assert.deepEqual(secs.map((s) => s.title), ['Claude Code', 'Son kullanılanlar', 'Projeler']);
+  assert.equal(secs[2].items.find((i) => i.path === '/gone').missing, true);
 });
 
 test('normalize drops broken entries and unknown categories', () => {

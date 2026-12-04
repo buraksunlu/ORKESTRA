@@ -163,6 +163,8 @@ function sections(c0, { discovered = [], recent = [], home = null, exists = () =
   for (const v of byPath.values()) markMissing(v);
   const sortByName = (a, b) => a.name.localeCompare(b.name, 'tr');
   const out = [];
+  // Plain Claude Code in the home folder is pinned first, so a session without a project is one click away.
+  if (home) out.push({ key: 'home', title: 'Claude Code', items: [{ path: home, name: 'Claude Code', category: null, discovered: false }] });
   const rec = recent
     .map((p) => byPath.get(p) || markMissing({ path: p, name: path.basename(p), category: null, discovered: false }))
     .filter((x) => !x.missing || x.disk);
@@ -171,7 +173,6 @@ function sections(c0, { discovered = [], recent = [], home = null, exists = () =
     out.push({ key: k.id, title: k.name, catId: k.id, items: [...byPath.values()].filter((v) => v.category === k.id).sort(sortByName) });
   }
   out.push({ key: 'none', title: translate('Projeler'), catId: null, items: [...byPath.values()].filter((v) => !v.category).sort(sortByName) });
-  if (home) out.push({ key: 'home', title: translate('Diğer'), items: [{ path: home, name: path.basename(home) || home, category: null, discovered: false }] });
   return out;
 }
 

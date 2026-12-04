@@ -1224,6 +1224,7 @@ const modalNew = {
     this.data = await ork.call('folders');
     this.active = 0;
     this.renderFolders();
+    this.selectFirstProject();
     this.detail();
     $('#np-search').focus();
   },
@@ -1258,6 +1259,13 @@ const modalNew = {
   matches(x) {
     if (!this.q) return true;
     return x.name.toLocaleLowerCase('tr').includes(this.q) || x.path.toLocaleLowerCase('tr').includes(this.q);
+  },
+  // The pinned Claude Code entry sits on top, but ⌘N then Enter should still open the last project.
+  selectFirstProject() {
+    const homeSection = this.data.sections.find((sec) => sec.key === 'home');
+    if (!homeSection || this.flat.length < 2) return;
+    this.active = 1;
+    this.renderFolders();
   },
   select(i) {
     this.active = i;
