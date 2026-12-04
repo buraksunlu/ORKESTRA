@@ -604,6 +604,19 @@ const I18N_EN = {
   'İkinci beyin kuruldu: {path}': 'Second brain set up: {path}',
   'İkinci beynin kurulacağı yeri seç; içinde yeni bir klasör açılır.': 'Choose where to set up the second brain; a new folder is made inside it.',
   'Buraya kur': 'Set up here',
+  '⬆ Yeni sürüm var ({count} commit)': '⬆ New version available ({count} commits)',
+  '⬆ Güncelleniyor…': '⬆ Updating…',
+  '⬆ Güncelleme hazır: oturumlar boşalınca yeniden başlar': '⬆ Update ready: restarts once no session is working',
+  '⬆ Güncelleme başarısız': '⬆ Update failed',
+  'Güncel': 'Up to date',
+  'Orkestra kaynak klasörden yeniden kurulsun mu? Kurulum arka planda sürer. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.': 'Rebuild Orkestra from its source folder? The build runs in the background. When it is done, the app restarts as soon as no session is working; conversations carry on where they left off.',
+  'Dikkat: kaynakta commit\'lenmemiş {count} dosya var; onlar da kuruluma girer.': 'Note: {count} files in the source are not committed; they go into the build too.',
+  'Orkestra yeni sürümle şimdi yeniden başlatılsın mı?': 'Restart Orkestra with the new version now?',
+  'Kurulum başarısız oldu; çıktısı açıldı. Yeniden denensin mi?': 'The build failed; its output is open. Try again?',
+  'Orkestra güncellemesi': 'Orkestra update',
+  'Kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, app\'i oradan yeniden kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.': 'Says so in the bottom bar when the source folder has new commits. Update rebuilds the app from there and restarts it once no session is working.',
+  'Yalnız npm run install-app ile kurulan app güncellenebilir.': 'Only an app installed with npm run install-app can update itself.',
+  'Kurulu: {commit}': 'Installed: {commit}',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

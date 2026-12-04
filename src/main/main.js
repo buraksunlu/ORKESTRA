@@ -23,6 +23,7 @@ const eveningRound = require('./eveningRound');
 const todayCard = require('./todayCard');
 const sharedLog = require('./sharedLog');
 const vaultSetup = require('./vaultSetup');
+const appUpdate = require('./appUpdate');
 const { projectDir, isInside } = require('./dayDigest');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
@@ -136,6 +137,7 @@ function confirmQuit() {
 
 app.on('before-quit', (e) => {
   if (!confirmQuit()) {
+    relaunchAfterQuit = false; // a restart for an update the user called off
     e.preventDefault();
     return;
   }
@@ -155,7 +157,72 @@ app.on('before-quit', (e) => {
 app.on('will-quit', () => {
   if (inbox) inbox.stop();
   if (mgr) mgr.killAll();
+  if (relaunchAfterQuit) app.relaunch();
 });
+
+// ---------------------------------------------------------------- updating the app (appUpdate.js)
+
+const UPDATE_CHECK_MS = 2 * 60 * 1000;
+const UPDATE_LOG_FILE = path.join(DATA, 'update.log');
+// What the bar and Settings show; null when this app cannot update itself (run from the source folder, or
+// built without build info). state: 'current' | 'available' | 'building' | 'ready' | 'failed'.
+let appUpdateStatus = null;
+let relaunchAfterQuit = false;
+let restartTimer = null;
+
+function setUpdateStatus(status) {
+  appUpdateStatus = status;
+  send('state', stateSnapshot());
+}
+
+async function checkAppUpdate(info) {
+  // A build in progress, one waiting to restart, or one that failed keeps its status until it is acted on.
+  if (appUpdateStatus && appUpdateStatus.state !== 'current' && appUpdateStatus.state !== 'available') return;
+  const result = await appUpdate.checkForUpdate(info, mgr.ctx.PATH);
+  if (!result) return;
+  const state = result.newCommits > 0 ? 'available' : 'current';
+  const same = appUpdateStatus && appUpdateStatus.state === state && appUpdateStatus.newCommits === result.newCommits && appUpdateStatus.uncommitted === result.uncommitted;
+  if (!same) setUpdateStatus({ state, ...result });
+}
+
+function startUpdateChecks() {
+  if (!app.isPackaged) return;
+  const info = appUpdate.readBuildInfo();
+  if (!info) return;
+  checkAppUpdate(info);
+  setInterval(() => checkAppUpdate(info), UPDATE_CHECK_MS);
+}
+
+// Builds the app from its source folder into /Applications. This app keeps running meanwhile, and once the
+// new one is in place it restarts as soon as no session is working or asking.
+async function installAppUpdate() {
+  const info = appUpdate.readBuildInfo();
+  if (!info || !appUpdateStatus) return;
+  if (appUpdateStatus.state !== 'available' && appUpdateStatus.state !== 'failed') return;
+  setUpdateStatus({ ...appUpdateStatus, state: 'building' });
+  const result = await appUpdate.installFromSource(info.sourceDir, mgr.ctx.PATH);
+  fs.writeFile(UPDATE_LOG_FILE, result.output, () => {});
+  if (!result.ok) {
+    setUpdateStatus({ ...appUpdateStatus, state: 'failed' });
+    return;
+  }
+  setUpdateStatus({ ...appUpdateStatus, state: 'ready' });
+  restartWhenFree();
+}
+
+function restartWhenFree() {
+  restartTimer = setInterval(() => {
+    if (mgr.busy().length) return;
+    clearInterval(restartTimer);
+    restartForUpdate();
+  }, 5000);
+}
+
+// Quits the usual way (the quit warning and the notes save still run) and opens the new app afterwards.
+function restartForUpdate() {
+  relaunchAfterQuit = true;
+  app.quit();
+}
 
 app.on('window-all-closed', () => app.quit());
 
@@ -543,6 +610,7 @@ function stateSnapshot() {
   snap.prefs = { ...PREF_DEFAULTS, ...(ws.prefs || {}) };
   snap.awake = awakeId !== null;
   snap.lang = I18n.language();
+  snap.appUpdate = appUpdateStatus;
   return snap;
 }
 
@@ -590,6 +658,9 @@ async function clipboardPng() {
 
 const calls = {
   snapshot: () => stateSnapshot(),
+  installAppUpdate: () => installAppUpdate(),
+  restartForUpdate: () => restartForUpdate(),
+  openUpdateLog: () => shell.openPath(UPDATE_LOG_FILE),
   initial: () => ({ ui: ws.ui, home: os.homedir(), savedCount: ws.sessions.length, lang: I18n.language() }),
   folders: () => folderList(),
   addCategory: (name) => {
@@ -1020,6 +1091,7 @@ app.whenReady().then(() => {
   setupTray();
   setInterval(updateTray, 30000); // a 5h window that has reset drops its number
   // The vault's evening round, when its own scheduled task missed it (eveningRound.js decides with the vault).
+  startUpdateChecks();
   eveningRound.startRoundChecks({
     vault: () => pref('brainVault'),
     limits: () => mgr.limits,

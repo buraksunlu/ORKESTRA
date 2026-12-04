@@ -5,8 +5,14 @@
 
 // Each setting: label and help (functions, so they are translated when drawn), kind, and how to read and
 // write its value. kind 'choice' has `choices`; 'toggle' is on/off; 'number' has `min` and `max`;
-// 'path' is a folder or file picked with a dialog (`pick` says which); 'setup' is the new-vault button.
+// 'path' is a folder or file picked with a dialog (`pick` says which); 'setup' is the new-vault button;
+// 'update' rebuilds the installed app from its source folder.
 const SETTINGS = [
+  {
+    label: () => translate('Orkestra güncellemesi'),
+    help: () => translate('Kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, app\'i oradan yeniden kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.'),
+    kind: 'update',
+  },
   {
     label: () => translate('Dil'),
     help: () => translate('Sistem dili: macOS Türkçeyse Türkçe, değilse İngilizce.'),
@@ -153,6 +159,7 @@ function settingControl(setting) {
   if (setting.kind === 'number') return numberControl(setting);
   if (setting.kind === 'path') return pathControl(setting);
   if (setting.kind === 'setup') return setupControl();
+  if (setting.kind === 'update') return updateControl();
   return choiceControl(setting);
 }
 
@@ -194,6 +201,26 @@ function setupControl() {
   const start = el('button', 'btn ghost', translate('Kur…'));
   start.onclick = () => setupVault(linkBox.checked);
   wrap.append(linkLabel, start);
+  return wrap;
+}
+
+// The installed commit and, when there is something to do, a button for it (updateAction in app.js).
+function updateControl() {
+  const wrap = el('div', 'st-setup');
+  const update = S.appUpdate;
+  if (!update) {
+    wrap.appendChild(el('span', 'muted', translate('Yalnız npm run install-app ile kurulan app güncellenebilir.')));
+    return wrap;
+  }
+  wrap.appendChild(el('span', 'muted', translate('Kurulu: {commit}', { commit: update.installed })));
+  if (update.state === 'current') {
+    wrap.appendChild(el('span', 'muted', updateLabel(update)));
+    return wrap;
+  }
+  const button = el('button', 'btn ghost', updateLabel(update));
+  button.disabled = update.state === 'building';
+  button.onclick = updateAction;
+  wrap.appendChild(button);
   return wrap;
 }
 

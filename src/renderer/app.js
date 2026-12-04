@@ -1065,11 +1065,56 @@ async function closeSession(id) {
   }
 }
 
+// ------------------------------------------------------------------ updating the app
+
+// The installed app against its source folder (main.js, appUpdate.js), as the bar and Settings say it.
+function updateLabel(update) {
+  if (update.state === 'available') return translate('⬆ Yeni sürüm var ({count} commit)', { count: update.newCommits });
+  if (update.state === 'building') return translate('⬆ Güncelleniyor…');
+  if (update.state === 'ready') return translate('⬆ Güncelleme hazır: oturumlar boşalınca yeniden başlar');
+  if (update.state === 'failed') return translate('⬆ Güncelleme başarısız');
+  return translate('Güncel');
+}
+
+// A click on the bar notice or the Settings button: whatever the update's state calls for.
+function updateAction() {
+  const update = S.appUpdate;
+  if (!update) return;
+  if (update.state === 'available') return confirmAndInstallUpdate(update);
+  if (update.state === 'ready') return confirmRestartForUpdate();
+  if (update.state === 'failed') return retryFailedUpdate();
+}
+
+function confirmAndInstallUpdate(update) {
+  let question = translate('Orkestra kaynak klasörden yeniden kurulsun mu? Kurulum arka planda sürer. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.');
+  if (update.uncommitted) question += '\n\n' + translate('Dikkat: kaynakta commit\'lenmemiş {count} dosya var; onlar da kuruluma girer.', { count: update.uncommitted });
+  if (window.confirm(question)) ork.call('installAppUpdate');
+}
+
+function confirmRestartForUpdate() {
+  if (window.confirm(translate('Orkestra yeni sürümle şimdi yeniden başlatılsın mı?'))) ork.call('restartForUpdate');
+}
+
+function retryFailedUpdate() {
+  ork.call('openUpdateLog');
+  if (window.confirm(translate('Kurulum başarısız oldu; çıktısı açıldı. Yeniden denensin mi?'))) ork.call('installAppUpdate');
+}
+
+// The update notice comes first in the bar: the bar cuts off what does not fit on the right.
+function renderUpdateNotice(bar) {
+  const update = S.appUpdate;
+  if (!update || update.state === 'current') return;
+  const notice = el('div', `seg update ${update.state}`, updateLabel(update));
+  if (update.state !== 'building') notice.onclick = updateAction;
+  bar.appendChild(notice);
+}
+
 // ------------------------------------------------------------------ shared bar
 
 function renderBar() {
   const bar = $('#bar');
   bar.textContent = '';
+  renderUpdateNotice(bar);
   const seg = (html) => {
     const d = el('div', 'seg');
     d.append(...html);
@@ -1130,6 +1175,9 @@ function applySnapshot(snap) {
   S.spaces = snap.spaces || [];
   S.prefs = snap.prefs || {};
   S.awake = !!snap.awake;
+  const updateChanged = JSON.stringify(S.appUpdate || null) !== JSON.stringify(snap.appUpdate || null);
+  S.appUpdate = snap.appUpdate || null;
+  if (updateChanged && modalSettings.open) modalSettings.render();
   // Before the re-render below, which then draws in the new language.
   if (applyLanguage(snap.lang) && modalSettings.open) modalSettings.render();
   // forget sessions that are gone

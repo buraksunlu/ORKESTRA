@@ -168,6 +168,11 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 #bar .seg { padding: 0 12px; border-right: 1px solid var(--line); }
 #bar .seg:last-child { border-right: 0; margin-left: auto; }
 #bar .dim { color: var(--muted); }
+#bar .seg.update { color: var(--blue); cursor: pointer; }
+#bar .seg.update:hover { text-decoration: underline; }
+#bar .seg.update.ready { color: var(--green); }
+#bar .seg.update.failed { color: var(--red); }
+#bar .seg.update.building { color: var(--muted); cursor: default; text-decoration: none; }
 .meter { display: inline-block; width: 46px; height: 6px; background: #232a32; border-radius: 3px; vertical-align: middle; margin: 0 6px 1px; overflow: hidden; }
 .meter > i { display: block; height: 100%; border-radius: 3px; }
 
