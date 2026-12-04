@@ -27,27 +27,67 @@ const QUESTIONS = `# Open Questions
 - q-BAD ID | broken | proje: x | açık: y
 - q-20261203-reply | Any reply? | proje: Gamma | açık: 2026-11-21
 - q-20261203-fourth | Fourth? | proje: Delta | açık: 2026-11-14
+- q-20261203-fifth | Fifth? | proje: Echo | açık: 2026-11-12
+- q-20261203-sixth | Sixth? | proje: Foxtrot | açık: 2026-11-10
 `;
 
 test("the newest day note with a summary or plans is shown, so before the evening round it is yesterday's", () => {
   const v = vault();
-  v.write('50-Daily/2026-12-02.md', '## Gün özeti\n- one\n- two\n- three\n- four\n- five\n\n## Yarın için\n- ship it\n\n## Sistem notları\n- x\n');
+  v.write('50-Daily/2026-12-02.md', '## Gün özeti\n- Alpha: one\n\n## Yarın için\n- Alpha: ship it\n');
   v.write('50-Daily/2026-12-03.md', '## Sistem notları\n- only system notes so far\n');
   v.write('50-Daily/2026-W49 Weekly Review.md', '## Gün özeti\n- not a day note\n');
-  assert.deepEqual(latestDaily(v.root), { date: '2026-12-02', summary: ['- one', '- two', '- three', '- four'], tomorrow: ['- ship it'] });
+  const daily = latestDaily(v.root);
+  assert.equal(daily.date, '2026-12-02');
+  assert.deepEqual(daily.projects, [{ name: 'Alpha', done: ['one'], next: ['ship it'] }]);
+});
+
+test('the day note becomes one block per project, in the order of its AI sessions', () => {
+  const v = vault();
+  v.write('50-Daily/2026-12-04.md', [
+    '## AI oturumları',
+    '- [[Chess-Game – Oturum Notu]] – health bar works.',
+    '- (tarama) [[Planner – Oturum Notu]] – monthly view.',
+    '- [[Quiet – Oturum Notu]] – a small fix.',
+    '',
+    '## Gün özeti',
+    '- Chess-Game moved the most: death screen in code → [[2026-12-04 - Chess]].',
+    '- Planner: monthly view and **English** commits.',
+    '- Three questions were answered.',
+    '',
+    '## Yarın için',
+    '- Chess-Game: try it on the phone.',
+    '- Job-Hunt: apply to two roles.',
+    '',
+    '## Sistem notları',
+    '- A rule changed.',
+    '',
+    '---',
+    '[[Current Context]] · [[Heartbeats]]',
+  ].join('\n'));
+  const daily = latestDaily(v.root);
+  assert.deepEqual(daily.projects, [
+    { name: 'Chess-Game', done: ['moved the most: death screen in code'], next: ['try it on the phone.'] },
+    { name: 'Planner', done: ['monthly view and **English** commits.'], next: [] },
+    { name: 'Quiet', done: ['a small fix.'], next: [] },
+    { name: 'Job-Hunt', done: [], next: ['apply to two roles.'] },
+  ], 'a project without a summary line shows its sessions sentence; the trailing → [[link]] is dropped');
+  assert.deepEqual(daily.other, { done: ['Three questions were answered.'], next: [] });
+  assert.deepEqual(daily.system, ['A rule changed.'], 'the footer after --- is not a system note');
 });
 
 test('a day note with only one of the two sections shows just that one', () => {
   const v = vault();
   v.write('50-Daily/2026-12-03.md', '## Yarın için\n- rest\n');
-  assert.deepEqual(latestDaily(v.root), { date: '2026-12-03', summary: [], tomorrow: ['- rest'] });
+  const daily = latestDaily(v.root);
+  assert.deepEqual(daily.projects, []);
+  assert.deepEqual(daily.other, { done: [], next: ['rest'] });
 });
 
-test('only "- q-" lines become questions, split on " | ", the first three that are well formed', () => {
+test('only "- q-" lines become questions, split on " | ", the first five that are well formed', () => {
   const v = vault();
   v.write('90-AI/memory/working/Open Questions.md', QUESTIONS);
   const questions = openQuestions(v.root, v.inbox);
-  assert.deepEqual(questions.map((question) => question.id), ['q-20261203-interview', 'q-20261203-delivery', 'q-20261203-reply']);
+  assert.deepEqual(questions.map((question) => question.id), ['q-20261203-interview', 'q-20261203-delivery', 'q-20261203-reply', 'q-20261203-fourth', 'q-20261203-fifth']);
   assert.deepEqual(questions[0], { id: 'q-20261203-interview', text: 'How did the interview go?', project: 'Alpha-Case', since: '2026-11-24', answered: false });
 });
 
@@ -61,7 +101,7 @@ test('an answer becomes a new inbox note, and the question shows as answered wha
   assert.equal(writeAnswer(v.inbox, 'q-20261203-delivery', 'more', now), '2026-12-03-cevap-q-20261203-delivery-2.md', 'never overwrites');
   fs.renameSync(path.join(v.inbox, file), path.join(v.inbox, '2026-11-30-cevap-q-20261203-reply.md'));
   const answered = openQuestions(v.root, v.inbox).map((question) => [question.id, question.answered]);
-  assert.deepEqual(answered, [['q-20261203-interview', false], ['q-20261203-delivery', true], ['q-20261203-reply', true]]);
+  assert.deepEqual(answered.slice(0, 3), [['q-20261203-interview', false], ['q-20261203-delivery', true], ['q-20261203-reply', true]]);
 });
 
 test('nothing is written for an empty answer or a malformed id; the questions file is never touched', () => {

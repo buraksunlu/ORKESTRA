@@ -97,12 +97,18 @@ test('without the link nothing is written to the Claude folder', () => {
 test("Orkestra reads an English vault's day notes, questions and session notes", () => {
   const { vault, inbox } = setupVault({ place: place(), language: 'en' });
   const words = WORDS.en;
-  fs.writeFileSync(path.join(vault, '50-Daily/2026-01-02.md'), `## ${words.DAY_SUMMARY}\n- shipped\n\n## ${words.TOMORROW}\n- test it\n`);
+  const dayNote = `## ${words.AI_SESSIONS}\n- [[Alpha – ${words.PROJECT_NOTE}]] – work\n\n## ${words.DAY_SUMMARY}\n- Alpha: shipped\n\n## ${words.TOMORROW}\n- test it\n\n## ${words.SYSTEM_NOTES}\n- news\n`;
+  fs.writeFileSync(path.join(vault, '50-Daily/2026-01-02.md'), dayNote);
   const questions = path.join(vault, '90-AI/memory/working/Open Questions.md');
   fs.appendFileSync(questions, `\n- q-20260102-reply | Any reply? | ${words.Q_PROJECT}: Alpha | ${words.Q_OPEN}: 2026-01-01\n`);
   fs.writeFileSync(path.join(inbox, `2026-01-03-${words.ANSWER}-q-20260102-reply.md`), 'yes');
   const card = todayCard(vault, inbox);
-  assert.deepEqual(card.daily, { date: '2026-01-02', summary: ['- shipped'], tomorrow: ['- test it'] });
+  assert.deepEqual(card.daily, {
+    date: '2026-01-02',
+    projects: [{ name: 'Alpha', done: ['shipped'], next: [] }],
+    other: { done: [], next: ['test it'] },
+    system: ['news'],
+  });
   assert.deepEqual(card.questions, [{ id: 'q-20260102-reply', text: 'Any reply?', project: 'Alpha', since: '2026-01-01', answered: true }]);
   const note = `---\n${words.UPDATED_FIELD}: 2026-01-02\n---\n## ${words.ABOUT}\n- an app\n## ${words.SO_FAR}\n- old work\n## ${words.NEXT_STEP}\n- ship\n## ${words.LESSONS}\n- test first\n`;
   const summary = noteSummary(note, 'x.md');

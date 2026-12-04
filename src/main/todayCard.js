@@ -1,18 +1,23 @@
 'use strict';
 // The sidebar's "Bugün" card, read from the second-brain vault: the newest daily note's summary and plans for
-// tomorrow, the first open questions, and the evening round's state. An answer to a question is written as a
+// tomorrow grouped by project, its system notes, the first open questions, and the evening round's state. An answer to a question is written as a
 // new note in the vault's inbox; nothing else in the vault is changed.
 const fs = require('fs');
 const path = require('path');
 const { lastRun } = require('./eveningRound');
 
-const SUMMARY_LINES = 4;
-const QUESTION_LIMIT = 3;
+const QUESTION_LIMIT = 5;
 const DAILY_NAME = /^\d{4}-\d{2}-\d{2}\.md$/; // 50-Daily also holds weekly reviews; only day notes count
 const QUESTION_ID = /^q-[a-z0-9-]+$/;
 // The day note headings the card shows, exactly as the vault's daily notes write them: a vault set up in
 // Turkish or in English (vaultTemplate/words.json).
-const DAILY_SECTIONS = { summary: ['Gün özeti', 'Day summary'], tomorrow: ['Yarın için', 'For tomorrow'] };
+const DAILY_SECTIONS = { sessions: ['AI oturumları', 'AI sessions'], summary: ['Gün özeti', 'Day summary'], tomorrow: ['Yarın için', 'For tomorrow'], system: ['Sistem notları', 'System notes'] };
+// "- [[Orkestra – Oturum Notu]] – one sentence" (an AI sessions line): the project's name and the sentence.
+const SESSION_LINE = /\[\[([^\]|]+?) – [^\]]+\]\]\s*[–-]\s*(.*)$/;
+// "Orkestra: did this" (a summary or plans line that starts with a one-word project name and a colon).
+const PROJECT_PREFIX = /^([A-Za-z0-9][\w.-]*):\s+/;
+// The "→ [[note]]" a line ends with: a link for Obsidian, noise on the card.
+const TRAILING_LINK = /\s*→\s*\[\[[^\]]+\]\]\.?$/;
 // The word in an answer note's name, in the language Orkestra shows (either one counts as answered).
 const ANSWER_WORDS = { tr: 'cevap', en: 'answer' };
 
@@ -24,21 +29,82 @@ function readText(file) {
   }
 }
 
-// The non-empty lines under the heading "## <name>" (the first of `names` found), up to the next heading.
+// The non-empty lines under the heading "## <name>" (the first of `names` found), up to the next heading or the
+// "---" rule above a note's footer links.
 function section(text, names) {
   const lines = text.split('\n');
   const start = lines.findIndex((line) => names.some((name) => line.trim() === `## ${name}`));
   if (start < 0) return [];
   const found = [];
   for (const line of lines.slice(start + 1)) {
-    if (line.startsWith('## ')) break;
+    if (line.startsWith('## ') || line.trim() === '---') break;
     if (line.trim()) found.push(line.trim());
   }
   return found;
 }
 
-// The newest day note with a summary or plans for tomorrow: { date, summary, tomorrow }, or null. Today's note
-// stays nearly empty until the evening round fills it, so the day before is shown until then.
+// A day note bullet without its dash and its trailing "→ [[note]]" link.
+function bulletText(line) {
+  return line.replace(/^[-*]\s+/, '').replace(TRAILING_LINK, '').trim();
+}
+
+// The projects of the AI sessions section, in order: [{ name, sentence }].
+function sessionProjects(lines) {
+  const projects = [];
+  for (const line of lines) {
+    const match = line.match(SESSION_LINE);
+    if (match) projects.push({ name: match[1].trim(), sentence: bulletText(match[2]) });
+  }
+  return projects;
+}
+
+// The project a summary or plans line is about, and the line without the "Name:" in front: { name, text }.
+// A line that starts with a known project's name counts even without a colon (the name is then dropped too, as
+// the block shows it); name is null for the rest.
+function splitProject(text, knownNames) {
+  for (const name of knownNames) {
+    if (!text.startsWith(name)) continue;
+    const rest = text.slice(name.length);
+    if (rest.startsWith(':')) return { name, text: rest.slice(1).trim() };
+    if (rest.startsWith(' ')) return { name, text: rest.trim() };
+  }
+  const prefix = text.match(PROJECT_PREFIX);
+  if (prefix) return { name: prefix[1], text: text.slice(prefix[0].length) };
+  return { name: null, text };
+}
+
+// The day's summary and plans as one block per project: { projects: [{ name, done, next }], other: { done, next } }.
+// A project with no summary line shows its AI sessions sentence instead, so every project of the day is there.
+function groupByProject(sessions, summary, tomorrow) {
+  const projects = sessions.map((session) => ({ name: session.name, done: [], next: [] }));
+  const other = { done: [], next: [] };
+  const blockFor = (name) => {
+    if (!name) return other;
+    let block = projects.find((project) => project.name === name);
+    if (!block) {
+      block = { name, done: [], next: [] };
+      projects.push(block);
+    }
+    return block;
+  };
+  const knownNames = sessions.map((session) => session.name);
+  for (const line of summary) {
+    const { name, text } = splitProject(bulletText(line), knownNames);
+    blockFor(name).done.push(text);
+  }
+  for (const line of tomorrow) {
+    const { name, text } = splitProject(bulletText(line), knownNames);
+    blockFor(name).next.push(text);
+  }
+  for (const session of sessions) {
+    const block = blockFor(session.name);
+    if (!block.done.length && session.sentence) block.done.push(session.sentence);
+  }
+  return { projects: projects.filter((project) => project.done.length || project.next.length), other };
+}
+
+// The newest day note with a summary or plans for tomorrow: { date, projects, other, system }, or null. Today's
+// note stays nearly empty until the evening round fills it, so the day before is shown until then.
 function latestDaily(vault) {
   const folder = path.join(vault, '50-Daily');
   let names = [];
@@ -50,9 +116,12 @@ function latestDaily(vault) {
   names.sort().reverse();
   for (const name of names) {
     const text = readText(path.join(folder, name));
-    const summary = section(text, DAILY_SECTIONS.summary).slice(0, SUMMARY_LINES);
+    const summary = section(text, DAILY_SECTIONS.summary);
     const tomorrow = section(text, DAILY_SECTIONS.tomorrow);
-    if (summary.length || tomorrow.length) return { date: name.slice(0, 10), summary, tomorrow };
+    if (!summary.length && !tomorrow.length) continue;
+    const sessions = sessionProjects(section(text, DAILY_SECTIONS.sessions));
+    const system = section(text, DAILY_SECTIONS.system).map(bulletText);
+    return { date: name.slice(0, 10), ...groupByProject(sessions, summary, tomorrow), system };
   }
   return null;
 }

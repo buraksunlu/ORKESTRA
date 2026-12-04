@@ -1,6 +1,7 @@
 'use strict';
-// The "Bugün" card, read from the second-brain vault (main: todayCard.js): the newest day note's summary and
-// plans, the first open questions with a one-line answer box, and the evening round's state. It opens from the
+// The "Bugün" card, read from the second-brain vault (main: todayCard.js): the open questions with a one-line
+// answer box first, then the newest day note as one block per project (done, then tomorrow's step), its system
+// notes folded away, and the evening round's state. It opens from the
 // 📅 button at the bottom of the sidebar as a popover (closed by a click outside, like the other popovers) and
 // the button is hidden while no vault is chosen. Uses $, el, S, ork, toast, modelMenu and closeModelMenu.
 
@@ -42,20 +43,30 @@ async function redrawToday() {
 }
 
 function fillToday(box, card) {
-  box.replaceChildren(todayHead(card.round));
+  box.replaceChildren(todayHead(card));
   const body = el('div', 'today-body');
-  if (card.daily) body.appendChild(dailyPart(card.daily));
-  for (const question of card.questions) body.appendChild(questionPart(question, card.canAnswer));
+  if (card.questions.length) body.appendChild(questionsPart(card.questions, card.canAnswer));
+  if (card.daily) {
+    for (const project of card.daily.projects) body.appendChild(projectPart(project.name, project));
+    const other = card.daily.other;
+    if (other.done.length || other.next.length) body.appendChild(projectPart(translate('Genel'), other));
+    if (card.daily.system.length) body.appendChild(systemPart(card.daily.system));
+  }
   if (!body.children.length) body.appendChild(el('div', 'today-empty muted', translate('Kasada henüz gösterilecek bir şey yok.')));
   box.appendChild(body);
 }
 
-// The title row: "Bugün" and the evening round's state on the right.
-function todayHead(round) {
+// The title row: "Bugün", the day note's date, and the evening round's state on the right.
+function todayHead(card) {
   const head = el('div', 'today-head');
   head.appendChild(el('span', 'today-title', translate('Bugün')));
-  if (round) head.appendChild(el('span', `today-round ${round.status}`, roundText(round)));
+  if (card.daily) head.appendChild(el('span', 'today-date', shortDate(card.daily.date)));
+  if (card.round) head.appendChild(el('span', `today-round ${card.round.status}`, roundText(card.round)));
   return head;
+}
+
+function shortDate(isoDate) {
+  return new Date(`${isoDate}T12:00:00`).toLocaleDateString(I18n.locale(), { day: 'numeric', month: 'short' });
 }
 
 function roundText(round) {
@@ -66,44 +77,67 @@ function roundText(round) {
   return `${name} · ${time}`;
 }
 
-// Vault text in plain words: list dashes, bold marks and [[link|label]] brackets taken off.
+// Vault text in plain words: list dashes, bold marks, `code` ticks and [[link|label]] brackets taken off.
 function plainLine(line) {
   return line
     .replace(/^[-*]\s+/, '')
     .replace(/\*\*/g, '')
+    .replace(/`/g, '')
     .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
     .replace(/\[\[([^\]]+)\]\]/g, '$1');
 }
 
-function dailyPart(daily) {
-  const part = el('div', 'today-daily');
-  const date = new Date(`${daily.date}T12:00:00`).toLocaleDateString(I18n.locale(), { day: 'numeric', month: 'short' });
-  if (daily.summary.length) {
-    part.appendChild(el('div', 'today-sub', translate('Gün özeti · {date}', { date })));
-    for (const line of daily.summary) part.appendChild(dailyLine(plainLine(line)));
-  }
-  if (daily.tomorrow.length) {
-    part.appendChild(el('div', 'today-sub', translate('Yarın için')));
-    for (const line of daily.tomorrow) part.appendChild(dailyLine(`• ${plainLine(line)}`));
+// One project's block: its name, what was done, then each step for tomorrow after a "→ Yarın" label.
+function projectPart(name, block) {
+  const part = el('div', 'today-proj');
+  part.appendChild(el('div', 'today-proj-name', name));
+  for (const line of block.done) part.appendChild(el('div', 'today-line', plainLine(line)));
+  for (const line of block.next) {
+    const next = el('div', 'today-line today-next');
+    next.appendChild(el('span', 'today-next-label', translate('→ Yarın')));
+    next.appendChild(document.createTextNode(` ${plainLine(line)}`));
+    part.appendChild(next);
   }
   return part;
 }
 
-// A day note line, cut to two lines on the card; the whole line shows on hover.
-function dailyLine(text) {
-  const line = el('div', 'today-line', text);
-  line.title = text;
-  return line;
+// The day note's system notes, folded: they matter less than the work, so they open on a click.
+function systemPart(lines) {
+  const part = el('details', 'today-system');
+  part.appendChild(el('summary', null, translate('Sistem notları ({count})', { count: lines.length })));
+  for (const line of lines) part.appendChild(el('div', 'today-line', plainLine(line)));
+  return part;
+}
+
+// The questions in a framed box at the top, with how many still wait for an answer.
+function questionsPart(questions, canAnswer) {
+  const part = el('div', 'today-ask');
+  const waiting = questions.filter((question) => !question.answered).length;
+  const head = el('div', 'today-ask-head');
+  head.appendChild(el('span', null, translate('Senden bekleyenler')));
+  head.appendChild(el('span', 'today-count', `${waiting}/${questions.length}`));
+  part.appendChild(head);
+  for (const question of questions) part.appendChild(questionPart(question, canAnswer));
+  return part;
 }
 
 function questionPart(question, canAnswer) {
   const part = el('div', `today-q${question.answered ? ' answered' : ''}`);
   part.appendChild(el('div', 'today-q-text', question.text));
-  const meta = [question.project, question.since && translate('açık: {date}', { date: question.since })].filter(Boolean).join(' · ');
+  const meta = [question.project, question.since && daysOpen(question.since)].filter(Boolean).join(' · ');
   if (meta) part.appendChild(el('div', 'today-q-meta muted', meta));
   if (question.answered) part.appendChild(el('div', 'today-q-done', translate('✓ cevaplandı')));
   else if (canAnswer) part.appendChild(answerBox(question.id));
   return part;
+}
+
+// "13 gündür açık" for a question opened on 2026-11-21 and read on 2026-12-04.
+function daysOpen(since) {
+  const opened = new Date(`${since}T12:00:00`);
+  if (Number.isNaN(opened.getTime())) return '';
+  const days = Math.round((Date.now() - opened.getTime()) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return translate('bugün açıldı');
+  return translate('{days} gündür açık', { days });
 }
 
 // One line; Enter writes the answer as a new note in the vault's inbox.
