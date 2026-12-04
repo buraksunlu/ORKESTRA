@@ -272,9 +272,9 @@ textarea.input { font-family: var(--mono); font-size: 12.5px; }
 #toast { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); background: #1e242c; border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; z-index: 200; box-shadow: 0 8px 30px rgba(0,0,0,.4); max-width: 70vw; }
 
 /* Remote Control toggle in the pane header */
-.pane-head .rc { position: relative; flex-shrink: 0; width: 26px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; cursor: pointer; font-size: 12px; line-height: 18px; text-align: center; filter: grayscale(1); opacity: .5; transition: opacity .12s, filter .12s, border-color .12s; }
-.pane-head .rc:hover { opacity: .9; border-color: var(--muted); }
-.pane-head .rc.on { filter: none; opacity: 1; border-color: #3b6b2a; background: #17251a; }
+.pane-head .rc { position: relative; flex-shrink: 0; width: 26px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; opacity: .7; transition: opacity .12s, color .12s, border-color .12s; }
+.pane-head .rc:hover { opacity: 1; border-color: var(--muted); }
+.pane-head .rc.on { color: var(--green); opacity: 1; border-color: #3b6b2a; background: #17251a; }
 .pane-head .rc.on::after { content: ''; position: absolute; right: 2px; top: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 4px var(--green); }
 .pane-head .rc.busy { cursor: progress; animation: blink 1s ease-in-out infinite; }
 /* Switch asked for while Claude works: waits for the turn to end (app.js remoteAfterTurn) */
@@ -355,6 +355,9 @@ select.input { appearance: auto; padding: 6px 8px; }
 .cat-toggle { flex-shrink: 0; font: 10.5px var(--mono); color: var(--muted); background: #1a2027; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; cursor: pointer; }
 .cat-toggle:hover { color: var(--text); border-color: #3a4450; }
 
+/* Header buttons hold a line icon (icons.js) and sometimes a number: centered side by side. */
+.pane-head .icon { width: 13px; height: 13px; }
+.pane-head .hbtn, .pane-head .rc, .pane-head .clbtn, .pane-head .qbtn, .pane-head .wt-btn, .pane-head .dchip { display: inline-flex; align-items: center; justify-content: center; }
 .pane-head .hleft { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; overflow: hidden; }
 .pane-head .hright { min-width: 0; display: flex; align-items: center; gap: 6px; }
 /* Long text gives way with "…" so the buttons beside it stay on screen. */
@@ -448,7 +451,12 @@ select.input { appearance: auto; padding: 6px 8px; }
 .pane-head .cbtn:hover, .pane-head .qbtn:hover, .pane-head .clbtn:hover { color: var(--text); border-color: var(--muted); }
 .pane-head .cbtn.warm { color: var(--orange); border-color: #6a4527; background: #2a1f16; animation: ctxPulse 2.4s ease-in-out infinite; }
 .pane-head .cbtn.hot { color: #ff9a9c; border-color: #6b2f30; background: #2e1718; animation: ctxPulse 1.2s ease-in-out infinite; }
-.pane-head .advice { font: 11px var(--mono); flex-shrink: 0; cursor: default; white-space: nowrap; }
+.pane-head .advice { display: inline-flex; align-items: center; gap: 5px; font: 11px var(--mono); flex-shrink: 0; cursor: default; white-space: nowrap; }
+/* The advice level as a dot: green fresh, yellow ok, orange time to /clear, red time for a new chat. */
+.pane-head .advice::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.pane-head .advice.ok::before { background: var(--yellow); }
+.pane-head .advice.cold::before, .pane-head .advice.clear::before { background: var(--orange); }
+.pane-head .advice.new::before { background: var(--red); }
 .pane-head .advice.cold, .pane-head .advice.clear { color: var(--orange); }
 .pane-head .advice.new { color: #ff9a9c; font-weight: 600; }
 .pane-head .cbtn.busy { color: var(--blue); border-color: #2f5574; }

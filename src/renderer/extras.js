@@ -161,7 +161,7 @@ function renderDiffHead(key) {
   head.textContent = '';
   const left = el('div', 'hleft');
   left.appendChild(el('span', 'pname', `Δ ${s ? s.name : ''}`));
-  if (d && d.branch) left.appendChild(el('span', 'g', `🌿 ${d.branch}`));
+  if (d && d.branch) left.appendChild(setIcon(el('span', 'g'), 'branch', d.branch));
   if (d && d.files) {
     const add = d.files.reduce((a, f) => a + f.added, 0);
     const del = d.files.reduce((a, f) => a + f.removed, 0);
@@ -179,11 +179,12 @@ function renderDiffHead(key) {
       fn();
     };
     right.appendChild(b);
+    return b;
   };
   btn('A−', translate('Küçült (⌘-)'), () => zoomPane(key, -1));
   btn('A+', translate('Büyüt (⌘+)'), () => zoomPane(key, +1));
   btn('⟳', translate('Yenile'), () => loadDiff(key));
-  btn('–', translate('Kapat (⌘W)'), () => hidePane(key));
+  setIcon(btn('', translate('Kapat (⌘W)'), () => hidePane(key)), 'minus');
   head.append(left, right);
 }
 

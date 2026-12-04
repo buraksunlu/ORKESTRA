@@ -716,10 +716,10 @@ function headExtras(head, s) {
   const st = s.status || {};
   const warn = ctxWarn();
   const ctx = st.ctx;
-  // When to /clear or start a new chat (advice.js): emoji, plus a word once action is due.
+  // When to /clear or start a new chat (advice.js): a dot in the level's color, plus a word once action is due.
   const adv = !s.compacting && Advice.advise(ctx, st.cache);
   if (adv) {
-    const b = el('span', `advice ${adv.level}`, adv.label ? `${adv.emoji} ${adv.label}` : adv.emoji);
+    const b = el('span', `advice ${adv.level}`, adv.label);
     const cache = adv.cacheLeftMin != null ? translate('sıcak, {cacheLeftMin} dk kaldı', { cacheLeftMin: adv.cacheLeftMin }) : adv.cold ? translate('soğuk') : translate('bilinmiyor');
     b.title = `${adv.tip}\nContext: %${ctx} · Cache: ${cache}`;
     head.appendChild(b);
@@ -741,7 +741,7 @@ function headExtras(head, s) {
     compactMenu(c);
   };
   head.appendChild(c);
-  const clear = el('button', 'clbtn', '🧹');
+  const clear = setIcon(el('button', 'clbtn'), 'eraser');
   clear.title = translate('Sohbeti temizle (/clear): Claude yeni bir sohbetle başlar. Çalışıyorsa iş bitince.');
   clear.onclick = (e) => {
     e.stopPropagation();
@@ -749,7 +749,7 @@ function headExtras(head, s) {
   };
   head.appendChild(clear);
   const n = s.queue ? s.queue.length : 0;
-  const q = el('button', `qbtn${n ? ' has' : ''}${s.queuePaused && n ? ' paused' : ''}`, n ? `≡ ${n}` : '≡');
+  const q = setIcon(el('button', `qbtn${n ? ' has' : ''}${s.queuePaused && n ? ' paused' : ''}`), 'queue', n || '');
   q.title = n ? translate('Kuyrukta {n} iş{pausedNote} · ⌘⇧L', { n, pausedNote: s.queuePaused ? translate(' (duraklatıldı)') : '' }) : translate('Kuyruk: Claude bitirince sırayla gönderilecek işler · ⌘⇧L');
   // The page closes popovers on any mousedown outside them; kept off this button so a second click can close it.
   q.onmousedown = (e) => e.stopPropagation();

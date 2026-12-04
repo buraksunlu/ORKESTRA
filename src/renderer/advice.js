@@ -10,11 +10,11 @@ const Advice = (() => {
   // Built on each call so the texts follow the current language.
   function levels() {
     return {
-      fresh: { emoji: '🟢', label: '', tip: translate('Temiz, devam.') },
-      ok: { emoji: '🟡', label: '', tip: translate('Sorun yok, göz kulak ol.') },
-      cold: { emoji: '♻️', label: '/clear', tip: translate('Cache soğudu: bir sonraki mesaj bütün context\'i tam fiyattan yeniden yazar. İş bittiyse /clear daha ucuz.') },
-      clear: { emoji: '🟠', label: '/clear', tip: translate('Context doluyor: işi toparla, sonra /clear.') },
-      new: { emoji: '🔴', label: translate('yeni chat'), tip: translate('Context neredeyse dolu: yeni chat aç.') },
+      fresh: { label: '', tip: translate('Temiz, devam.') },
+      ok: { label: '', tip: translate('Sorun yok, göz kulak ol.') },
+      cold: { label: '/clear', tip: translate('Cache soğudu: bir sonraki mesaj bütün context\'i tam fiyattan yeniden yazar. İş bittiyse /clear daha ucuz.') },
+      clear: { label: '/clear', tip: translate('Context doluyor: işi toparla, sonra /clear.') },
+      new: { label: translate('yeni chat'), tip: translate('Context neredeyse dolu: yeni chat aç.') },
     };
   }
 

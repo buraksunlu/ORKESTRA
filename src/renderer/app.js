@@ -551,16 +551,16 @@ function renderHead(id) {
   };
   head.appendChild(pn);
   if (s.temporary) {
-    const mark = el('span', 'temp-mark', translate('🕶 Geçici'));
+    const mark = setIcon(el('span', 'temp-mark'), 'incognito', translate('Geçici')); // icons.js
     mark.title = translate('Listede yok, kaydedilmez; bölmeyi kapatınca oturum biter.');
     head.appendChild(mark);
   }
   if (s.git) {
-    const b = el('span', 'g', `🌿 ${s.git.branch}`);
+    const b = setIcon(el('span', 'g'), 'branch', s.git.branch);
     b.title = s.git.branch; // the label may be cut short with "…"
     head.appendChild(b);
     if (s.git.changed) {
-      const d = el('button', 'dchip', `✏️ ${s.git.changed}`);
+      const d = setIcon(el('button', 'dchip'), 'pencil', s.git.changed);
       d.title = translate('Değişiklikleri göster (⌘⇧D)');
       d.onclick = (e) => {
         e.stopPropagation();
@@ -571,13 +571,13 @@ function renderHead(id) {
   }
   const dl = dirLabel(s);
   if (dl !== s.name.split(' ⎇ ')[0] || s.worktree) {
-    const dir = el('span', 'dir', `📁 ${dl}`);
+    const dir = setIcon(el('span', 'dir'), 'folder', dl);
     dir.title = dl; // the label may be cut short with "…"
     head.appendChild(dir);
   }
   const st = s.status || {};
   if (st.model || s.model) {
-    const mb = el('button', `mchip${s.model || s.effort ? ' custom' : ''}`, `🤖 ${st.model || modelLabel(s.model)}${st.effort || s.effort ? ' · ' + (st.effort || s.effort) : ''} ▾`);
+    const mb = el('button', `mchip${s.model || s.effort ? ' custom' : ''}`, `${st.model || modelLabel(s.model)}${st.effort || s.effort ? ' · ' + (st.effort || s.effort) : ''} ▾`);
     mb.title = translate('Bu sohbetin modeli ve effort seviyesi');
     mb.onclick = (e) => {
       e.stopPropagation();
@@ -599,7 +599,7 @@ function renderHead(id) {
   if (s.alive) {
     // An antenna only; the state is in its look: grey = off, coloured with a green dot = on, blinking = switching.
     const waiting = remoteAfterTurn.has(id);
-    const rc = el('button', `rc${s.remote ? ' on' : ''}${s.rcBusy ? ' busy' : ''}${waiting ? ' waiting' : ''}`, '📡');
+    const rc = setIcon(el('button', `rc${s.remote ? ' on' : ''}${s.rcBusy ? ' busy' : ''}${waiting ? ' waiting' : ''}`), 'remote');
     rc.setAttribute('aria-label', s.remote ? translate('Remote Control açık') : translate('Remote Control kapalı'));
     rc.title = s.remote
       ? translate('Remote Control açık: claude.ai/code/{remote}\nKapatmak için tıkla. ⌥-tık: tarayıcıda aç.', { remote: s.remote })
@@ -614,7 +614,7 @@ function renderHead(id) {
     };
     head.appendChild(rc);
   }
-  const hide = el('button', 'hbtn', '–');
+  const hide = setIcon(el('button', 'hbtn'), 'minus');
   hide.title = translate('Ekrandan kaldır (⌘W)');
   hide.onclick = (e) => {
     e.stopPropagation();

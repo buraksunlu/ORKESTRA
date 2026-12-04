@@ -20,7 +20,7 @@ function worktreeHead(head, s) {
   if (!s.git) return;
   head.appendChild(worktreeButton(s));
   if (s.wt && s.wt.shared.length) {
-    const warning = el('span', 'wt-warn', translate('⚠ {sharedCount} ortak dosya', { sharedCount: s.wt.shared.length }));
+    const warning = setIcon(el('span', 'wt-warn'), 'alert', translate('{sharedCount} ortak dosya', { sharedCount: s.wt.shared.length }));
     warning.title = translate('Başka bir worktree ya da ana dal da bu dosyaları değiştiriyor:\n{files}', { files: sharedFilesText(s.wt.shared) });
     head.appendChild(warning);
   }
@@ -29,10 +29,10 @@ function worktreeHead(head, s) {
 }
 
 function worktreeButton(s) {
-  let text = '⎇';
-  if (s.wt) text = `⎇ ↑${s.wt.ahead}`;
-  else if (s.worktreeCount) text = `⎇ ${s.worktreeCount}`;
-  const button = el('button', `wt-btn${s.wt || s.worktreeCount ? ' on' : ''}`, text);
+  let label = '';
+  if (s.wt) label = `↑${s.wt.ahead}`;
+  else if (s.worktreeCount) label = String(s.worktreeCount);
+  const button = setIcon(el('button', `wt-btn${s.wt || s.worktreeCount ? ' on' : ''}`), 'fork', label);
   button.title = translate('Worktree\'ler: paralel ajan aç, ana dala al, sil');
   button.onclick = (event) => {
     event.stopPropagation();
