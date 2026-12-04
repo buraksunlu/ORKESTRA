@@ -341,23 +341,25 @@ select.input { appearance: auto; padding: 6px 8px; }
 
 /* sidebar groups (project categories) */
 /* A project category (categories.js): a framed card holding its sessions, with a faint blue wash at the top. */
-.cat { border: 1px solid var(--line); border-radius: 10px; margin: 4px 0 8px; padding: 0 3px 3px; background: linear-gradient(180deg, rgba(162,143,255,.05), transparent 46px); transition: border-color .15s, box-shadow .15s; }
+.cat { border: 1px solid var(--line); border-radius: 10px; margin: 4px 0 8px; padding: 0 3px 3px; background: rgba(255,255,255,.012); transition: border-color .15s, box-shadow .15s; }
 .cat:hover { border-color: #353344; }
 .cat.drop-into { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .cat.drop-before { box-shadow: 0 -2px 0 var(--accent); }
 .cat .row { margin-bottom: 2px; }
 .cat .row:last-child { margin-bottom: 0; }
-.cat-head { display: flex; align-items: center; gap: 6px; padding: 7px 6px 5px 8px; font-size: 11.5px; color: #aeabc0; cursor: grab; user-select: none; white-space: nowrap; overflow: hidden; }
+/* One line that never pushes its right side away: only the name gives way, with "…". */
+.cat-head { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 9px; font-size: 12px; cursor: grab; user-select: none; white-space: nowrap; }
 .cat-head:active { cursor: grabbing; }
-.cat-mark { color: var(--accent); font-size: 9px; }
-.cat-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
-.cat-count { font: 10px var(--mono); color: var(--muted); background: #1d1b26; border-radius: 8px; padding: 0 6px; }
-.cat-sum { margin-left: auto; display: flex; gap: 6px; font: 10.5px var(--mono); }
-.cat-sum .ask { color: var(--orange); }
-.cat-sum .done { color: var(--green); }
-.cat-sum .running { color: var(--yellow); }
-.cat-toggle { flex-shrink: 0; font: 10.5px var(--mono); color: var(--muted); background: #1d1b26; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; cursor: pointer; }
-.cat-toggle:hover { color: var(--text); border-color: #3f3c4e; }
+.cat-name { flex: 1 1 auto; min-width: 0; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.cat-sum { flex: none; display: flex; gap: 8px; font: 10.5px var(--mono); color: #aeabc0; }
+.cat-sum span { display: inline-flex; align-items: center; gap: 4px; }
+.cat-sum span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+.cat-sum .ask::before { background: var(--orange); }
+.cat-sum .done::before { background: var(--green); }
+.cat-sum .running::before { background: var(--yellow); }
+.cat-toggle { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 20px; font: 10.5px var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 0 4px 0 6px; cursor: pointer; }
+.cat-toggle:hover { color: var(--text); background: var(--panel-2); border-color: #3f3c4e; }
+.cat-toggle .icon { width: 12px; height: 12px; }
 
 /* Header buttons hold a line icon (icons.js) and sometimes a number: centered side by side. */
 .pane-head .icon { width: 13px; height: 13px; }

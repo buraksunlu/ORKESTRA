@@ -40,9 +40,7 @@ function categoryCard(group, displayOrder) {
 function categoryHeader(group) {
   const head = el('div', 'cat-head');
   head.draggable = true;
-  head.appendChild(el('span', 'cat-mark', '◆'));
   head.appendChild(el('span', 'cat-name', group.title));
-  head.appendChild(el('span', 'cat-count', String(group.items.length)));
   head.appendChild(categorySummary(group.items));
   if (group.items.length > 1) head.appendChild(categoryToggle(group));
   head.title = translate('Çift tık: yeniden adlandır · Sürükle: sırasını değiştir');
@@ -63,21 +61,23 @@ function categoryHeader(group) {
   return head;
 }
 
-// How many sessions ask, are done and are running: colored, so a closed card still tells what happens inside.
+// How many sessions ask, are done and are running, each as a dot in the state's color (the rows' rail colors)
+// and a number, so a closed card still tells what happens inside.
 function categorySummary(items) {
   const summary = el('span', 'cat-sum');
   const counts = { ask: 0, done: 0, running: 0 };
   for (const s of items) if (counts[s.state] != null) counts[s.state] += 1;
-  if (counts.ask) summary.appendChild(el('span', 'ask', `?${counts.ask}`));
-  if (counts.done) summary.appendChild(el('span', 'done', `✔${counts.done}`));
-  if (counts.running) summary.appendChild(el('span', 'running', `●${counts.running}`));
+  if (counts.ask) summary.appendChild(el('span', 'ask', String(counts.ask)));
+  if (counts.done) summary.appendChild(el('span', 'done', String(counts.done)));
+  if (counts.running) summary.appendChild(el('span', 'running', String(counts.running)));
   return summary;
 }
 
-// "+2 ▾" opens the other sessions; "▴" shows one again.
+// "+2" with a down chevron opens the other sessions; an up chevron shows one again.
 function categoryToggle(group) {
   const expanded = expandedCategories.has(group.key);
-  const button = el('button', 'cat-toggle', expanded ? '▴' : `+${group.items.length - 1} ▾`);
+  const button = el('button', 'cat-toggle', expanded ? '' : `+${group.items.length - 1}`);
+  button.insertAdjacentHTML('beforeend', iconMarkup(expanded ? 'chevronUp' : 'chevronDown')); // icons.js, static markup
   button.title = expanded ? translate('Yalnız birini göster') : translate('Hepsini göster');
   button.onclick = (event) => {
     event.stopPropagation();
