@@ -206,6 +206,14 @@ function saveSessionToBrain(s, reason, file) {
   saveDayToBrain({ onlyFiles: [file] }).then(reportBackgroundSave);
 }
 
+// Every hook event of every session, one line each, to see what leaves a finished session looking busy.
+function logHookTrace(s, kind, data) {
+  const tasks = data && Array.isArray(data.background_tasks) ? data.background_tasks.length : 0;
+  const detail = data ? data.source || data.trigger || data.notification_type || '' : '';
+  const line = `${new Date().toISOString()} ${s.name} ${kind} state=${s.state} tasks=${tasks} ${detail}`;
+  fs.appendFile(path.join(DATA, 'hook-trace.log'), line + '\n', () => {});
+}
+
 const CONTEXT_DIR = path.join(DATA, 'context');
 
 // The project summary a session starts with, as the file hook.sh prints (sessionContext.js); '' for none:
@@ -994,6 +1002,7 @@ app.whenReady().then(() => {
   mgr.on('waiting', onWaiting);
   mgr.on('notice', (text) => send('notice', text));
   mgr.on('brainSave', saveSessionToBrain);
+  mgr.on('hookTrace', logHookTrace);
   mgr.on('turnDone', shareFinishedTurn);
   mgr.on('promptSent', (s) => (s.sharedWaiting = null));
   mgr.on('limit', (s, hit) => {

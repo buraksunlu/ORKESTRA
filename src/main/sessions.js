@@ -518,6 +518,7 @@ class SessionManager extends EventEmitter {
   handleEvent({ session, kind, data }) {
     const s = this.sessions.get(session);
     if (!s) return;
+    if (kind !== 'status') this.emit('hookTrace', s, kind, data); // kept for a while to find why a finished session can look busy
     if (kind !== 'status') s.slashAt = 0; // a hook arrived: the slash command we typed is being handled
     if (data && data.session_id && data.session_id !== s.claudeId) s.claudeId = data.session_id;
     if (kind === 'status') {
