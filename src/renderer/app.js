@@ -237,9 +237,12 @@ function sessionGroups({ hideWorkspaceMembers = true } = {}) {
   return groups;
 }
 
-// The row's state line. While Claude works it is a spinner and a clock that goes on every second
-// (tickRunningClocks); waiting on background work and every other state keep their text.
+// The row's second line, or null when the last message takes its place (an idle or finished session that has
+// one; rowExtras draws it). While Claude works it is a spinner and a clock that goes on every second
+// (tickRunningClocks); waiting on background work and the other states keep their text.
 function statusLine(s) {
+  const quiet = (s.state === 'idle' || s.state === 'done') && s.lastMsg;
+  if (quiet) return null;
   const working = s.state === 'running' && !(s.bg && s.bg.length);
   if (!working) return el('div', 'l3', stateText(s));
   const line = el('div', 'l3 working');
@@ -261,6 +264,40 @@ function runClock(since) {
   return `${minutes}:${seconds}`;
 }
 
+// "şimdi", "5 dk", "3 sa", "2 g": how long a session has been in its state, short enough for the row's corner.
+function shortAgo(ms) {
+  const minutes = Math.floor(Math.max(0, Date.now() - ms) / 60000);
+  if (minutes < 1) return translate('şimdi');
+  if (minutes < 60) return translate('{minutes} dk', { minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return translate('{hours} sa', { hours });
+  return translate('{days} g', { days: Math.floor(hours / 24) });
+}
+
+// The right side of a row's first line: the branch and its changed files (a click opens the diff), Remote
+// Control and worktree marks, and how long the session has been in its state. Done and asking need no word
+// here: the dot's color and the row's glow tell them.
+function rowMeta(s) {
+  const meta = el('span', 'meta');
+  const g = s.git;
+  const where = el('span', 'where', g ? g.branch : dirLabel(s));
+  if (g && g.changed) {
+    where.classList.add('has-diff');
+    where.title = translate('Değişiklikleri göster (⌘⇧D)');
+    where.onclick = (e) => {
+      e.stopPropagation();
+      openDiff(s.id);
+    };
+  }
+  meta.appendChild(where);
+  if (g && g.changed) meta.appendChild(el('span', 'changed', `✎${g.changed}`));
+  let marks = s.remote ? ' 📡' : '';
+  if (typeof worktreeRowMark === 'function') marks += worktreeRowMark(s); // ⎇ ↑n ⚠ (worktrees.js)
+  if (marks.trim()) meta.appendChild(el('span', 'marks', marks.trim()));
+  if (s.state !== 'running') meta.appendChild(el('span', 'ago', shortAgo(s.since)));
+  return meta;
+}
+
 // Only the clocks' text changes each second; the list itself is not redrawn.
 function tickRunningClocks() {
   document.querySelectorAll('.run-clock').forEach((clock) => (clock.textContent = runClock(Number(clock.dataset.since))));
@@ -274,28 +311,15 @@ function sessionRow(s, num) {
   row.draggable = true;
   row.dataset.id = s.id;
   row.appendChild(el('span', 'dot'));
-  const nameLine = el('div', 'name', `${num <= 9 ? num + '  ' : ''}${s.name}`);
+  if (num <= 9) row.appendChild(el('span', 'num', String(num))); // its ⌘1-9 key
+  const top = el('div', 'top');
+  const nameLine = el('div', 'name', s.name);
   if (s.unpluggedDisk) nameLine.appendChild(diskMark(s.unpluggedDisk));
-  row.appendChild(nameLine);
-  const badge = { done: translate('bitti'), ask: translate('izin') }[s.state];
-  if (badge) row.appendChild(el('span', 'badge', badge));
-  const g = s.git;
-  let l2 = g ? `🌿 ${g.branch}${g.changed ? `  ✏️ ${g.changed}` : ''}` : `📁 ${dirLabel(s)}`;
-  if (s.remote) l2 += '  📡';
-  if (typeof worktreeRowMark === 'function') l2 += worktreeRowMark(s); // ⎇ ↑n ⚠ (worktrees.js)
-  const l2el = el('div', 'l2', l2);
-  if (g && g.changed) {
-    l2el.classList.add('has-diff');
-    l2el.title = translate('Değişiklikleri göster (⌘⇧D)');
-    l2el.onclick = (e) => {
-      e.stopPropagation();
-      openDiff(s.id);
-    };
-  }
-  row.appendChild(l2el);
-  const l3 = statusLine(s);
-  if (s.bg && s.bg.length) l3.title = bgTitle(s);
-  row.appendChild(l3);
+  top.append(nameLine, rowMeta(s));
+  row.appendChild(top);
+  const line = statusLine(s);
+  if (line && s.bg && s.bg.length) line.title = bgTitle(s);
+  if (line) row.appendChild(line);
   if (typeof rowExtras === 'function') rowExtras(row, s);
   if (typeof rowFlow === 'function') rowFlow(row, s); // queue and limit lines (flow.js)
   if (s.state === 'exited') {
