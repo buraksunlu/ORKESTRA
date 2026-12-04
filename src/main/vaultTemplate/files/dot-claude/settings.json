@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/90-AI/scripts/vault_commit.sh\" \"Vault session\""
+          }
+        ]
+      }
+    ]
+  }
+}

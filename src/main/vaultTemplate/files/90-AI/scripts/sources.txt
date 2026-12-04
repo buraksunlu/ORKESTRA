@@ -1,0 +1,3 @@
+# Projects to scan besides the folders under ~/Projects (scan_projects.py scans those automatically).
+# One line per project:  name | path | note     (~/ paths work; the AI adds lines, no need to edit by hand)
+# A path that is missing tonight (an external disk not plugged in) shows "PATH NOT FOUND"; that is normal.
