@@ -238,8 +238,8 @@ function sessionGroups({ hideWorkspaceMembers = true } = {}) {
 }
 
 // The row's second line, or null when the last message takes its place (an idle or finished session that has
-// one; rowExtras draws it). While Claude works it is a spinner and a clock that goes on every second
-// (tickRunningClocks); waiting on background work and the other states keep their text.
+// one; rowExtras draws it). While Claude works it is a spinner and the word (its clock is in the row's corner,
+// rowTime); waiting on background work and the other states keep their text.
 function statusLine(s) {
   const quiet = (s.state === 'idle' || s.state === 'done') && s.lastMsg;
   if (quiet) return null;
@@ -248,9 +248,6 @@ function statusLine(s) {
   const line = el('div', 'l3 working');
   line.appendChild(el('span', 'spinner'));
   line.appendChild(el('span', null, translate('çalışıyor')));
-  const clock = el('span', 'run-clock', runClock(s.since));
-  clock.dataset.since = String(s.since);
-  line.appendChild(clock);
   return line;
 }
 
@@ -274,28 +271,62 @@ function shortAgo(ms) {
   return translate('{days} g', { days: Math.floor(hours / 24) });
 }
 
-// The right side of a row's first line: the branch and its changed files (a click opens the diff), Remote
-// Control and worktree marks, and how long the session has been in its state. Done and asking need no word
-// here: the dot's color and the row's glow tell them.
-function rowMeta(s) {
-  const meta = el('span', 'meta');
+// The corner of a row's first line: a clock that goes on every second while Claude works (tickRunningClocks),
+// else how long the session has been in its state.
+function rowTime(s) {
+  if (s.state !== 'running') return el('span', 'ago', shortAgo(s.since));
+  const clock = el('span', 'run-clock', runClock(s.since));
+  clock.dataset.since = String(s.since);
+  return clock;
+}
+
+// A rounded square with the project's initials in its own color, the state dot on its corner and the ⌘1-9
+// number on the other: sessions of one project look alike, different projects tell apart at a glance.
+function projectAvatar(s, num) {
+  const avatar = el('span', 'avatar', projectInitials(s.name));
+  const hue = projectHue(s.cwd);
+  avatar.style.background = `hsl(${hue} 35% 20%)`;
+  avatar.style.color = `hsl(${hue} 75% 74%)`;
+  avatar.appendChild(el('span', 'dot'));
+  if (num <= 9) avatar.appendChild(el('span', 'num', String(num)));
+  return avatar;
+}
+
+// "Chess-Game-Kit" → "CK", "Home Lab" → "HL", "Orkestra" → "Or".
+function projectInitials(name) {
+  const words = String(name).split(/[\s\-_.]+/).filter(Boolean);
+  if (!words.length) return '?';
+  if (words.length === 1) return words[0].charAt(0).toUpperCase() + words[0].charAt(1);
+  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
+}
+
+// A hue from the folder's name, the same on every run, so a project keeps its color.
+function projectHue(folder) {
+  const name = String(folder).split('/').pop();
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + character.codePointAt(0)) % 360;
+  return hash;
+}
+
+// Small pills under the message: the branch unless it is the main one, the changed files (a click opens the
+// diff), Remote Control and worktree marks. Null when there is none.
+function rowChips(s) {
+  const chips = el('div', 'row-chips');
   const g = s.git;
-  const where = el('span', 'where', g ? g.branch : dirLabel(s));
+  if (g && g.branch !== 'main' && g.branch !== 'master') chips.appendChild(el('span', 'pill', `⎇ ${g.branch}`));
   if (g && g.changed) {
-    where.classList.add('has-diff');
-    where.title = translate('Değişiklikleri göster (⌘⇧D)');
-    where.onclick = (e) => {
+    const changed = el('span', 'pill changed', `✎ ${g.changed}`);
+    changed.title = translate('Değişiklikleri göster (⌘⇧D)');
+    changed.onclick = (e) => {
       e.stopPropagation();
       openDiff(s.id);
     };
+    chips.appendChild(changed);
   }
-  meta.appendChild(where);
-  if (g && g.changed) meta.appendChild(el('span', 'changed', `✎${g.changed}`));
-  let marks = s.remote ? ' 📡' : '';
-  if (typeof worktreeRowMark === 'function') marks += worktreeRowMark(s); // ⎇ ↑n ⚠ (worktrees.js)
-  if (marks.trim()) meta.appendChild(el('span', 'marks', marks.trim()));
-  if (s.state !== 'running') meta.appendChild(el('span', 'ago', shortAgo(s.since)));
-  return meta;
+  if (s.remote) chips.appendChild(el('span', 'pill', '📡'));
+  const worktree = typeof worktreeRowMark === 'function' ? worktreeRowMark(s).trim() : ''; // ⎇ ↑n ⚠ (worktrees.js)
+  if (worktree) chips.appendChild(el('span', 'pill', worktree));
+  return chips.children.length ? chips : null;
 }
 
 // Only the clocks' text changes each second; the list itself is not redrawn.
@@ -310,17 +341,19 @@ function sessionRow(s, num) {
   if (S.selected.has(s.id)) row.classList.add('selected');
   row.draggable = true;
   row.dataset.id = s.id;
-  row.appendChild(el('span', 'dot'));
-  if (num <= 9) row.appendChild(el('span', 'num', String(num))); // its ⌘1-9 key
+  row.appendChild(projectAvatar(s, num));
   const top = el('div', 'top');
   const nameLine = el('div', 'name', s.name);
+  nameLine.title = s.name;
   if (s.unpluggedDisk) nameLine.appendChild(diskMark(s.unpluggedDisk));
-  top.append(nameLine, rowMeta(s));
+  top.append(nameLine, rowTime(s));
   row.appendChild(top);
   const line = statusLine(s);
   if (line && s.bg && s.bg.length) line.title = bgTitle(s);
   if (line) row.appendChild(line);
   if (typeof rowExtras === 'function') rowExtras(row, s);
+  const chips = rowChips(s);
+  if (chips) row.appendChild(chips);
   if (typeof rowFlow === 'function') rowFlow(row, s); // queue and limit lines (flow.js)
   if (s.state === 'exited') {
     const b = el('button', 'restart', translate('↻ yeniden başlat'));
