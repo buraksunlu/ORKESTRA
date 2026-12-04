@@ -218,13 +218,22 @@ async function writeChunk(parts, day, run) {
 }
 
 // Oldest day first, so a stop part-way leaves only the newest work for the next run.
+// The chunks are listed first so `onProgress` can say how many of them are written.
 async function writeDays(days, run) {
+  const chunks = [];
   for (const { day, projects } of days) {
-    for (const parts of planCalls(projects)) {
-      if (run.signal && run.signal.aborted) throw new Error('stopped');
-      await writeChunk(parts, day, run);
-    }
+    for (const parts of planCalls(projects)) chunks.push({ parts, day });
   }
+  reportProgress(run, 0, chunks.length);
+  for (let index = 0; index < chunks.length; index++) {
+    if (run.signal && run.signal.aborted) throw new Error('stopped');
+    await writeChunk(chunks[index].parts, chunks[index].day, run);
+    reportProgress(run, index + 1, chunks.length);
+  }
+}
+
+function reportProgress(run, done, total) {
+  if (run.onProgress) run.onProgress({ done, total });
 }
 
 // Waits for `work` at most `limitMs` (quitting): resolves with its result, or { error: 'timeout' } past the limit.
@@ -247,10 +256,11 @@ function readRules(rulesFile) {
 
 // settings: { vault, inbox, rulesFile, language, model }.
 // tools: { claude, PATH, env, tmpDir, transcripts() → [{ full, mtime }], saveProgress(progress), temporary? }.
-// options: progress (as last saved), now, onlyFiles (save just these record files), signal (stops the run).
+// options: progress (as last saved), now, onlyFiles (save just these record files), signal (stops the run),
+// onProgress({ done, total }) (model calls written so far, out of how many).
 // Resolves with { notes: [{ project, file }], projects: [names read], costUsd, tooOld, error? }; on an error the
 // notes written before it are kept and their progress saved.
-async function saveDay(settings, tools, { progress: saved, now = Date.now(), onlyFiles = null, signal = null } = {}) {
+async function saveDay(settings, tools, { progress: saved, now = Date.now(), onlyFiles = null, signal = null, onProgress = null } = {}) {
   if (!settings.vault || !settings.inbox || !fs.existsSync(settings.inbox)) return { error: 'no-inbox' };
   const progress = loadProgress(saved, now);
   let transcripts = tools.transcripts();
@@ -264,7 +274,7 @@ async function saveDay(settings, tools, { progress: saved, now = Date.now(), onl
     for (const project of day.projects) projects.add(project.name);
   }
   const result = { notes: [], projects: [...projects], costUsd: 0, tooOld };
-  const run = { settings, tools, progress, result, signal, rules: readRules(settings.rulesFile) };
+  const run = { settings, tools, progress, result, signal, onProgress, rules: readRules(settings.rulesFile) };
   try {
     await writeDays(days, run);
   } catch (error) {

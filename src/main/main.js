@@ -18,6 +18,7 @@ const I18n = require('../shared/i18n');
 const { translate } = I18n;
 const { searchConversations, allTranscripts } = require('./search');
 const brainExport = require('./brainExport');
+const { openQuitSaveWindow } = require('./quitSaveWindow');
 const sessionContext = require('./sessionContext');
 const eveningRound = require('./eveningRound');
 const todayCard = require('./todayCard');
@@ -147,12 +148,46 @@ app.on('before-quit', (e) => {
   // is stopped: work not written keeps its place and goes into the next save.
   e.preventDefault();
   savedDayOnQuit = true;
-  notifyInfo(translate('🧠 Gün kaydediliyor'), translate('Orkestra notlar yazılınca kapanacak (en fazla {seconds} sn).', { seconds: QUIT_SAVE_LIMIT_MS / 1000 }));
-  brainExport.finishWithin(saveDayToBrain(), QUIT_SAVE_LIMIT_MS).then(() => {
+  saveDayThenQuit();
+});
+
+// The main window goes away at once; a small window with a bar shows the save until the app really quits.
+function saveDayThenQuit() {
+  if (win && !win.isDestroyed()) win.hide();
+  const savingWindow = openQuitSaveWindow();
+  const startedAt = Date.now();
+  let progress = null;
+  const refresh = () => savingWindow.update(quitSaveStatus(progress, startedAt));
+  refresh();
+  const ticker = setInterval(refresh, 1000);
+  const onProgress = (latest) => {
+    progress = latest;
+    refresh();
+  };
+  brainExport.finishWithin(saveDayToBrain({ onProgress }), QUIT_SAVE_LIMIT_MS).then(() => {
+    clearInterval(ticker);
     brainStopper.abort();
+    savingWindow.close();
     app.quit();
   });
-});
+}
+
+// What the quit-save window says. progress: { done, total } note calls, null while the conversations are read.
+function quitSaveStatus(progress, startedAt) {
+  const secondsLeft = Math.max(0, Math.ceil((QUIT_SAVE_LIMIT_MS - (Date.now() - startedAt)) / 1000));
+  let detail = translate('Konuşmalar okunuyor…');
+  let fraction = 0;
+  if (progress && progress.total) {
+    detail = translate('Notlar yazılıyor: {done}/{total}', { done: progress.done, total: progress.total });
+    fraction = progress.done / progress.total;
+  }
+  return {
+    title: translate('🧠 Gün kaydediliyor'),
+    detail,
+    remaining: translate('En fazla {seconds} sn. Kapanmasını bekle, zorla kapatma.', { seconds: secondsLeft }),
+    fraction,
+  };
+}
 
 app.on('will-quit', () => {
   if (inbox) inbox.stop();
@@ -248,7 +283,8 @@ function writeBrainState(progress) {
 
 // Writes Claude Code work not yet in a note into the vault's inbox, after any save already running.
 // onlyFiles: just these conversation records (one session's).
-function saveDayToBrain({ onlyFiles = null } = {}) {
+// onProgress: told how many note calls are done, out of how many (the quit window's bar).
+function saveDayToBrain({ onlyFiles = null, onProgress = null } = {}) {
   const settings = { vault: pref('brainVault'), inbox: pref('brainInbox'), rulesFile: pref('brainRules'), language: currentLanguage(), model: pref('brainModel') };
   const tools = {
     claude: mgr.ctx.claude,
@@ -258,7 +294,7 @@ function saveDayToBrain({ onlyFiles = null } = {}) {
     transcripts: allTranscripts.bind(null, path.join(os.homedir(), '.claude', 'projects')),
     saveProgress: writeBrainState,
   };
-  const save = () => brainExport.saveDay(settings, tools, { progress: readBrainState(), onlyFiles, signal: brainStopper.signal }).catch((error) => ({ error: error.message }));
+  const save = () => brainExport.saveDay(settings, tools, { progress: readBrainState(), onlyFiles, signal: brainStopper.signal, onProgress }).catch((error) => ({ error: error.message }));
   const result = brainQueue.then(save);
   brainQueue = result;
   return result;

@@ -207,6 +207,14 @@ test("each day's work is written under that day's date, and a second save finds 
   assert.equal(run.calls().length, 2, 'no model call without new work');
 });
 
+test('a save reports how many note calls are written, out of how many (the quit window bar)', async () => {
+  const run = setup([twoDaysOfAlpha()]);
+  run.box.progress = { floor: DEC1 - DAY_MS };
+  const reports = [];
+  await run.save({ onProgress: (progress) => reports.push(progress) });
+  assert.deepEqual(reports, [{ done: 0, total: 2 }, { done: 1, total: 2 }, { done: 2, total: 2 }]);
+});
+
 test('a failed call (usage limit) keeps its work for the next save; days before it stay saved', async () => {
   const alpha = twoDaysOfAlpha();
   const run = setup([alpha], { failDate: '2026-12-03' });
