@@ -114,7 +114,8 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .row .pill.changed:hover { border-color: var(--yellow); }
 /* An idle or finished session's numbers (rowStats in app.js): model, context bar, cost. The prompt cache is a pill. */
 .row .row-stats { display: flex; align-items: center; gap: 8px; margin-top: 5px; min-width: 0; padding-right: 20px; font: 10px/16px var(--mono); color: #908da1; white-space: nowrap; overflow: hidden; }
-.row .stat-model { flex-shrink: 0; color: #b9a8ff; background: #1e1a2d; border: 1px solid #2e2745; border-radius: 6px; padding: 0 6px; }
+/* The model is information, not a state or an action: a neutral label. */
+.row .stat-model { flex-shrink: 0; color: #b0abc4; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
 .row .stat-ctx { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; }
 .row .ctx-track { width: 34px; height: 4px; border-radius: 2px; background: #282634; overflow: hidden; }
 .row .ctx-fill { display: block; height: 100%; border-radius: 2px; background: var(--green); }
@@ -287,9 +288,9 @@ textarea.input { font-family: var(--mono); font-size: 12.5px; }
 .np-rc input { accent-color: #85df5e; }
 
 /* model / effort menu */
-.pane-head .mchip { border: 1px solid transparent; background: transparent; color: var(--accent); font: 11.5px var(--mono); border-radius: 8px; padding: 0 6px; cursor: pointer; line-height: 18px; }
-.pane-head .mchip:hover { border-color: #393062; background: #1c182d; }
-.pane-head .mchip.custom { border-color: #393062; }
+.pane-head .mchip { border: 1px solid transparent; background: transparent; color: #b0abc4; font: 11.5px var(--mono); border-radius: 8px; padding: 0 6px; cursor: pointer; line-height: 18px; }
+.pane-head .mchip:hover { color: var(--text); border-color: var(--line); background: var(--panel-2); }
+.pane-head .mchip.custom { border-color: var(--line); }
 .popover { position: fixed; z-index: 150; width: 300px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; box-shadow: 0 16px 50px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 4px; }
 .pop-title { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 6px 4px 2px; }
 .pop-item { padding: 6px 8px; border-radius: 7px; cursor: pointer; border: 1px solid transparent; }
