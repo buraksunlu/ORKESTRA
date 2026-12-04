@@ -143,12 +143,11 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .st-ask .dot { background: var(--orange); }
 .st-exited { opacity: .55; }
 .st-exited .dot { background: transparent; border: 1px solid var(--muted); }
-.row.st-done { animation: rowGlowG 1.8s ease-in-out infinite; }
-.row.st-ask { animation: rowGlowO .9s ease-in-out infinite; }
+/* Done is told by the green rail alone; a question breathes slowly, so it is seen without flashing. */
+.row.st-ask { animation: askBreath 2.4s ease-in-out infinite; }
 
 @keyframes blink { 50% { opacity: .35; } }
-@keyframes rowGlowG { 0%,100% { box-shadow: 0 0 0 1px rgba(133,223,94,.25); } 50% { box-shadow: 0 0 10px 1px rgba(133,223,94,.55), 0 0 0 1px rgba(133,223,94,.7); } }
-@keyframes rowGlowO { 0%,100% { box-shadow: 0 0 0 1px rgba(242,168,106,.3); } 50% { box-shadow: 0 0 10px 1px rgba(242,168,106,.7), 0 0 0 1px rgba(242,168,106,.9); } }
+@keyframes askBreath { 0%,100% { box-shadow: inset 0 0 0 1px rgba(242,168,106,.3); } 50% { box-shadow: inset 0 0 0 1px rgba(242,168,106,.85); } }
 
 /* ---------------------------------------------------------------- stage */
 #stage { grid-row: 1; grid-column: 2; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -192,11 +191,11 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 
 .pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--term-bg); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; transition: border-color .15s; }
 .pane.focused { border-color: var(--accent); }
-.pane.st-done { border-color: var(--green); animation: paneGlowG 1.8s ease-in-out infinite; }
-.pane.st-ask { border-color: var(--orange); animation: paneGlowO .9s ease-in-out infinite; }
+/* A finished pane gets a green border; one with a question an orange border with a soft, slow halo. */
+.pane.st-done { border-color: var(--green); }
+.pane.st-ask { border-color: var(--orange); animation: paneAsk 2.4s ease-in-out infinite; }
 .pane.drop-target { outline: 2px dashed var(--accent); outline-offset: -4px; }
-@keyframes paneGlowG { 0%,100% { box-shadow: 0 0 4px 1px rgba(133,223,94,.3); } 50% { box-shadow: 0 0 22px 5px rgba(133,223,94,.75); } }
-@keyframes paneGlowO { 0%,100% { box-shadow: 0 0 4px 1px rgba(242,168,106,.35); } 50% { box-shadow: 0 0 22px 6px rgba(242,168,106,.9); } }
+@keyframes paneAsk { 0%,100% { box-shadow: 0 0 0 0 rgba(242,168,106,0); } 50% { box-shadow: 0 0 0 3px rgba(242,168,106,.2); } }
 
 .pane-head { display: flex; align-items: center; gap: 12px; padding: 5px 10px; background: #181720; border-bottom: 1px solid var(--line); font: 11.5px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; flex-shrink: 0; }
 .pane-head .pname { flex-shrink: 0; max-width: 40%; color: var(--text); font-weight: 600; font-family: var(--sans); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
@@ -396,8 +395,7 @@ select.input { appearance: auto; padding: 6px 8px; }
 .sp-row { display: flex; align-items: center; gap: 6px; padding: 6px; margin-top: 2px; font-size: 12.5px; color: var(--text); border: 1px solid transparent; border-radius: 7px; cursor: pointer; white-space: nowrap; overflow: hidden; }
 .sp-row:hover { background: var(--panel-2); }
 .sp-row.on { border-color: var(--accent); background: #201d31; }
-.sp-row.st-done { animation: rowGlowG 1.8s ease-in-out infinite; }
-.sp-row.st-ask { animation: rowGlowO .9s ease-in-out infinite; }
+.sp-row.st-ask { animation: askBreath 2.4s ease-in-out infinite; }
 .sp-row .caret { color: var(--muted); width: 12px; font-size: 10px; text-align: center; }
 .sp-row .sp-name { font-weight: 600; }
 .sp-row .sp-dots { margin-left: auto; }
