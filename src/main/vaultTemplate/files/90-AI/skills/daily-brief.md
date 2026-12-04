@@ -19,8 +19,8 @@ trigger: "evening round step 5 ([[scheduled-run]]) / /daily-brief"
    - [[Current Context]].
 3. Fill the sections ({{CONTENT_LANGUAGE}}, short):
    - **{{AI_SESSIONS}}** — one line per project: `- [[<Project> – {{PROJECT_NOTE}}]] – <one sentence>`. Projects updated only by the evening round's scan ([[scheduled-run]] step 2b) get the prefix "({{SCAN}})".
-   - **{{DAY_SUMMARY}}** — ≤6 bullets: what got done, decisions, lessons (with wikilinks). Quiet day → one line saying so.
-   - **{{TOMORROW}}** — ≤3 plain bullets from the projects' "{{NEXT_STEP}}" (suggestions, not tasks to tick).
+   - **{{DAY_SUMMARY}}** — one bullet per project that moved today, starting with the project's name and a colon (`- <Project>: …`; Orkestra's "Today" card groups the day by it): 2–3 sentences on what got done, the decisions and why, and what is still untested or waiting, with wikilinks. Up to 8 bullets; something not about one project gets its own bullet without a name. Quiet day → one line saying so.
+   - **{{TOMORROW}}** — one plain bullet per active project, `- <Project>: <next step>`, from its "{{NEXT_STEP}}" (suggestions, not tasks to tick); up to 5.
    - **{{SYSTEM_NOTES}}** — news only: a new failure, a missed day, a decision the AI took on its own, a change to [[{{FOR_CLAUDE}}]]. Recurring known conditions go only to the log and [[Heartbeats]].
    - **Leave out every section that has no content**, `{{AI_SESSIONS}}` included. A quiet day keeps only `## {{DAY_SUMMARY}}` with one line.
    - Delete the template's HTML comment lines.

@@ -28,7 +28,7 @@ Project scan (git) ────────────────────�
 
 **How Claude adapts to you:** when you say something like "no, not like that" or "explain it shorter", Orkestra writes it into the note's `## Signals from the user` section. The evening round folds it into [[for-claude]]. If you chose to link it at setup, every new Claude session reads that page.
 
-**Orkestra's 📅 "Today" card:** the latest day's summary, suggestions for tomorrow, at most 3 open questions and the evening round's state. Answer a question in one line; the answer is written into `00-Inbox/` as a note and the evening round applies it.
+**Orkestra's 📅 "Today" card:** at most 5 open questions at the top, then the latest day's summary and suggestions for tomorrow project by project, then its system notes and the evening round's state. Answer a question in one line; the answer is written into `00-Inbox/` as a note and the evening round applies it.
 
 **Project summary for new sessions:** when Orkestra opens a session, it gives Claude a short summary of the project's Session Note (what the project is, unfinished work, next step, relevant lessons).
 
