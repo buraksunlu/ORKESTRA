@@ -183,7 +183,7 @@ function settingsFor(item) {
 // (redrawing would take the focus out of the time box being typed in).
 function jobSettingsPanel(settings, onChange, onTimeSet) {
   const panel = el('div', 'q-settings');
-  panel.appendChild(settingRow(translate('Ne zaman'), whenPicker(settings.when, onChange, 'q-item-time', onTimeSet)));
+  panel.appendChild(jobSettingRow(translate('Ne zaman'), whenPicker(settings.when, onChange, 'q-item-time', onTimeSet)));
 
   const models = [[null, translate('Model aynı kalsın')], ...modelChoices().filter((m) => m.alias).map((m) => [m.alias, m.label])];
   const efforts = [[null, translate('Effort aynı kalsın')], ...EFFORTS.filter(Boolean).map((effort) => [effort, `effort: ${effort}`])];
@@ -192,16 +192,16 @@ function jobSettingsPanel(settings, onChange, onTimeSet) {
     selectBox(models, settings.model, (value) => (settings.model = value), onChange),
     selectBox(efforts, settings.effort, (value) => (settings.effort = value), onChange),
   );
-  panel.appendChild(settingRow(translate('Model'), modelAndEffort));
+  panel.appendChild(jobSettingRow(translate('Model'), modelAndEffort));
 
   const befores = [[null, '—'], ['clear', '/clear'], ['compact', '/compact']];
-  panel.appendChild(settingRow(translate('Önce'), segmentedControl(befores, settings.before, (value) => (settings.before = value), onChange)));
-  panel.appendChild(settingRow('', pauseAfterBox(settings, onChange)));
+  panel.appendChild(jobSettingRow(translate('Önce'), segmentedControl(befores, settings.before, (value) => (settings.before = value), onChange)));
+  panel.appendChild(jobSettingRow('', pauseAfterBox(settings, onChange)));
   return panel;
 }
 
 // A short label on the left and its control on the right, so every setting lines up.
-function settingRow(label, control) {
+function jobSettingRow(label, control) {
   const row = el('div', 'q-set-row');
   row.append(el('span', 'q-set-label', label), control);
   return row;
@@ -251,7 +251,8 @@ let queueDragFrom = null; // index of the job being dragged
 const QUEUE_DRAG_TYPE = 'application/x-orkestra-queue'; // its own type, so panes and text boxes ignore it
 
 // Makes a job row draggable; dropping on the top half of a row puts the job before it, the bottom half after.
-// `onMove(toIndex)` gets the job's place in the list once it has been taken out.
+// `onMove(fromIndex, toIndex)` runs on the row dropped on: the dragged job's old place, and its new place in
+// the list once it has been taken out.
 function queueDragHandlers(row, index, onMove) {
   row.draggable = true;
   row.ondragstart = (e) => {
@@ -278,7 +279,7 @@ function queueDragHandlers(row, index, onMove) {
     e.preventDefault();
     let toIndex = dropsBefore(row, e) ? index : index + 1;
     if (queueDragFrom < toIndex) toIndex -= 1; // the job's own old place closes up first
-    if (toIndex !== queueDragFrom) onMove(toIndex);
+    if (toIndex !== queueDragFrom) onMove(queueDragFrom, toIndex);
   };
 }
 
@@ -449,7 +450,7 @@ function openQueue(id, anchor) {
       if (meta) it.appendChild(meta);
       if (isConfiguring) it.appendChild(jobSettingsPanel(configuring.settings, settingsChanged, saveConfigure));
       // A row being edited or configured stays put, so its text boxes can be used normally.
-      if (!isEditing && !isConfiguring) queueDragHandlers(it, i, (toIndex) => ork.call('moveQueuedTo', id, q.id, toIndex));
+      if (!isEditing && !isConfiguring) queueDragHandlers(it, i, (fromIndex, toIndex) => ork.call('moveQueuedTo', id, cur.queue[fromIndex].id, toIndex));
       box.appendChild(it);
     });
     const ta = el('textarea', 'input q-input');
