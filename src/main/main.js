@@ -832,7 +832,6 @@ const calls = {
   configureQueued: (id, itemId, settings) => mgr.configureQueued(id, itemId, settings || {}),
   moveQueuedTo: (id, itemId, toIndex) => mgr.moveQueuedTo(id, itemId, toIndex),
   dequeue: (id, itemId) => mgr.dequeue(id, itemId),
-  moveQueued: (id, itemId, delta) => mgr.moveQueued(id, itemId, delta),
   editQueued: (id, itemId, text) => mgr.editQueued(id, itemId, text),
   pauseQueue: (id, paused) => mgr.pauseQueue(id, paused),
   sendQueued: (id, force) => mgr.sendQueued(id, { force: !!force }),

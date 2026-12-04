@@ -206,16 +206,6 @@ class SessionManager extends EventEmitter {
     this._changed();
   }
 
-  moveQueued(id, itemId, delta) {
-    const s = this.sessions.get(id);
-    if (!s) return;
-    const i = s.queue.findIndex((q) => q.id === itemId);
-    const j = i + delta;
-    if (i < 0 || j < 0 || j >= s.queue.length) return;
-    [s.queue[i], s.queue[j]] = [s.queue[j], s.queue[i]];
-    this._changed();
-  }
-
   pauseQueue(id, paused) {
     const s = this.sessions.get(id);
     if (!s) return;

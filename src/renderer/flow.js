@@ -122,37 +122,47 @@ function choiceTime(choice) {
   return { time: null };
 }
 
-// Three buttons and, for "Saat", a time box. Changes `choice` in place; `onChange` redraws what depends on it.
+// A segmented control and, for "Saat", a time box. Changes `choice` in place; `onChange` redraws what depends on it.
 // `timeClass` tells this picker's time box apart from the other one's when the window is redrawn.
-function whenPicker(choice, onChange, timeClass) {
+// `onTimeSet`, when given, runs once a new clock time has been picked (job settings save it right away).
+function whenPicker(choice, onChange, timeClass, onTimeSet) {
   const row = el('div', 'q-when');
   const resetAt = Schedule.afterReset(S.limits);
-  const resetLabel = resetAt ? translate('⏸ Limit sıfırlanınca ({time})', { time: hhmm(resetAt) }) : translate('⏸ Limit sıfırlanınca');
+  const resetLabel = resetAt ? translate('⏸ Limit ({time})', { time: hhmm(resetAt) }) : translate('⏸ Limit');
   const options = [
     ['now', translate('Sırası gelince')],
     ['clock', translate('⏰ Saat')],
     ['reset', resetLabel],
   ];
-  for (const [mode, label] of options) {
-    const button = el('button', `q-when-opt${choice.mode === mode ? ' on' : ''}`, label);
-    button.onclick = (e) => {
-      e.stopPropagation();
-      choice.mode = mode;
-      onChange();
-    };
-    row.appendChild(button);
-  }
-  if (choice.mode === 'clock') row.appendChild(clockInput(choice, timeClass));
+  row.appendChild(segmentedControl(options, choice.mode, (mode) => (choice.mode = mode), onChange));
+  if (choice.mode === 'clock') row.appendChild(clockInput(choice, timeClass, onTimeSet));
+  row.firstChild.title = translate('Limit: kullanım limiti sıfırlanınca gönderilir.');
   return row;
 }
 
-function clockInput(choice, timeClass) {
+// One row of joined buttons, one of them lit. `pick` stores the chosen value, then `onChange` runs.
+function segmentedControl(options, current, pick, onChange) {
+  const control = el('div', 'seg-ctl q-seg');
+  for (const [value, text] of options) {
+    const button = el('button', current === value ? 'sel' : '', text);
+    button.onclick = (e) => {
+      e.stopPropagation();
+      pick(value);
+      onChange();
+    };
+    control.appendChild(button);
+  }
+  return control;
+}
+
+function clockInput(choice, timeClass, onTimeSet) {
   const input = el('input', `input q-when-time ${timeClass}`);
   input.type = 'time';
   input.value = choice.clock;
   input.oninput = () => {
     choice.clock = input.value;
   };
+  if (onTimeSet) input.onchange = onTimeSet;
   return input;
 }
 
@@ -169,47 +179,58 @@ function settingsFor(item) {
   };
 }
 
-// The panel under a job. Changes `settings` in place; `onChange` redraws it.
-function jobSettingsPanel(settings, onChange) {
+// The panel under a job. Every change is saved at once: `onChange` redraws and saves, `onTimeSet` only saves
+// (redrawing would take the focus out of the time box being typed in).
+function jobSettingsPanel(settings, onChange, onTimeSet) {
   const panel = el('div', 'q-settings');
-  panel.appendChild(el('div', 'q-set-label', translate('Ne zaman')));
-  panel.appendChild(whenPicker(settings.when, onChange, 'q-item-time'));
-  const keep = translate('Değiştirme');
-  const models = [[null, keep], ...modelChoices().filter((m) => m.alias).map((m) => [m.alias, m.label])];
-  panel.appendChild(optionRow(translate('Model'), models, settings.model, (value) => (settings.model = value), onChange));
-  const efforts = [[null, keep], ...EFFORTS.filter(Boolean).map((effort) => [effort, effort])];
-  panel.appendChild(optionRow(translate('Effort'), efforts, settings.effort, (value) => (settings.effort = value), onChange));
-  const befores = [[null, translate('Hiçbir şey')], ['clear', '/clear'], ['compact', '/compact']];
-  panel.appendChild(optionRow(translate('Önce'), befores, settings.before, (value) => (settings.before = value), onChange));
-  panel.appendChild(pauseAfterBox(settings));
+  panel.appendChild(settingRow(translate('Ne zaman'), whenPicker(settings.when, onChange, 'q-item-time', onTimeSet)));
+
+  const models = [[null, translate('Model aynı kalsın')], ...modelChoices().filter((m) => m.alias).map((m) => [m.alias, m.label])];
+  const efforts = [[null, translate('Effort aynı kalsın')], ...EFFORTS.filter(Boolean).map((effort) => [effort, `effort: ${effort}`])];
+  const modelAndEffort = el('div', 'q-selects');
+  modelAndEffort.append(
+    selectBox(models, settings.model, (value) => (settings.model = value), onChange),
+    selectBox(efforts, settings.effort, (value) => (settings.effort = value), onChange),
+  );
+  panel.appendChild(settingRow(translate('Model'), modelAndEffort));
+
+  const befores = [[null, '—'], ['clear', '/clear'], ['compact', '/compact']];
+  panel.appendChild(settingRow(translate('Önce'), segmentedControl(befores, settings.before, (value) => (settings.before = value), onChange)));
+  panel.appendChild(settingRow('', pauseAfterBox(settings, onChange)));
   return panel;
 }
 
-// A label and a row of buttons, one of them lit. `pick` stores the chosen value.
-function optionRow(label, options, current, pick, onChange) {
-  const wrap = el('div');
-  wrap.appendChild(el('div', 'q-set-label', label));
-  const row = el('div', 'q-when');
-  for (const [value, text] of options) {
-    const button = el('button', `q-when-opt${current === value ? ' on' : ''}`, text);
-    button.onclick = (e) => {
-      e.stopPropagation();
-      pick(value);
-      onChange();
-    };
-    row.appendChild(button);
-  }
-  wrap.appendChild(row);
-  return wrap;
+// A short label on the left and its control on the right, so every setting lines up.
+function settingRow(label, control) {
+  const row = el('div', 'q-set-row');
+  row.append(el('span', 'q-set-label', label), control);
+  return row;
 }
 
-function pauseAfterBox(settings) {
+// A drop-down list. Options are [value, text] pairs; a null value is stored as '' in the list itself.
+function selectBox(options, current, pick, onChange) {
+  const select = el('select', 'input q-select');
+  for (const [value, text] of options) {
+    const option = el('option', '', text);
+    option.value = value || '';
+    select.appendChild(option);
+  }
+  select.value = current || '';
+  select.onchange = () => {
+    pick(select.value || null);
+    onChange();
+  };
+  return select;
+}
+
+function pauseAfterBox(settings, onChange) {
   const label = el('label', 'q-set-check');
   const box = el('input');
   box.type = 'checkbox';
   box.checked = settings.pauseAfter;
   box.onchange = () => {
     settings.pauseAfter = box.checked;
+    onChange();
   };
   label.append(box, document.createTextNode(translate('Bu iş gidince kuyruğu duraklat')));
   return label;
@@ -266,6 +287,36 @@ function dropsBefore(row, e) {
   return e.clientY < rect.top + rect.height / 2;
 }
 
+// Top line of the queue window: its name, how many jobs wait, pause / resume, and the how-it-works tip.
+function queueHeader(id, s) {
+  const header = el('div', 'q-head');
+  header.appendChild(el('span', 'q-head-title', translate('Kuyruk · {name}', { name: s.name })));
+  if (s.queue.length) header.appendChild(el('span', 'q-count', String(s.queue.length)));
+  const pause = el('button', `q-head-btn${s.queuePaused ? ' on' : ''}`, s.queuePaused ? '▶' : '⏸');
+  pause.title = s.queuePaused ? translate('▶ Devam ettir') : translate('⏸ Duraklat');
+  pause.onclick = (e) => {
+    e.stopPropagation();
+    ork.call('pauseQueue', id, !s.queuePaused);
+  };
+  const help = el('span', 'q-help', 'ⓘ');
+  help.title = translate('Enter ya da "Ekle" ile eklenir. Claude bir işi bitirince (yeşil) sıradaki kendiliğinden gider; izin beklerken ya da terminalin yazı kutusunda metin varken beklenir.');
+  header.append(pause, help);
+  return header;
+}
+
+// The small line under a job: when it goes and what it does besides sending its text. Null when there is nothing to say.
+function jobMeta(item, index, paused) {
+  const parts = [];
+  if (item.kind === 'resume') parts.push(el('span', 'o', translate('⏰ {time} sonrası · limit sonrası devam', { time: hhmm(item.notBefore) })));
+  else if (item.notBefore && item.notBefore > Date.now()) parts.push(el('span', 'o', `⏰ ${hhmm(item.notBefore)}`));
+  else if (index === 0) parts.push(el('span', 'muted', paused ? translate('duraklatıldı') : translate('sıradaki')));
+  for (const badge of jobBadges(item)) parts.push(el('span', 'q-badge', badge));
+  if (!parts.length) return null;
+  const meta = el('div', 'q-meta');
+  meta.append(...parts);
+  return meta;
+}
+
 // The ≡ button and ⌘⇧L: open the session's queue, or close it when it is already open.
 function toggleQueue(id, anchor) {
   if (modelMenu && modelMenu.dataset.queueFor === id) return closeModelMenu();
@@ -316,20 +367,23 @@ function openQueue(id, anchor) {
     configuring = { itemId: q.id, settings: settingsFor(q) };
     render();
   };
-  const cancelConfigure = () => {
+  const closeConfigure = () => {
     configuring = null;
     render();
   };
+  // Every change in the ⚙ panel is saved at once, so setting a job up takes no extra confirm click.
   const saveConfigure = async () => {
     if (!configuring) return;
     const { itemId, settings } = configuring;
     const when = choiceTime(settings.when);
     if (when.error) return toast(when.error);
-    configuring = null;
     const { model, effort, before, pauseAfter } = settings;
     const saved = await ork.call('configureQueued', id, itemId, { notBefore: when.time, model, effort, before, pauseAfter });
     if (!saved) toast(translate('Bu iş artık kuyrukta değil; değişiklik kaydedilmedi.'));
+  };
+  const settingsChanged = () => {
     render();
+    saveConfigure();
   };
   const editBox = () => {
     const input = el('textarea', 'input q-edit');
@@ -357,8 +411,7 @@ function openQueue(id, anchor) {
     // The job was sent or removed while being edited ("send now", another window): nothing left to edit.
     if (editing && !cur.queue.some((q) => q.id === editing.itemId)) editing = null;
     if (configuring && !cur.queue.some((q) => q.id === configuring.itemId)) configuring = null;
-    const title = el('div', 'pop-title', translate('Kuyruk · {name}', { name: cur.name }));
-    box.appendChild(title);
+    box.appendChild(queueHeader(id, cur));
     if (!cur.queue.length) box.appendChild(el('div', 'pop-note', translate('Boş. Buraya yazdıkların sırayla, her biri bir önceki iş bitince gönderilir.')));
     cur.queue.forEach((q, i) => {
       const it = el('div', 'q-item');
@@ -369,16 +422,11 @@ function openQueue(id, anchor) {
       const txt = isEditing ? editBox() : el('div', 'q-text', q.text);
       if (!isEditing) txt.title = q.text;
       if (!isEditing && editable) txt.ondblclick = () => startEdit(q);
-      const meta = el('div', 'q-meta');
-      if (q.kind === 'resume') meta.appendChild(el('span', 'o', translate('⏰ {time} sonrası · limit sonrası devam', { time: hhmm(q.notBefore) })));
-      else if (q.notBefore && q.notBefore > Date.now()) meta.appendChild(el('span', 'o', `⏰ ${hhmm(q.notBefore)}`));
-      else meta.appendChild(el('span', 'muted', i === 0 ? (cur.queuePaused ? translate('duraklatıldı') : translate('sıradaki')) : `${i + 1}.`));
-      for (const badge of jobBadges(q)) meta.appendChild(el('span', 'q-badge', badge));
+      const meta = jobMeta(q, i, cur.queuePaused);
       const acts = el('div', 'q-acts');
-      const b = (t, title, fn, dis) => {
+      const b = (t, title, fn) => {
         const x = el('button', 'hbtn', t);
         x.title = title;
-        x.disabled = !!dis;
         x.onclick = async (e) => {
           e.stopPropagation();
           await fn();
@@ -389,17 +437,17 @@ function openQueue(id, anchor) {
         b('✓', translate('Kaydet (Enter)'), saveEdit);
         b('↩', translate('Vazgeç (Esc)'), cancelEdit);
       } else if (isConfiguring) {
-        b('✓', translate('Ayarları kaydet'), saveConfigure);
-        b('↩', translate('Vazgeç'), cancelConfigure);
+        b('✓', translate('Kapat (değişiklikler kaydedildi)'), closeConfigure);
       } else {
         if (editable) b('✎', translate('Düzenle (çift tık)'), () => startEdit(q));
         if (editable) b('⚙', translate('İşin ayarları: zaman, model, önce /clear ya da /compact, sonra duraklat'), () => startConfigure(q));
-        b('↑', translate('Yukarı'), () => ork.call('moveQueued', id, q.id, -1), i === 0);
-        b('↓', translate('Aşağı'), () => ork.call('moveQueued', id, q.id, +1), i === cur.queue.length - 1);
         b('×', translate('Kuyruktan çıkar'), () => ork.call('dequeue', id, q.id));
       }
-      it.append(txt, meta, acts);
-      if (isConfiguring) it.appendChild(jobSettingsPanel(configuring.settings, render));
+      // Open rows keep their buttons shown; the others show them only under the mouse.
+      if (isEditing || isConfiguring) it.classList.add('open');
+      it.append(el('span', 'q-num', String(i + 1)), txt, acts);
+      if (meta) it.appendChild(meta);
+      if (isConfiguring) it.appendChild(jobSettingsPanel(configuring.settings, settingsChanged, saveConfigure));
       // A row being edited or configured stays put, so its text boxes can be used normally.
       if (!isEditing && !isConfiguring) queueDragHandlers(it, i, (toIndex) => ork.call('moveQueuedTo', id, q.id, toIndex));
       box.appendChild(it);
@@ -436,15 +484,14 @@ function openQueue(id, anchor) {
       }
     };
     box.appendChild(ta);
-    box.appendChild(whenPicker(newJobWhen, render, 'q-new-time'));
-    const actions = el('div', 'pop-actions');
-    const pause = el('button', 'btn ghost', cur.queuePaused ? translate('▶ Devam ettir') : translate('⏸ Duraklat'));
-    pause.onclick = () => ork.call('pauseQueue', id, !cur.queuePaused);
+    const footer = el('div', 'q-footer');
+    footer.appendChild(whenPicker(newJobWhen, render, 'q-new-time'));
     // Text in the box: the button adds it (same as Enter). Empty box: it sends the next queued job.
-    const now = el('button', 'btn primary');
+    const now = el('button', 'btn primary small');
     const sync = () => {
       const typed = !!ta.value.trim();
-      now.textContent = typed ? translate('Kuyruğa ekle ↵') : translate('Sıradakini şimdi gönder');
+      now.textContent = typed ? translate('Ekle ↵') : translate('Şimdi gönder');
+      now.title = typed ? translate('Kuyruğa ekle (Enter)') : translate('Sıradaki işi şimdi gönder');
       now.disabled = !typed && !cur.queue.length;
     };
     now.onclick = async () => {
@@ -454,9 +501,8 @@ function openQueue(id, anchor) {
       if (!r.ok) toast(r.reason);
     };
     sync();
-    actions.append(pause, now);
-    box.appendChild(actions);
-    box.appendChild(el('div', 'pop-note', translate('Enter ya da "Kuyruğa ekle" ile eklenir. Claude bir işi bitirince (yeşil) sıradaki kendiliğinden gider; izin beklerken ya da terminalin yazı kutusunda metin varken beklenir.')));
+    footer.appendChild(now);
+    box.appendChild(footer);
     return { ta, sync };
   };
   const { ta } = render();

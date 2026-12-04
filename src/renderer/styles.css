@@ -399,34 +399,53 @@ select.input { appearance: auto; padding: 6px 8px; }
 .row .qline { font: 11px/1.45 var(--mono); color: var(--blue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 .row .qline.o { color: var(--orange); }
 
-.queue-pop { width: 380px; max-height: 70vh; overflow-y: auto; }
-.q-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; margin-bottom: 5px; background: #151a20; }
-.q-text { grid-column: 1; font: 12px/1.4 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 4.2em; overflow: hidden; }
-.q-meta { grid-column: 1; font-size: 11px; }
-.q-acts { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 2px; }
-.q-acts .hbtn { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 4px; }
-.q-acts .hbtn:hover:not(:disabled) { color: var(--text); }
-.q-acts .hbtn:disabled { opacity: .3; cursor: default; }
-.q-input { margin: 4px 0 6px; font-size: 12px; }
-.q-when { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 4px; }
-.q-item .q-when { grid-column: 1 / -1; margin: 4px 0 0; }
-.q-when-opt { font: 11px var(--sans); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; cursor: pointer; }
-.q-when-opt:hover { color: var(--text); border-color: var(--muted); }
-.q-when-opt.on { color: var(--orange); border-color: #6a4527; background: #2a1f16; }
-.q-when-time { width: auto; padding: 1px 6px; font: 12px var(--mono); }
+.queue-pop { width: 380px; max-height: 70vh; overflow-y: auto; gap: 6px; }
 /* The queue window scrolls when a job's settings make it tall; its rows keep their height instead of squeezing. */
 .queue-pop > * { flex-shrink: 0; }
-.q-settings { grid-column: 1 / -1; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
-.q-settings .q-when { margin: 0 0 6px; }
-/* No text-transform: uppercase would turn "i" into "İ" while the page language is Turkish. */
-.q-set-label { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
-.q-set-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); cursor: pointer; }
-.q-badge { margin-left: 8px; color: var(--blue); }
+.q-head { display: flex; align-items: center; gap: 6px; padding: 2px 2px 4px; }
+.q-head-title { flex: 1; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-count { font: 10.5px var(--mono); color: var(--text); background: #1e242c; border-radius: 8px; padding: 0 6px; line-height: 16px; }
+.q-head-btn { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 6px; font-size: 11px; width: 24px; height: 20px; cursor: pointer; }
+.q-head-btn:hover { color: var(--text); border-color: var(--muted); }
+.q-head-btn.on { color: var(--orange); border-color: #6a4527; background: #2a1f16; }
+.q-help { color: var(--muted); font-size: 12px; cursor: help; padding: 0 2px; }
+
+/* One card per job: its place, its text, and buttons that show under the mouse. */
+.q-item { display: grid; grid-template-columns: 18px 1fr auto; gap: 2px 8px; align-items: start; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: #151a20; }
+.q-item:hover, .q-item.open { border-color: #34404d; }
+.q-num { font: 10.5px/16px var(--mono); color: var(--muted); text-align: center; background: #1e242c; border-radius: 5px; margin-top: 1px; }
+.q-text { grid-column: 2; font: 12px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 2.9em; overflow: hidden; }
+.q-edit { grid-column: 2; width: 100%; font: 12px/1.4 var(--mono); resize: vertical; }
+.q-meta { grid-column: 2; font-size: 11px; display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.q-badge { color: var(--blue); }
+.q-acts { grid-column: 3; grid-row: 1; display: flex; gap: 1px; opacity: 0; transition: opacity .12s; }
+.q-item:hover .q-acts, .q-item.open .q-acts, .q-item:focus-within .q-acts { opacity: 1; }
+.q-acts .hbtn { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 5px; }
+.q-acts .hbtn:hover { color: var(--text); background: #1e242c; }
 .q-item[draggable="true"] { cursor: grab; }
 .q-item.dragging { opacity: .4; }
 .q-item.drop-before { box-shadow: inset 0 2px 0 var(--blue); }
 .q-item.drop-after { box-shadow: inset 0 -2px 0 var(--blue); }
-.q-edit { grid-column: 1; width: 100%; font: 12px/1.4 var(--mono); resize: vertical; }
+
+/* The ⚙ panel: one aligned row per setting, saved on every change. */
+.q-settings { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.q-set-row { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 8px; }
+/* No text-transform: uppercase would turn "i" into "İ" while the page language is Turkish. */
+.q-set-label { font-size: 11px; color: var(--muted); }
+.q-set-check { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text); cursor: pointer; }
+.q-selects { display: flex; gap: 6px; }
+.q-select { flex: 1; min-width: 0; padding: 3px 6px; font-size: 11.5px; }
+
+/* Timing choice: a segmented control, plus a time box for "Saat". */
+.q-when { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.q-seg { flex: 1; min-width: 0; }
+.q-seg button { padding: 3px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-when-time { width: auto; padding: 2px 6px; font: 11.5px var(--mono); }
+
+.q-input { margin-top: 2px; font-size: 12px; resize: vertical; }
+.q-footer { display: flex; align-items: center; gap: 8px; }
+.q-footer .q-when { flex: 1; }
+.q-footer .btn { white-space: nowrap; }
 
 /* ---------------------------------------------------------------- diff line numbers and comments */
 .dl { display: flex; }
