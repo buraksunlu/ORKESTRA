@@ -41,6 +41,42 @@ function textOf(content) {
   return '';
 }
 
+function readTail(file, bytes = 64 * 1024) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const size = fs.fstatSync(fd).size;
+    const start = Math.max(0, size - bytes);
+    const buf = Buffer.alloc(size - start);
+    const n = fs.readSync(fd, buf, 0, buf.length, start);
+    return buf.subarray(0, n).toString('utf8');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+// Whether the user stopped Claude's turn (Esc) at or after `sinceMs`. Claude Code sends no hook for that;
+// it only writes a user entry "[Request interrupted by user]" (or "... for tool use") into the record.
+function interruptedSince(file, sinceMs) {
+  let lines;
+  try {
+    lines = readTail(file).split('\n');
+  } catch {
+    return false;
+  }
+  for (const line of lines) {
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue; // the first line of the tail is usually cut in half
+    }
+    if (!entry || entry.type !== 'user' || !entry.message) continue;
+    if (!textOf(entry.message.content).startsWith('[Request interrupted by user')) continue;
+    if (Date.parse(entry.timestamp) >= sinceMs) return true;
+  }
+  return false;
+}
+
 // Title and first typed message of one transcript.
 function summarize(file) {
   let title = null;
@@ -99,4 +135,4 @@ function listConversations(cwd, { root = PROJECTS, limit = 40 } = {}) {
   return out;
 }
 
-module.exports = { encodeProjectDir, transcriptExists, listConversations, summarize, PROJECTS };
+module.exports = { encodeProjectDir, transcriptExists, listConversations, summarize, interruptedSince, PROJECTS };

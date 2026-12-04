@@ -888,7 +888,7 @@ ipcMain.handle('call', (_e, name, ...args) => {
 ipcMain.on('pty-write', (_e, id, data) => mgr.write(id, data));
 ipcMain.on('pty-resize', (_e, id, cols, rows) => mgr.resize(id, cols, rows));
 ipcMain.on('session-ui', (_e, id, type) => {
-  if (type === 'ack' || type === 'input' || type === 'deny') mgr.ui(id, type);
+  if (type === 'ack' || type === 'input' || type === 'deny' || type === 'escape') mgr.ui(id, type);
 });
 ipcMain.on('view', (_e, v) => {
   view = { visible: Array.isArray(v.visible) ? v.visible : [], focused: v.focused || null, layout: v.layout };

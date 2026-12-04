@@ -10,8 +10,8 @@
 //   ask      - Claude waits on a permission prompt or its own question dialog (orange glow)
 //   exited   - the claude process ended
 //
-// Events come from Claude Code hooks (prompt, posttool, stop, notify, askq), from the UI (ack, input, deny)
-// and from the pty (spawn, exit).
+// Events come from Claude Code hooks (prompt, posttool, stop, notify, askq), from the UI (ack, input, deny,
+// interrupt) and from the pty (spawn, exit).
 
 const WAITING = new Set(['done', 'ask']);
 const FINISHED_TASK = new Set(['completed', 'failed', 'killed', 'stopped', 'error', 'cancelled']);
@@ -58,6 +58,11 @@ function transition(s, ev, now = Date.now()) {
       // Esc on a prompt: Claude Code interrupts the turn and sends no Stop hook. Without this the session
       // would look busy forever.
       if (s.state === 'ask') return { state: 'idle', since: now, askMsg: null, askKind: null };
+      return null;
+    case 'interrupt':
+      // Esc while Claude works: Claude Code stops the turn and sends no Stop hook (sessions.js reads the
+      // conversation record to see it). The session is free again.
+      if (s.state === 'running') return { state: 'idle', since: now, bg: null };
       return null;
     case 'settle':
       // A slash command that sent no hook at all (most built-in commands): Claude is not working.

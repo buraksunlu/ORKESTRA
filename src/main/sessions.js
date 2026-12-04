@@ -9,7 +9,7 @@ const pty = require('node-pty');
 const { transition, isWaiting } = require('./states');
 const { mergeLimits } = require('./limits');
 const { cleanMessage, summarizeTool, parseLimit } = require('./text');
-const { transcriptExists } = require('./history');
+const { transcriptExists, interruptedSince } = require('./history');
 const { gitInfo } = require('./git');
 const worktrees = require('./worktrees');
 const { unpluggedDisk } = require('./disks');
@@ -19,6 +19,8 @@ const { translate } = require('../shared/i18n');
 const BEFORE_COMMANDS = { clear: '/clear', compact: '/compact' };
 // After a job's model switch restarts Claude, its prompt box needs a moment before anything is typed into it.
 const RESTART_GRACE_MS = 5000;
+// After Esc on a working session, when to look for the interrupt in its conversation record.
+const INTERRUPT_CHECKS_MS = [500, 1500, 3000];
 
 // Sets `key` on a queued job, or removes it when there is no value, so a job carries only what was chosen.
 function setOrDelete(item, key, value) {
@@ -482,7 +484,24 @@ class SessionManager extends EventEmitter {
 
   ui(id, type) {
     const s = this.sessions.get(id);
-    if (s) this._apply(s, { type });
+    if (!s) return;
+    if (type === 'escape') this._watchForInterrupt(s);
+    else this._apply(s, { type });
+  }
+
+  // Esc was pressed while Claude works. It usually stops the turn, but Claude Code sends no hook for that,
+  // and Esc may also just close a menu. So look in the conversation record a few times: writing the
+  // interrupt there takes Claude Code a moment.
+  _watchForInterrupt(s) {
+    if (s.state !== 'running') return;
+    const pressedAt = Date.now();
+    for (const delay of INTERRUPT_CHECKS_MS) setTimeout(() => this._checkInterrupt(s, pressedAt), delay);
+  }
+
+  _checkInterrupt(s, pressedAt) {
+    if (s.state !== 'running' || !s.transcriptPath) return;
+    // A second of slack: the key reaches Claude Code through the pty and this message through IPC side by side.
+    if (interruptedSince(s.transcriptPath, pressedAt - 1000)) this._apply(s, { type: 'interrupt' });
   }
 
   _apply(s, ev) {

@@ -81,6 +81,8 @@ function getTerm(id) {
     const s = S.byId.get(id);
     // Esc on a prompt cancels it and Claude stops without a Stop hook: the session is idle, not working.
     if (s && s.state === 'ask' && domEvent && domEvent.key === 'Escape') ork.ui(id, 'deny');
+    // Esc while Claude works usually stops the turn, again with no Stop hook: main checks the record.
+    else if (s && s.state === 'running' && domEvent && domEvent.key === 'Escape') ork.ui(id, 'escape');
     else if (s && (s.state === 'done' || s.state === 'ask')) ork.ui(id, 'input');
   });
   term.attachCustomKeyEventHandler((e) => {
