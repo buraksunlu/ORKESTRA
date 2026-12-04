@@ -10,11 +10,11 @@
 <body>
   <div id="app">
     <aside id="sidebar">
-      <div class="titlebar-space"><button id="btn-remote-all" class="remote-all" aria-label="Tüm oturumlarda Remote Control">📡</button><button class="side-toggle" aria-label="Kenar çubuğu"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><rect x="0.75" y="0.75" width="16.5" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="6.5" y1="1" x2="6.5" y2="13" stroke="currentColor" stroke-width="1.5"/><rect class="st-fill" x="1.5" y="1.5" width="4.25" height="11" rx="1.5" fill="currentColor"/></svg></button></div>
+      <div class="titlebar-space"><button id="btn-remote-all" class="remote-all" aria-label="Tüm oturumlarda Remote Control" data-icon="remote"></button><button class="side-toggle" aria-label="Kenar çubuğu"><svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true"><rect x="0.75" y="0.75" width="16.5" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="6.5" y1="1" x2="6.5" y2="13" stroke="currentColor" stroke-width="1.5"/><rect class="st-fill" x="1.5" y="1.5" width="4.25" height="11" rx="1.5" fill="currentColor"/></svg></button></div>
       <div class="side-head">
         <span class="brand"><img class="brand-logo" src="../assets/logo-mark.png" alt="" draggable="false">ORKESTRA</span>
-        <button id="btn-temp" class="quick-new" title="Geçici oturum (⌘⇧N): masaüstünde açılır, listeye eklenmez, bölmeyi kapatınca biter" aria-label="Geçici oturum">🕶</button>
-        <button id="btn-quick" class="quick-new" title="Yeni oturum (⌘N)" aria-label="Yeni oturum">＋</button>
+        <button id="btn-temp" class="quick-new" title="Geçici oturum (⌘⇧N): masaüstünde açılır, listeye eklenmez, bölmeyi kapatınca biter" aria-label="Geçici oturum" data-icon="incognito"></button>
+        <button id="btn-quick" class="quick-new" title="Yeni oturum (⌘N)" aria-label="Yeni oturum" data-icon="plus"></button>
       </div>
       <div class="side-search">
         <input id="side-q" class="side-q" placeholder="Oturum, proje ara…" autocomplete="off" spellcheck="false">
@@ -23,11 +23,11 @@
       </div>
       <div id="list"></div>
       <div class="side-foot">
-        <button id="btn-settings" class="quick-new" title="Ayarlar (⌘,)" aria-label="Ayarlar">⚙</button>
-        <button id="btn-help" class="quick-new" title="Kısayollar ve komutlar" aria-label="Kısayollar ve komutlar">?</button>
-        <button id="btn-today" class="quick-new" title="Bugün: günün özeti, açık sorular, akşam turu" aria-label="Bugün" hidden>📅</button>
-        <button id="btn-clear-all" class="quick-new" title="Ekrandaki bütün sohbetleri temizle (/clear)" aria-label="Ekrandaki bütün sohbetleri temizle">🧹</button>
-        <button id="btn-brain" class="quick-new" title="Günü kaydet: bugünkü işleri ikinci beyne not olarak yaz" aria-label="Günü kaydet">🧠</button>
+        <button id="btn-settings" class="quick-new" title="Ayarlar (⌘,)" aria-label="Ayarlar" data-icon="settings"></button>
+        <button id="btn-help" class="quick-new" title="Kısayollar ve komutlar" aria-label="Kısayollar ve komutlar" data-icon="help"></button>
+        <button id="btn-today" class="quick-new" title="Bugün: günün özeti, açık sorular, akşam turu" aria-label="Bugün" data-icon="calendar" hidden></button>
+        <button id="btn-clear-all" class="quick-new" title="Ekrandaki bütün sohbetleri temizle (/clear)" aria-label="Ekrandaki bütün sohbetleri temizle" data-icon="eraser"></button>
+        <button id="btn-brain" class="quick-new" title="Günü kaydet: bugünkü işleri ikinci beyne not olarak yaz" aria-label="Günü kaydet" data-icon="saveDay"></button>
       </div>
     </aside>
     <main id="stage">
@@ -141,6 +141,7 @@
   <script src="../shared/en.js"></script>
   <script src="../shared/i18n.js"></script>
   <script src="translate.js"></script>
+  <script src="icons.js"></script>
   <script src="dropPaths.js"></script>
   <script src="layout.js"></script>
   <script src="advice.js"></script>

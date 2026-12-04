@@ -469,7 +469,7 @@ function appendSpaces(list) {
 function spacesHead() {
   const head = el('div', 'sp-head');
   head.appendChild(el('span', '', translate('Çalışma alanları')));
-  const add = el('button', 'sp-add', '＋');
+  const add = setIcon(el('button', 'sp-add'), 'plus'); // icons.js
   add.title = translate('Çalışma alanı kaydet: oturumları seç (⌘⇧S)');
   add.onclick = () => modalSpace.show();
   head.appendChild(add);
