@@ -450,6 +450,14 @@ select.input { appearance: auto; padding: 6px 8px; }
 .q-new-badges { margin: -2px 2px 0; }
 .queue-pop > .q-settings { margin-top: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #151a20; }
 
+/* The last prompts sent, under the queue: one line each, a click jumps to it in the terminal. */
+.q-history { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.q-history-title { font-size: 11px; color: var(--muted); margin: 0 2px 3px; }
+.q-history-item { display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.q-history-item:hover { background: var(--panel-2); }
+.q-history-time { font: 10.5px var(--mono); color: var(--muted); flex-shrink: 0; }
+.q-history-text { font: 11.5px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---------------------------------------------------------------- diff line numbers and comments */
 .dl { display: flex; }
 .dl .ln { flex: none; width: 4.2em; padding-right: .8em; text-align: right; color: #4c5562; user-select: none; }

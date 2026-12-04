@@ -19,6 +19,7 @@ const { translate } = require('../shared/i18n');
 const BEFORE_COMMANDS = { clear: '/clear', compact: '/compact' };
 // After a job's model switch restarts Claude, its prompt box needs a moment before anything is typed into it.
 const RESTART_GRACE_MS = 5000;
+const RECENT_PROMPTS = 5; // prompts kept per session for the queue window's history
 // After Esc on a working session, when to look for the interrupt in its conversation record.
 const INTERRUPT_CHECKS_MS = [500, 1500, 3000];
 
@@ -517,6 +518,13 @@ class SessionManager extends EventEmitter {
   // ---- second brain: when a session's conversation is worth a background save (main.js decides)
 
   // Typed messages since this session's conversation was last saved, and when the first of them came.
+  // The newest prompts first, so the queue window can list them and jump to each in the terminal.
+  _rememberPrompt(s, text) {
+    if (typeof text !== 'string' || !text.trim()) return;
+    const prompt = { text: text.trim(), at: Date.now() };
+    s.recentPrompts = [prompt, ...(s.recentPrompts || [])].slice(0, RECENT_PROMPTS);
+  }
+
   _countBrainWork(s) {
     if (!s.brainWork) s.brainWork = { prompts: 0, since: Date.now() };
     s.brainWork.prompts += 1;
@@ -546,6 +554,7 @@ class SessionManager extends EventEmitter {
     if (data && data.transcript_path) this._followTranscript(s, data.transcript_path);
     switch (kind) {
       case 'prompt':
+        this._rememberPrompt(s, data && data.prompt);
         this._countBrainWork(s);
         this.emit('promptSent', s); // hook.sh has just handed over what other sessions finished
         this._apply(s, { type: kind });
@@ -953,6 +962,7 @@ class SessionManager extends EventEmitter {
       lastAt: s.lastAt || null,
       queue: s.queue,
       queuePaused: s.queuePaused,
+      recentPrompts: s.recentPrompts || [],
       limitHit: s.limitHit,
       compacting: !!s.compacting,
       wt: s.wt || null,

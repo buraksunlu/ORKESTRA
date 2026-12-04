@@ -331,6 +331,66 @@ function jobMeta(item, index, paused) {
   return meta;
 }
 
+// ---- the last prompts sent: each one jumps to where it is in the terminal
+
+// Claude Code shows a sent prompt on a line that starts with one of these marks.
+const PROMPT_MARK = /^\s*[>❯]/;
+// How much of a prompt's first line is looked for: short enough to fit on one terminal row.
+const PROMPT_SNIPPET_LENGTH = 30;
+
+function promptHistory(id, prompts) {
+  const section = el('div', 'q-history');
+  section.appendChild(el('div', 'q-history-title', translate('Son promptlar')));
+  for (const prompt of prompts) {
+    const row = el('button', 'q-history-item');
+    row.append(el('span', 'q-history-time', hhmm(prompt.at)), el('span', 'q-history-text', firstLineOf(prompt.text)));
+    row.title = prompt.text;
+    row.onclick = (e) => {
+      e.stopPropagation();
+      jumpToPrompt(id, prompt.text);
+    };
+    section.appendChild(row);
+  }
+  return section;
+}
+
+// Scrolls the session's terminal to the prompt and lights its line for a moment.
+function jumpToPrompt(id, text) {
+  const t = terms.get(id);
+  if (!t) return toast(translate('Bu oturumun terminali açık değil.'));
+  const line = findPromptLine(t.term.buffer.active, text);
+  if (line === null) return toast(translate('Bu prompt terminal geçmişinde artık yok.'));
+  closeModelMenu();
+  const linesAbove = Math.floor(t.term.rows / 3); // the prompt lands a third of the way down, with its context above
+  t.term.scrollToLine(Math.max(0, line - linesAbove));
+  t.term.selectLines(line, line);
+  setTimeout(() => t.term.clearSelection(), 1500);
+}
+
+// The buffer line of the newest place the prompt shows, searched from the bottom up. A line with Claude Code's
+// prompt mark wins over one that only quotes the text (a reply repeating it). Null when it has scrolled away.
+function findPromptLine(buffer, text) {
+  const snippet = withSingleSpaces(firstLineOf(text)).slice(0, PROMPT_SNIPPET_LENGTH).trim();
+  let quotedAt = null;
+  for (let index = buffer.length - 1; index >= 0; index--) {
+    const line = buffer.getLine(index);
+    if (!line) continue;
+    const content = withSingleSpaces(line.translateToString(true));
+    if (!content.includes(snippet)) continue;
+    if (PROMPT_MARK.test(content)) return index;
+    if (quotedAt === null) quotedAt = index;
+  }
+  return quotedAt;
+}
+
+function firstLineOf(text) {
+  return text.trim().split('\n')[0];
+}
+
+function withSingleSpaces(text) {
+  return text.replace(/\s+/g, ' ');
+}
+
 // The ≡ button and ⌘⇧L: open the session's queue, or close it when it is already open.
 function toggleQueue(id, anchor) {
   if (modelMenu && modelMenu.dataset.queueFor === id) return closeModelMenu();
@@ -544,6 +604,7 @@ function openQueue(id, anchor) {
     footer.appendChild(now);
     box.appendChild(footer);
     if (newJob.open) box.appendChild(jobSettingsPanel(newJob.settings, render, null, { withWhen: false }));
+    if (cur.recentPrompts && cur.recentPrompts.length) box.appendChild(promptHistory(id, cur.recentPrompts));
     return { ta, sync };
   };
   const { ta } = render();
