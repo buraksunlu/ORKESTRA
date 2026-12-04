@@ -8,11 +8,11 @@ const { BrowserWindow } = require('electron');
 const SHOW_AFTER_MS = 400;
 
 // Opens the window (shown a moment later) and returns { update(status), close() }.
-// status: { title, detail, remaining, fraction } (fraction 0..1 of the notes written; 0 while it is unknown).
+// status: { title, detail, remaining, skipLabel, fraction } (fraction 0..1 of the notes written; 0 while it is unknown).
 function openQuitSaveWindow() {
   const window = new BrowserWindow({
     width: 380,
-    height: 132,
+    height: 140,
     show: false,
     frame: false,
     resizable: false,

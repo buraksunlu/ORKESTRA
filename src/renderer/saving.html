@@ -16,13 +16,17 @@
     .track::after { content: ''; position: absolute; top: 0; bottom: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent); animation: sweep 1.4s linear infinite; }
     @keyframes sweep { from { left: -30%; } to { left: 100%; } }
     #remaining { color: var(--muted); font-size: 11px; }
+    .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    #skip { -webkit-app-region: no-drag; font: 11.5px -apple-system, sans-serif; color: var(--text); background: #1e242c; border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; cursor: pointer; white-space: nowrap; }
+    #skip:hover { border-color: var(--muted); }
+    #skip:disabled { opacity: .5; cursor: default; }
   </style>
 </head>
 <body>
   <div id="title"></div>
   <div id="detail"></div>
   <div class="track"><div id="fill"></div></div>
-  <div id="remaining"></div>
+  <div class="foot"><span id="remaining"></span><button id="skip"></button></div>
   <script src="saving.js"></script>
 </body>
 </html>

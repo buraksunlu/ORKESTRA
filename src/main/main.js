@@ -164,7 +164,10 @@ function saveDayThenQuit() {
     progress = latest;
     refresh();
   };
-  brainExport.finishWithin(saveDayToBrain({ onProgress }), QUIT_SAVE_LIMIT_MS).then(() => {
+  // "Write the rest later": stops waiting at once; notes already written stay, the rest goes into the next save.
+  const skipped = new Promise((resolve) => (skipQuitSave = resolve));
+  const save = brainExport.finishWithin(saveDayToBrain({ onProgress }), QUIT_SAVE_LIMIT_MS);
+  Promise.race([save, skipped]).then(() => {
     clearInterval(ticker);
     brainStopper.abort();
     savingWindow.close();
@@ -174,7 +177,7 @@ function saveDayThenQuit() {
 
 // What the quit-save window says. progress: { done, total } note calls, null while the conversations are read.
 function quitSaveStatus(progress, startedAt) {
-  const secondsLeft = Math.max(0, Math.ceil((QUIT_SAVE_LIMIT_MS - (Date.now() - startedAt)) / 1000));
+  const secondsPassed = Math.floor((Date.now() - startedAt) / 1000);
   let detail = translate('Konuşmalar okunuyor…');
   let fraction = 0;
   if (progress && progress.total) {
@@ -184,7 +187,8 @@ function quitSaveStatus(progress, startedAt) {
   return {
     title: translate('🧠 Gün kaydediliyor'),
     detail,
-    remaining: translate('En fazla {seconds} sn. Kapanmasını bekle, zorla kapatma.', { seconds: secondsLeft }),
+    remaining: translate('Not başı ~30 sn · {seconds} sn geçti', { seconds: secondsPassed }),
+    skipLabel: translate('Kalanı sonra yaz, şimdi kapat'),
     fraction,
   };
 }
@@ -267,7 +271,10 @@ const BRAIN_STATE_FILE = path.join(DATA, 'brain.json'); // how far each conversa
 let savedDayOnQuit = false;
 let brainQueue = Promise.resolve(); // saves run one after another; two at once would write the same work twice
 const brainStopper = new AbortController(); // quitting stops every save, the running one and those waiting
-const QUIT_SAVE_LIMIT_MS = 25 * 1000;
+// One note call takes about half a minute, so a day of unsaved work needs minutes; the quit window has a
+// button for not waiting. Past this every note call is stopped anyway.
+const QUIT_SAVE_LIMIT_MS = 5 * 60 * 1000;
+let skipQuitSave = null; // set while quitting waits for the notes
 
 function readBrainState() {
   try {
@@ -750,6 +757,7 @@ const calls = {
   },
   folderInfo: (dir) => ({ git: isGitRepo(dir), conversations: listConversations(dir) }),
   saveDayToBrain: () => saveDayToBrain(),
+  quitSaveSkip: () => skipQuitSave && skipQuitSave(),
   todayCard: () => todayCard.todayCard(pref('brainVault'), pref('brainInbox')),
   answerQuestion: (id, answer) => ({ file: todayCard.writeAnswer(pref('brainInbox'), id, answer, Date.now(), currentLanguage()) }),
   pickFile: async () => {
