@@ -616,7 +616,7 @@ class SessionManager extends EventEmitter {
       projectDir: (d.workspace && d.workspace.project_dir) || null,
     };
     if (d.rate_limits && (d.rate_limits.five_hour || d.rate_limits.seven_day)) {
-      this.limits = mergeLimits(this.limits, d.rate_limits);
+      this.limits = mergeLimits(this.limits, d.rate_limits, s.id);
     }
     this._changed();
   }
