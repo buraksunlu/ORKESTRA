@@ -28,6 +28,15 @@ function setOrDelete(item, key, value) {
   else delete item[key];
 }
 
+// What a job does besides sending its text: model and effort to switch to, /clear or /compact before it,
+// and pausing the queue after it. Used both when a job is added and when its ⚙ settings change.
+function applyJobSettings(item, settings) {
+  setOrDelete(item, 'model', settings.model);
+  setOrDelete(item, 'effort', settings.effort);
+  setOrDelete(item, 'before', BEFORE_COMMANDS[settings.before] ? settings.before : null);
+  setOrDelete(item, 'pauseAfter', !!settings.pauseAfter);
+}
+
 // Variables a parent Claude Code session (or another terminal) sets; a fresh claude must not inherit them.
 const STRIP_ENV = [
   /^CLAUDECODE$/,
@@ -146,12 +155,14 @@ class SessionManager extends EventEmitter {
   }
 
   // `notBefore` (ms): the job waits in its place until that time, and the jobs behind it wait with it.
-  enqueue(id, text, { front = false, notBefore = null } = {}) {
+  // `settings` (model, effort, before, pauseAfter) go in with the job, so it can never be sent without them.
+  enqueue(id, text, { front = false, notBefore = null, settings = null } = {}) {
     const s = this.sessions.get(id);
     const t = String(text || '').trim();
     if (!s || !t) return null;
     const item = { id: crypto.randomUUID(), text: t };
     if (notBefore) item.notBefore = notBefore;
+    if (settings) applyJobSettings(item, settings);
     if (front) s.queue.unshift(item);
     else s.queue.push(item);
     this._changed();
@@ -185,10 +196,7 @@ class SessionManager extends EventEmitter {
     const item = s && s.queue.find((q) => q.id === itemId);
     if (!item || item.kind === 'resume') return false;
     setOrDelete(item, 'notBefore', settings.notBefore);
-    setOrDelete(item, 'model', settings.model);
-    setOrDelete(item, 'effort', settings.effort);
-    setOrDelete(item, 'before', BEFORE_COMMANDS[settings.before] ? settings.before : null);
-    setOrDelete(item, 'pauseAfter', !!settings.pauseAfter);
+    applyJobSettings(item, settings);
     delete item.stepsDone; // new settings: the steps start over
     this._changed();
     return true;

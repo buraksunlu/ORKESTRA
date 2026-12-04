@@ -130,7 +130,7 @@ function whenPicker(choice, onChange, timeClass, onTimeSet) {
   const resetAt = Schedule.afterReset(S.limits);
   const resetLabel = resetAt ? translate('⏸ Limit ({time})', { time: hhmm(resetAt) }) : translate('⏸ Limit');
   const options = [
-    ['now', translate('Sırası gelince')],
+    ['now', translate('Sırayla')],
     ['clock', translate('⏰ Saat')],
     ['reset', resetLabel],
   ];
@@ -181,9 +181,10 @@ function settingsFor(item) {
 
 // The panel under a job. Every change is saved at once: `onChange` redraws and saves, `onTimeSet` only saves
 // (redrawing would take the focus out of the time box being typed in).
-function jobSettingsPanel(settings, onChange, onTimeSet) {
+// `withWhen: false` leaves the timing out, for the new job box whose timing is already on its own row.
+function jobSettingsPanel(settings, onChange, onTimeSet, { withWhen = true } = {}) {
   const panel = el('div', 'q-settings');
-  panel.appendChild(jobSettingRow(translate('Ne zaman'), whenPicker(settings.when, onChange, 'q-item-time', onTimeSet)));
+  if (withWhen) panel.appendChild(jobSettingRow(translate('Ne zaman'), whenPicker(settings.when, onChange, 'q-item-time', onTimeSet)));
 
   const models = [[null, translate('Model aynı kalsın')], ...modelChoices().filter((m) => m.alias).map((m) => [m.alias, m.label])];
   const efforts = [[null, translate('Effort aynı kalsın')], ...EFFORTS.filter(Boolean).map((effort) => [effort, `effort: ${effort}`])];
@@ -198,6 +199,18 @@ function jobSettingsPanel(settings, onChange, onTimeSet) {
   panel.appendChild(jobSettingRow(translate('Önce'), segmentedControl(befores, settings.before, (value) => (settings.before = value), onChange)));
   panel.appendChild(jobSettingRow('', pauseAfterBox(settings, onChange)));
   return panel;
+}
+
+// The ⚙ next to the new job box: shows or hides its settings; lit while they differ from the plain defaults.
+function newJobGear(newJob, changed, onChange) {
+  const gear = el('button', `q-head-btn q-gear${newJob.open || changed ? ' on' : ''}`, '⚙');
+  gear.title = translate('Bu işin ayarları: model, effort, önce /clear ya da /compact, sonra duraklat');
+  gear.onclick = (e) => {
+    e.stopPropagation();
+    newJob.open = !newJob.open;
+    onChange();
+  };
+  return gear;
 }
 
 // A short label on the left and its control on the right, so every setting lines up.
@@ -333,7 +346,8 @@ function openQueue(id, anchor) {
   // The job being edited and its unsaved text. Kept outside render() because every state update re-renders.
   let editing = null;
   // Timing for the next job typed in the box, and the job whose settings are open with ⚙.
-  const newJobWhen = choiceFor(null);
+  // Settings for the next job typed in the box; `open` while its ⚙ panel is shown.
+  const newJob = { settings: settingsFor({}), open: false };
   let configuring = null; // { itemId, settings }
   const focusNewJobBox = () => {
     const input = box.querySelector('.q-input');
@@ -382,9 +396,24 @@ function openQueue(id, anchor) {
     const saved = await ork.call('configureQueued', id, itemId, { notBefore: when.time, model, effort, before, pauseAfter });
     if (!saved) toast(translate('Bu iş artık kuyrukta değil; değişiklik kaydedilmedi.'));
   };
+  // A timing that cannot be worked out (the limit's reset time not known yet) is refused at once and the
+  // choice goes back to `fallback`, so the window never shows a timing the job does not have.
+  const refuseUnknownTime = (choice, fallback) => {
+    const when = choiceTime(choice);
+    if (!when.error) return;
+    toast(when.error);
+    Object.assign(choice, fallback);
+  };
   const settingsChanged = () => {
+    if (!configuring) return;
+    const item = (S.byId.get(id) || s).queue.find((q) => q.id === configuring.itemId);
+    if (item) refuseUnknownTime(configuring.settings.when, choiceFor(item));
     render();
     saveConfigure();
+  };
+  const newJobWhenChanged = () => {
+    refuseUnknownTime(newJob.settings.when, { mode: 'now' });
+    render();
   };
   const editBox = () => {
     const input = el('textarea', 'input q-edit');
@@ -462,13 +491,16 @@ function openQueue(id, anchor) {
     const add = async () => {
       const t = ta.value.trim();
       if (!t) return;
-      const when = choiceTime(newJobWhen);
+      const when = choiceTime(newJob.settings.when);
       if (when.error) return toast(when.error);
       ta.value = '';
       setQueueDraft(id, '');
-      newJobWhen.mode = 'now'; // the next job goes back to "as soon as its turn comes"
+      const { model, effort, before, pauseAfter } = newJob.settings;
+      // The next job starts plain again: as soon as its turn comes, with the session's own model.
+      newJob.settings = settingsFor({});
+      newJob.open = false;
       sync();
-      await ork.call('enqueue', id, t, false, when.time);
+      await ork.call('enqueue', id, t, false, when.time, { model, effort, before, pauseAfter });
     };
     ta.oninput = () => {
       setQueueDraft(id, ta.value);
@@ -485,8 +517,15 @@ function openQueue(id, anchor) {
       }
     };
     box.appendChild(ta);
+    const newBadges = jobBadges(newJob.settings);
+    if (newBadges.length && !newJob.open) {
+      const line = el('div', 'q-meta q-new-badges');
+      for (const badge of newBadges) line.appendChild(el('span', 'q-badge', badge));
+      box.appendChild(line);
+    }
     const footer = el('div', 'q-footer');
-    footer.appendChild(whenPicker(newJobWhen, render, 'q-new-time'));
+    footer.appendChild(newJobGear(newJob, newBadges.length > 0, render));
+    footer.appendChild(whenPicker(newJob.settings.when, newJobWhenChanged, 'q-new-time'));
     // Text in the box: the button adds it (same as Enter). Empty box: it sends the next queued job.
     const now = el('button', 'btn primary small');
     const sync = () => {
@@ -504,6 +543,7 @@ function openQueue(id, anchor) {
     sync();
     footer.appendChild(now);
     box.appendChild(footer);
+    if (newJob.open) box.appendChild(jobSettingsPanel(newJob.settings, render, null, { withWhen: false }));
     return { ta, sync };
   };
   const { ta } = render();

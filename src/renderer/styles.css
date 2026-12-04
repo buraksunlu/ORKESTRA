@@ -446,6 +446,9 @@ select.input { appearance: auto; padding: 6px 8px; }
 .q-footer { display: flex; align-items: center; gap: 8px; }
 .q-footer .q-when { flex: 1; }
 .q-footer .btn { white-space: nowrap; }
+.q-gear { flex-shrink: 0; height: 24px; }
+.q-new-badges { margin: -2px 2px 0; }
+.queue-pop > .q-settings { margin-top: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #151a20; }
 
 /* ---------------------------------------------------------------- diff line numbers and comments */
 .dl { display: flex; }
