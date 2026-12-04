@@ -1,5 +1,6 @@
 /* The palette: violet-tinted neutrals and one violet accent for focus, selection and anything interactive.
-   Yellow means working, orange waiting for the user, green done, red failed: no other job for them. */
+   Yellow means working, orange waiting for the user, green done, red failed: no other job for them.
+   Corners: 6 px for controls (buttons, inputs, chips), 7 px for list rows, 10 px for panes, cards and windows. */
 :root {
   --bg: #0d0c12;
   --panel: #15141c;
@@ -200,7 +201,7 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 /* The header sits on the terminal's own background, a fixed 34 px tall, with a hairline under it. */
 .pane-head { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; background: var(--term-bg); border-bottom: 1px solid var(--line); font: 11.5px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; flex-shrink: 0; }
 .pane-head .pname { flex-shrink: 0; max-width: 40%; color: var(--text); font-weight: 600; font-family: var(--sans); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
-.pane-head .chip { padding: 0 6px; border-radius: 8px; font-size: 10.5px; }
+.pane-head .chip { padding: 0 6px; border-radius: 6px; font-size: 10.5px; }
 .pane-head .spacer { flex: 1; }
 .pane-head .hbtn { min-width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 5px; }
 .pane-head .hbtn:hover { color: var(--text); background: var(--panel-2); }
@@ -235,15 +236,15 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 
 /* ---------------------------------------------------------------- modals */
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: flex-start; justify-content: center; padding-top: 9vh; z-index: 100; }
-.modal-card { width: 560px; max-width: 92vw; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 12px; }
+.modal-card { width: 560px; max-width: 92vw; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 12px; }
 .modal-card.wide { width: 880px; height: 70vh; padding: 0; }
 .modal-title { font-weight: 600; font-size: 14px; }
 .modal-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 .modal-actions .muted { margin-right: auto; font-size: 12px; }
-.input { width: 100%; background: #0f0e13; border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 8px 10px; font: 13px var(--sans); outline: none; user-select: text; resize: vertical; }
+.input { width: 100%; background: #0f0e13; border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 8px 10px; font: 13px var(--sans); outline: none; user-select: text; resize: vertical; }
 .input:focus { border-color: var(--accent); }
 textarea.input { font-family: var(--mono); font-size: 12.5px; }
-.btn { font: 12.5px var(--sans); border-radius: 7px; padding: 6px 12px; border: 1px solid var(--line); background: #211f2b; color: var(--text); cursor: pointer; }
+.btn { font: 12.5px var(--sans); border-radius: 6px; padding: 6px 12px; border: 1px solid var(--line); background: #211f2b; color: var(--text); cursor: pointer; }
 .btn:hover { border-color: var(--muted); }
 .btn.primary { background: #47397c; border-color: #584896; }
 .btn.primary:hover { background: #51438c; }
@@ -275,7 +276,7 @@ textarea.input { font-family: var(--mono); font-size: 12.5px; }
 .conv .d { font: 11px var(--mono); color: var(--muted); float: right; margin-left: 8px; }
 .conv.open .t::after { content: ' · açık'; color: var(--green); font-weight: 400; }
 
-#toast { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); background: #211f2b; border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; z-index: 200; box-shadow: 0 8px 30px rgba(0,0,0,.4); max-width: 70vw; }
+#toast { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); background: #211f2b; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; z-index: 200; box-shadow: 0 8px 30px rgba(0,0,0,.4); max-width: 70vw; }
 
 /* Remote Control toggle in the pane header */
 .pane-head .rc { position: relative; flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; opacity: .7; transition: opacity .12s, color .12s, border-color .12s; }
@@ -289,10 +290,10 @@ textarea.input { font-family: var(--mono); font-size: 12.5px; }
 .np-rc input { accent-color: #85df5e; }
 
 /* model / effort menu */
-.pane-head .mchip { border: 1px solid transparent; background: transparent; color: #b0abc4; font: 11.5px var(--mono); border-radius: 8px; padding: 0 6px; cursor: pointer; line-height: 18px; }
+.pane-head .mchip { border: 1px solid transparent; background: transparent; color: #b0abc4; font: 11.5px var(--mono); border-radius: 6px; padding: 0 6px; cursor: pointer; line-height: 18px; }
 .pane-head .mchip:hover { color: var(--text); border-color: var(--line); background: var(--panel-2); }
 .pane-head .mchip.custom { border-color: var(--line); }
-.popover { position: fixed; z-index: 150; width: 300px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; box-shadow: 0 16px 50px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 4px; }
+.popover { position: fixed; z-index: 150; width: 300px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; box-shadow: 0 16px 50px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 4px; }
 .pop-title { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 6px 4px 2px; }
 .pop-item { padding: 6px 8px; border-radius: 7px; cursor: pointer; border: 1px solid transparent; }
 .pop-item:hover { background: var(--panel-2); }
@@ -564,14 +565,14 @@ select.input { appearance: auto; padding: 6px 8px; }
 
 /* ---------------------------------------------------------------- quick switcher (⌘K) under the title */
 .side-search { position: relative; padding: 2px 10px 10px; }
-.side-q { width: 100%; background: #0f0e13; border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 7px 40px 7px 30px; font: 12.5px var(--sans); outline: none; user-select: text;
+.side-q { width: 100%; background: #0f0e13; border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 7px 40px 7px 30px; font: 12.5px var(--sans); outline: none; user-select: text;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><circle cx='6' cy='6' r='4.5' fill='none' stroke='%237d8794' stroke-width='1.5'/><path d='M9.5 9.5 13 13' stroke='%237d8794' stroke-width='1.5' stroke-linecap='round'/></svg>");
   background-repeat: no-repeat; background-position: 10px center; }
 .side-q:focus { border-color: var(--accent); }
 .side-q::placeholder { color: #615e73; }
 .side-q-kbd { position: absolute; right: 18px; top: 9px; pointer-events: none; }
 .side-q:focus + .side-q-kbd { display: none; }
-#side-results { position: absolute; left: 10px; right: 10px; top: calc(100% - 6px); z-index: 80; max-height: 62vh; overflow-y: auto; background: var(--panel-2); border: 1px solid #3f3c4e; border-radius: 9px; box-shadow: 0 14px 40px rgba(0,0,0,.55); padding: 4px; }
+#side-results { position: absolute; left: 10px; right: 10px; top: calc(100% - 6px); z-index: 80; max-height: 62vh; overflow-y: auto; background: var(--panel-2); border: 1px solid #3f3c4e; border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.55); padding: 4px; }
 .fr-group { font-size: 10.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); padding: 7px 8px 3px; }
 .fr-item { position: relative; display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; }
 .fr-item.active { background: #2b2839; }
@@ -591,7 +592,7 @@ select.input { appearance: auto; padding: 6px 8px; }
 .fr-empty { padding: 10px; font-size: 12px; }
 
 /* ＋ at the top of the sidebar: a quick session on the Desktop */
-.quick-new { flex: none; width: 24px; height: 24px; margin-left: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; transition: background .12s, color .12s, border-color .12s; }
+.quick-new { flex: none; width: 24px; height: 24px; margin-left: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; transition: background .12s, color .12s, border-color .12s; }
 .quick-new:hover { background: var(--panel-2); color: var(--text); border-color: #d97757; }
 .side-head #btn-temp { margin-left: auto; font-size: 13px; }
 .side-head #btn-quick { margin-left: 4px; }
@@ -649,7 +650,7 @@ select.input { appearance: auto; padding: 6px 8px; }
 .pane-head .wt-warn { font: 11px var(--mono); color: var(--orange); flex-shrink: 0; cursor: default; }
 
 /* Temporary session mark in a pane header (app.js renderHead) */
-.pane-head .temp-mark { flex-shrink: 0; padding: 0 6px; border: 1px dashed var(--line); border-radius: 8px; font-size: 10.5px; color: var(--muted); cursor: default; }
+.pane-head .temp-mark { flex-shrink: 0; padding: 0 6px; border: 1px dashed var(--line); border-radius: 6px; font-size: 10.5px; color: var(--muted); cursor: default; }
 .pane-head .wt-landing { font: 11px var(--mono); color: var(--accent); flex-shrink: 0; }
 .pane-head .wt-landing.blocked { color: #ff9a9c; cursor: default; }
 .wt-pop { width: 420px; max-height: 70vh; overflow-y: auto; }
