@@ -281,32 +281,11 @@ function rowTime(s) {
   return clock;
 }
 
-// A rounded square with the project's initials in its own color, the state dot on its corner and the ⌘1-9
-// number on the other: sessions of one project look alike, different projects tell apart at a glance.
-function projectAvatar(s, num) {
-  const avatar = el('span', 'avatar', projectInitials(s.name));
-  const hue = projectHue(s.cwd);
-  avatar.style.background = `hsl(${hue} 35% 20%)`;
-  avatar.style.color = `hsl(${hue} 75% 74%)`;
-  avatar.appendChild(el('span', 'dot'));
-  if (num <= 9) avatar.appendChild(el('span', 'num', String(num)));
-  return avatar;
-}
-
-// "Chess-Game-Kit" → "CK", "Home Lab" → "HL", "Orkestra" → "Or".
-function projectInitials(name) {
-  const words = String(name).split(/[\s\-_.]+/).filter(Boolean);
-  if (!words.length) return '?';
-  if (words.length === 1) return words[0].charAt(0).toUpperCase() + words[0].charAt(1);
-  return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
-}
-
-// A hue from the folder's name, the same on every run, so a project keeps its color.
-function projectHue(folder) {
-  const name = String(folder).split('/').pop();
-  let hash = 0;
-  for (const character of name) hash = (hash * 31 + character.codePointAt(0)) % 360;
-  return hash;
+// The row's left edge: a thin rail in the state's color, and the ⌘1-9 number beside the name, so the row
+// says its state and its shortcut without a badge of its own.
+function rowEdge(row, num) {
+  row.appendChild(el('span', 'dot'));
+  if (num <= 9) row.appendChild(el('span', 'num', String(num)));
 }
 
 // An idle or finished session's numbers: its model, how full the context is and what it has cost; with the
@@ -404,7 +383,7 @@ function sessionRow(s, num) {
   if (S.selected.has(s.id)) row.classList.add('selected');
   row.draggable = true;
   row.dataset.id = s.id;
-  row.appendChild(projectAvatar(s, num));
+  rowEdge(row, num);
   const top = el('div', 'top');
   const nameLine = el('div', 'name', s.name);
   nameLine.title = s.name;
