@@ -238,6 +238,9 @@ class SessionManager extends EventEmitter {
     if (!s || !s.queue.length) return { ok: false, reason: translate('Kuyruk boş.') };
     if (!s.pty) return { ok: false, reason: translate('Oturum kapalı.') };
     if (s.state !== 'done' && s.state !== 'idle') return { ok: false, reason: translate('Claude meşgul.') };
+    // A job sent while the project's disk is out would reach a Claude whose folder is gone: it waits instead.
+    const disk = unpluggedDisk(s.cwd);
+    if (disk) return { ok: false, reason: translate('💾 {disk} takılı değil.', { disk }) };
     const item = s.queue[0];
     if (!force && (s.queuePaused || (item.notBefore && item.notBefore > now))) return { ok: false, reason: translate('Bekliyor.') };
     const stepsDone = item.stepsDone || [];

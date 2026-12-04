@@ -132,3 +132,17 @@ test('queue: a job set for later is not sent before its time', () => {
   assert.equal(s.queue.length, 0);
   clearTimeout(m._pending);
 });
+
+test("queue: jobs wait while the project's disk is unplugged, and stay in the queue", () => {
+  const { m, s } = managerWith('t9');
+  s.cwd = '/Volumes/OrkestraTestDiskNotThere/Projects/Game';
+  s.pty = { write() {} };
+  s.state = 'idle';
+  m.enqueue('t9', 'morning job');
+  const result = m.sendQueued('t9', { force: true });
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /OrkestraTestDiskNotThere/);
+  assert.deepEqual(s.queue.map((q) => q.text), ['morning job']);
+  s.pty = null;
+  clearTimeout(m._pending);
+});
