@@ -625,7 +625,7 @@ const calls = {
   folderInfo: (dir) => ({ git: isGitRepo(dir), conversations: listConversations(dir) }),
   saveDayToBrain: () => saveDayToBrain(),
   todayCard: () => todayCard.todayCard(pref('brainVault'), pref('brainInbox')),
-  answerQuestion: (id, answer) => ({ file: todayCard.writeAnswer(pref('brainInbox'), id, answer) }),
+  answerQuestion: (id, answer) => ({ file: todayCard.writeAnswer(pref('brainInbox'), id, answer, Date.now(), currentLanguage()) }),
   pickFile: async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Markdown', extensions: ['md', 'txt'] }] });
     return r.canceled ? null : r.filePaths[0];

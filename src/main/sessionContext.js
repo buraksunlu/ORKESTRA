@@ -8,9 +8,9 @@ const { projectNotes, noteForDir } = require('./vaultProjects');
 const { projectDir, isInside, temporaryFolders } = require('./dayDigest');
 
 const MAX_LINES = 60;
-// Headings of the session-note format the vault uses, matched at their start; a note with none of them is
-// summarized from its top instead.
-const SUMMARY_SECTIONS = ['Proje ne', 'Yarım kalan', 'Sıradaki', 'İlgili dersler'];
+// Headings of the session-note format the vault uses (Turkish, or English for a vault set up in English),
+// matched at their start; a note with none of them is summarized from its top instead.
+const SUMMARY_SECTIONS = ['Proje ne', 'Yarım kalan', 'Sıradaki', 'İlgili dersler', 'What the project is', 'Unfinished', 'Next step', 'Relevant lessons'];
 const UPDATED_FIELDS = ['son_guncelleme', 'updated'];
 
 // A note's front matter fields and the text after it.

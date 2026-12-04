@@ -81,7 +81,7 @@ test('en.js has no entry that nothing uses', () => {
 // note headings a new session's summary is made of (sessionContext.js), and the day note headings and the
 // "açık:" field of a question line that the Bugün card reads (todayCard.js): data from notes, not app text.
 test('no Turkish text is left outside translate()', () => {
-  const allowed = [/'Türkçe'/, /'görsel\.png'/, /\.replace\(\/ı\/g, 'i'\)/, /^const SUMMARY_SECTIONS = /, /^const DAILY_SECTIONS = /, /\(\/\^açık:/];
+  const allowed = [/'Türkçe'/, /'görsel\.png'/, /\.replace\(\/ı\/g, 'i'\)/, /^const SUMMARY_SECTIONS = /, /^const DAILY_SECTIONS = /, /\(\/\^\(açık\|open\):/];
   const leftovers = [];
   for (const file of sourceFiles()) {
     fs.readFileSync(file, 'utf8')
