@@ -301,17 +301,56 @@ textarea.input { font-family: var(--mono); font-size: 12.5px; }
 .pop-item:hover { background: var(--panel-2); }
 .pop-item.sel { background: #231e3b; border-color: #393062; }
 .pi-name { font-weight: 600; font-size: 13px; }
-.pi-now { color: var(--green); font-weight: 400; font-size: 11.5px; }
 .pi-sub { color: var(--muted); font-size: 11.5px; }
 .seg-ctl { display: flex; gap: 2px; background: #0f0e13; border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
 .seg-ctl button { flex: 1; border: 0; background: transparent; color: var(--muted); font: 11px var(--sans); padding: 4px 0; border-radius: 6px; cursor: pointer; }
 .seg-ctl button:hover { color: var(--text); }
 .seg-ctl button.sel { background: #342c52; color: var(--text); }
 .pop-note { color: var(--muted); font-size: 11.5px; margin: 8px 4px 2px; line-height: 1.4; }
-.pop-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .np-model select { flex: 1; }
 select.input { appearance: auto; padding: 6px 8px; }
-.seg-ctl button.now { color: var(--green); }
+
+/* The model and effort menu (openModelMenu in app.js): the four models as cards under a wide "default" row, effort
+   as a scale from default to max. The pick is violet; what the session runs now gets a quiet grey ring, never
+   green, which only means done. */
+.popover.model-menu { width: 360px; padding: 12px; gap: 8px; }
+.mm-default, .mm-card, .mm-step { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.mm-default:focus-visible, .mm-card:focus-visible, .mm-step:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.mm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mm-effort-head { margin-top: 6px; }
+.mm-label { font-size: 11px; font-weight: 600; color: var(--muted); }
+.mm-now { font: 10.5px var(--mono); color: #615c78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-effort-value { font: 11px var(--mono); color: var(--text); }
+.mm-default { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px dashed #343144; border-radius: 7px; background: transparent; }
+/* display: contents puts the default row's name, check and note on one line, so the check can go last. */
+.mm-default .mm-card-top { display: contents; }
+.mm-default .mm-check { order: 1; margin-left: auto; }
+.mm-default .mm-name { font-size: 12.5px; }
+.mm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mm-card { display: flex; flex-direction: column; gap: 3px; min-height: 58px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }
+.mm-default:hover, .mm-card:hover { border-color: #343144; }
+.mm-default.sel, .mm-card.sel { border: 1px solid var(--accent); background: rgba(162,143,255,.10); box-shadow: inset 0 0 0 1px var(--accent); }
+.mm-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.mm-name { font-weight: 600; }
+.mm-sub { color: var(--muted); font-size: 11.5px; }
+.sel .mm-sub { color: #b0abc4; }
+.mm-check { display: inline-flex; color: var(--accent); }
+.mm-check .icon { width: 13px; height: 13px; stroke-width: 2.2; }
+.mm-running { flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid #b0abc4; }
+/* Six equal steps, so the line runs from the first tick's centre to the last one's: 1/12 in from each side. */
+.mm-scale { position: relative; display: flex; }
+.mm-track { position: absolute; left: calc(100% / 12); right: calc(100% / 12); top: 4px; height: 2px; border-radius: 1px; background: var(--line); }
+.mm-fill { height: 100%; border-radius: 1px; background: var(--accent); }
+.mm-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 10.5px; }
+.mm-step:hover { color: var(--text); }
+.mm-tick { position: relative; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: var(--panel); border: 1.5px solid #343144; }
+.mm-step.reached .mm-tick { background: var(--accent); border-color: var(--accent); }
+.mm-step.now { color: #b0abc4; }
+.mm-step.now:not(.reached) .mm-tick { border-color: #b0abc4; }
+.mm-step.sel { color: var(--text); font-weight: 600; }
+.mm-step.sel .mm-tick { width: 14px; height: 14px; margin: -2px 0; background: var(--text); border: 3px solid var(--accent); }
+.mm-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mm-note { flex: 1; color: #615c78; font-size: 11px; line-height: 1.4; }
 
 /* picker: categories and project editing */
 .np-sec { display: flex; align-items: center; gap: 6px; border-radius: 6px; padding: 2px 4px; }

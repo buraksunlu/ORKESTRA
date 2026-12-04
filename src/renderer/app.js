@@ -820,54 +820,117 @@ document.addEventListener('mousedown', (e) => {
   if (modelMenu && !modelMenu.contains(e.target)) closeModelMenu();
 });
 
+// The menu's top line: its title, and on the right what the session runs now (from its status line).
+function modelMenuHead(s) {
+  const head = el('div', 'mm-head');
+  head.appendChild(el('span', 'mm-label', translate('Bu sohbet için model')));
+  const status = s.status || {};
+  if (status.model) {
+    const now = status.effort ? `${status.model} · ${status.effort}` : status.model;
+    head.appendChild(el('span', 'mm-now', translate('şu an {now}', { now })));
+  }
+  return head;
+}
+
+// One model as a button: its name, a check when picked, a grey ring when it is the one running, its short note.
+// "Default" (no alias) is the wide row above the cards; the four models are the cards.
+function modelChoiceButton(choice, pickedAlias, runningModel, onPick) {
+  const button = el('button', choice.alias ? 'mm-card' : 'mm-default');
+  const picked = pickedAlias === choice.alias;
+  if (picked) button.classList.add('sel');
+  const top = el('span', 'mm-card-top');
+  top.appendChild(el('span', 'mm-name', choice.label));
+  if (picked) {
+    top.appendChild(setIcon(el('span', 'mm-check'), 'check'));
+  } else if (choice.alias && choice.alias === runningModel) {
+    const ring = el('span', 'mm-running');
+    ring.title = translate('şu an');
+    top.appendChild(ring);
+  }
+  button.append(top, el('span', 'mm-sub', choice.sub));
+  button.onclick = () => onPick(choice.alias);
+  return button;
+}
+
+// Effort as a scale from "default" to "max": the line and the ticks are violet up to the picked level.
+function effortScale(pickedEffort, runningEffort, onPick) {
+  const scale = el('div', 'mm-scale');
+  const pickedIndex = EFFORTS.indexOf(pickedEffort);
+  const track = el('div', 'mm-track');
+  const fill = el('div', 'mm-fill');
+  fill.style.width = `${(pickedIndex / (EFFORTS.length - 1)) * 100}%`;
+  track.appendChild(fill);
+  scale.appendChild(track);
+  EFFORTS.forEach((effort, index) => {
+    const step = el('button', 'mm-step');
+    if (index <= pickedIndex) step.classList.add('reached');
+    if (index === pickedIndex) step.classList.add('sel');
+    if (effort && effort === runningEffort) {
+      step.classList.add('now');
+      step.title = translate('şu an');
+    }
+    step.append(el('span', 'mm-tick'), el('span', 'mm-step-name', effort || translate('varsayılan')));
+    step.onclick = () => onPick(effort);
+    scale.appendChild(step);
+  });
+  return scale;
+}
+
+function effortHead(pickedEffort) {
+  const head = el('div', 'mm-head mm-effort-head');
+  head.append(el('span', 'mm-label', 'Effort'), el('span', 'mm-effort-value', pickedEffort || translate('varsayılan')));
+  return head;
+}
+
+// The bottom line: what applying does, then Cancel and Apply (Apply only once something changed).
+function modelMenuFoot(id, s, pick) {
+  const foot = el('div', 'mm-foot');
+  foot.appendChild(el('span', 'mm-note', translate('Yalnız bu sohbet için. Oturum yeniden başlar, konuşma kaldığı yerden sürer.')));
+  const cancel = el('button', 'btn ghost', translate('Vazgeç'));
+  cancel.onclick = closeModelMenu;
+  const apply = el('button', 'btn primary', translate('Uygula'));
+  apply.disabled = pick.model === s.model && pick.effort === s.effort;
+  apply.onclick = () => applyModel(id, pick);
+  foot.append(cancel, apply);
+  return foot;
+}
+
 function openModelMenu(id, anchor) {
   closeModelMenu();
   const s = S.byId.get(id);
   if (!s) return;
-  let pick = { model: s.model, effort: s.effort };
-  const box = el('div', 'popover');
-  const render = () => {
-    box.textContent = '';
-    box.appendChild(el('div', 'pop-title', translate('Bu sohbet için model')));
-    const running = runningAlias(s);
-    for (const m of modelChoices()) {
-      const it = el('div', `pop-item${pick.model === m.alias ? ' sel' : ''}`);
-      const name = el('div', 'pi-name', m.label);
-      if (m.alias && m.alias === running) name.appendChild(el('span', 'pi-now', translate(' · şu an')));
-      it.append(name, el('div', 'pi-sub', m.sub));
-      it.onclick = () => {
-        pick.model = m.alias;
-        render();
-      };
-      box.appendChild(it);
-    }
-    box.appendChild(el('div', 'pop-title', 'Effort'));
-    const seg = el('div', 'seg-ctl');
-    for (const e of EFFORTS) {
-      const nowEffort = s.status && s.status.effort;
-      const b = el('button', `${pick.effort === e ? 'sel' : ''}${e && e === nowEffort ? ' now' : ''}`, e || translate('varsayılan'));
-      if (e && e === nowEffort) b.title = translate('şu an');
-      b.onclick = () => {
-        pick.effort = e;
-        render();
-      };
-      seg.appendChild(b);
-    }
-    box.appendChild(seg);
-    box.appendChild(el('div', 'pop-note', translate('Sadece bu sohbete uygulanır, Claude ayarların değişmez. Oturum birkaç saniyede yeniden başlar ve konuşma kaldığı yerden devam eder.')));
-    const actions = el('div', 'pop-actions');
-    const cancel = el('button', 'btn ghost', translate('Vazgeç'));
-    cancel.onclick = closeModelMenu;
-    const apply = el('button', 'btn primary', translate('Uygula'));
-    apply.disabled = pick.model === s.model && pick.effort === s.effort;
-    apply.onclick = () => applyModel(id, pick);
-    actions.append(cancel, apply);
-    box.appendChild(actions);
+  const pick = { model: s.model, effort: s.effort };
+  const box = el('div', 'popover model-menu');
+  const pickModel = (alias) => {
+    pick.model = alias;
+    render();
   };
+  const pickEffort = (effort) => {
+    pick.effort = effort;
+    render();
+  };
+  // A session that never chose one has no model or effort stored (undefined); that is the "default" choice.
+  function render() {
+    box.textContent = '';
+    const pickedModel = pick.model || null;
+    const pickedEffort = pick.effort || null;
+    const runningModel = runningAlias(s);
+    const [defaultChoice, ...models] = modelChoices();
+    const grid = el('div', 'mm-grid');
+    for (const choice of models) grid.appendChild(modelChoiceButton(choice, pickedModel, runningModel, pickModel));
+    box.append(
+      modelMenuHead(s),
+      modelChoiceButton(defaultChoice, pickedModel, runningModel, pickModel),
+      grid,
+      effortHead(pickedEffort),
+      effortScale(pickedEffort, s.status && s.status.effort, pickEffort),
+      modelMenuFoot(id, s, pick),
+    );
+  }
   render();
   document.body.appendChild(box);
   const r = anchor.getBoundingClientRect();
-  const w = 300;
+  const w = 360;
   box.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left))}px`;
   box.style.top = `${r.bottom + 6}px`;
   modelMenu = box;
