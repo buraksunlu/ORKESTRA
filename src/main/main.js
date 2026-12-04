@@ -68,7 +68,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 500,
     title: 'Orkestra',
-    backgroundColor: '#0b0d10',
+    backgroundColor: '#0d0c12', // --bg in styles.css, so the window opens in the same color
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 14, y: 14 },
     webPreferences: {

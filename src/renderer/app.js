@@ -28,10 +28,10 @@ const terms = new Map(); // id -> { term, fit, host, webgl, cols, rows }
 const panes = new Map(); // id -> pane element
 
 const THEME = {
-  background: '#0f1216',
+  background: '#110f17', // the panes' --term-bg (styles.css), so the terminal has no seam
   foreground: '#dce3ed',
   cursor: '#85df5e',
-  cursorAccent: '#0f1216',
+  cursorAccent: '#110f17',
   selectionBackground: '#2f4a66',
   black: '#1b1f24', red: '#ff6366', green: '#85df5e', yellow: '#f1c655',
   blue: '#5fb9ff', magenta: '#cea5ff', cyan: '#3addc4', white: '#dce3ed',

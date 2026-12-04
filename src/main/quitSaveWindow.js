@@ -20,7 +20,7 @@ function openQuitSaveWindow() {
     maximizable: false,
     closable: false, // closing it would quit the app and cut the save short
     alwaysOnTop: true,
-    backgroundColor: '#12161b',
+    backgroundColor: '#15141c',
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload.js'),
       contextIsolation: true,
