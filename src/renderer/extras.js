@@ -774,6 +774,7 @@ function renameSessionMenu(id, anchor) {
   box.appendChild(el('div', 'pop-note', translate('Enter kaydet · Esc vazgeç')));
   const space = workspaceOf(id);
   if (space) box.appendChild(removeFromSpaceItem(id, space));
+  for (const item of sessionCategoryItems(s)) box.appendChild(item); // categories.js
   const save = async () => {
     const name = input.value;
     closeModelMenu();

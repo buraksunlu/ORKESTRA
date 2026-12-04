@@ -727,6 +727,22 @@ const calls = {
   deleteCategory: (id) => saveCatalog(catalog.deleteCategory(ws.catalog, id)),
   moveCategory: (id, index) => saveCatalog(catalog.moveCategory(ws.catalog, id, index)),
   setCategory: (dir, catId) => saveCatalog(catalog.setCategory(ws.catalog, dir, catId)),
+  // The sidebar's "make it a category": named after the project as the picker shows it. The home folder holds
+  // every project, so a category there would take them all in; it is refused.
+  categorizeFolder: (dir) => {
+    if (!dir || dir === os.homedir()) return { error: translate('Ana klasör kategori yapılamaz.') };
+    const project = folderList().sections.flatMap((section) => section.items).find((item) => item.path === dir);
+    const name = project ? project.name : path.basename(dir);
+    const result = catalog.categorize(ws.catalog, dir, name);
+    saveCatalog(result.catalog);
+    return { id: result.id, name };
+  },
+  // A session's folder into another category, or out of its own (catId null). It is the entry that gives the
+  // folder its category that changes, so a session in a subfolder moves its whole project.
+  moveFolderToCategory: (dir, catId) => {
+    const entry = catalog.categoryEntry(ws.catalog, dir);
+    return saveCatalog(catalog.setCategory(ws.catalog, entry ? entry.path : dir, catId));
+  },
   addFolder: (dir, catId) => {
     if (!dir || !fs.existsSync(dir)) return { error: translate('Klasör bulunamadı.') };
     return saveCatalog(catalog.addFolder(ws.catalog, dir, catId));

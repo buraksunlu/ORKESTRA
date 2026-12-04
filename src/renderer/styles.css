@@ -307,15 +307,24 @@ select.input { appearance: auto; padding: 6px 8px; }
 .np-sec.cat { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
 
 /* sidebar groups (project categories) */
-.grp { display: flex; align-items: center; gap: 6px; padding: 8px 6px 4px; margin-top: 4px; font-size: 11.5px; color: #a9b4c2; cursor: pointer; border-radius: 6px; white-space: nowrap; overflow: hidden; }
-.grp:hover { background: var(--panel-2); }
-.grp .caret { color: var(--muted); width: 10px; font-size: 10px; }
-.grp .gname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.grp .gcount { color: #4c5562; font-size: 10.5px; }
-.grp .gsum { margin-left: auto; font-size: 10.5px; }
-.grp.collapsed { padding-bottom: 8px; }
-.grp.st-done { animation: rowGlowG 1.8s ease-in-out infinite; }
-.grp.st-ask { animation: rowGlowO .9s ease-in-out infinite; }
+/* A project category (categories.js): a framed card holding its sessions, with a faint blue wash at the top. */
+.cat { border: 1px solid var(--line); border-radius: 10px; margin: 4px 0 8px; padding: 0 3px 3px; background: linear-gradient(180deg, rgba(95,185,255,.05), transparent 46px); transition: border-color .15s, box-shadow .15s; }
+.cat:hover { border-color: #313945; }
+.cat.drop-into { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue) inset; }
+.cat.drop-before { box-shadow: 0 -2px 0 var(--blue); }
+.cat .row { margin-bottom: 2px; }
+.cat .row:last-child { margin-bottom: 0; }
+.cat-head { display: flex; align-items: center; gap: 6px; padding: 7px 6px 5px 8px; font-size: 11.5px; color: #a9b4c2; cursor: grab; user-select: none; white-space: nowrap; overflow: hidden; }
+.cat-head:active { cursor: grabbing; }
+.cat-mark { color: var(--blue); font-size: 9px; }
+.cat-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.cat-count { font: 10px var(--mono); color: var(--muted); background: #1a2027; border-radius: 8px; padding: 0 6px; }
+.cat-sum { margin-left: auto; display: flex; gap: 6px; font: 10.5px var(--mono); }
+.cat-sum .ask { color: var(--orange); }
+.cat-sum .done { color: var(--green); }
+.cat-sum .running { color: var(--yellow); }
+.cat-toggle { flex-shrink: 0; font: 10.5px var(--mono); color: var(--muted); background: #1a2027; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; cursor: pointer; }
+.cat-toggle:hover { color: var(--text); border-color: #3a4450; }
 
 .pane-head .hleft { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; overflow: hidden; }
 .pane-head .hright { min-width: 0; display: flex; align-items: center; gap: 6px; }

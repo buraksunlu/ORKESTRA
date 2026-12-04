@@ -218,48 +218,23 @@ function toast(msg, ms = 3500) {
 // ------------------------------------------------------------------ list (sidebar)
 
 let dragId = null;
-const collapsed = new Set(JSON.parse(localStorage.getItem('collapsedGroups') || '[]'));
 
-// Sessions grouped by their project's category (set in the ⌘N picker). No categories in use: one flat group.
-// Temporary sessions are left out: they live only in their pane. Sessions in a workspace are listed under it
-// (extras.js), so the main list leaves them out unless asked, as the workspace picker does.
+// Sessions grouped by their project's category, categories first in their order, then the sessions with none
+// in one group without a title (key null). Temporary sessions are left out: they live only in their pane.
+// Sessions in a workspace are listed under it (extras.js), so the main list leaves them out unless asked, as
+// the workspace picker does.
 function sessionGroups({ hideWorkspaceMembers = true } = {}) {
   const cats = S.categories || [];
   const inWorkspace = hideWorkspaceMembers && typeof workspaceSessionIds === 'function' ? workspaceSessionIds() : new Set();
   const listed = S.sessions.filter((s) => !s.temporary && !inWorkspace.has(s.id));
-  const used = listed.some((s) => s.category && cats.some((k) => k.id === s.category));
-  if (!used) return [{ key: null, title: null, items: listed }];
   const groups = [];
   for (const k of cats) {
     const items = listed.filter((s) => s.category === k.id);
     if (items.length) groups.push({ key: k.id, title: k.name, items });
   }
   const rest = listed.filter((s) => !s.category || !cats.some((k) => k.id === s.category));
-  if (rest.length) groups.push({ key: '__none', title: translate('Diğer'), items: rest });
+  if (rest.length) groups.push({ key: null, title: null, items: rest });
   return groups;
-}
-
-function groupHeader(g) {
-  const isCollapsed = collapsed.has(g.key);
-  const n = { done: 0, ask: 0, running: 0 };
-  for (const s of g.items) if (n[s.state] != null) n[s.state]++;
-  const h = el('div', `grp${isCollapsed ? ' collapsed' : ''}${isCollapsed && n.ask ? ' st-ask' : isCollapsed && n.done ? ' st-done' : ''}`);
-  h.appendChild(el('span', 'caret', isCollapsed ? '▸' : '▾'));
-  h.appendChild(el('span', 'gname', g.title));
-  h.appendChild(el('span', 'gcount', String(g.items.length)));
-  const sum = el('span', 'gsum');
-  if (n.ask) sum.appendChild(el('span', 'o', translate(' {ask} izin', { ask: n.ask })));
-  if (n.done) sum.appendChild(el('span', 'g', translate(' {done} bitti', { done: n.done })));
-  if (n.running) sum.appendChild(el('span', 'y', translate(' {running} çalışıyor', { running: n.running })));
-  h.appendChild(sum);
-  h.title = isCollapsed ? translate('Genişlet') : translate('Daralt');
-  h.onclick = () => {
-    if (collapsed.has(g.key)) collapsed.delete(g.key);
-    else collapsed.add(g.key);
-    localStorage.setItem('collapsedGroups', JSON.stringify([...collapsed]));
-    renderList();
-  };
-  return h;
 }
 
 function sessionRow(s, num) {
@@ -360,10 +335,12 @@ function renderList() {
   S.displayOrder = [];
   if (typeof appendSpaces === 'function') appendSpaces(list);
   for (const g of groups) {
-    if (g.title) list.appendChild(groupHeader(g));
+    if (g.key) {
+      list.appendChild(categoryCard(g, S.displayOrder)); // categories.js
+      continue;
+    }
     for (const s of g.items) {
       S.displayOrder.push(s.id);
-      if (g.title && collapsed.has(g.key)) continue;
       list.appendChild(sessionRow(s, S.displayOrder.length));
     }
   }

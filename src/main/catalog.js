@@ -83,12 +83,29 @@ function moveCategory(c0, id, toIndex) {
   return c;
 }
 
+// A category the last project has just left is deleted with it: an empty group has no use in the sidebar.
+// A category made empty on purpose (a new one in the picker) is kept, as no project left it.
 function setCategory(c0, p, catId) {
   const c = clone(c0);
   const it = upsert(c, p);
+  const previous = it.category;
   if (catId && c.categories.some((k) => k.id === catId)) it.category = catId;
   else delete it.category;
+  dropIfEmpty(c, previous);
   return prune(c);
+}
+
+// A category named after the project, holding it: the sidebar's "make it a category". When a category of that
+// name exists, the project joins it instead. Returns { catalog, id }.
+function categorize(c0, p, name) {
+  const added = addCategory(c0, name);
+  if (!added.id) return added;
+  return { catalog: setCategory(added.catalog, p, added.id), id: added.id };
+}
+
+function dropIfEmpty(c, catId) {
+  if (!catId || c.items.some((it) => it.category === catId)) return;
+  c.categories = c.categories.filter((k) => k.id !== catId);
 }
 
 function addFolder(c0, p, catId = null) {
@@ -130,7 +147,9 @@ function editItem(c0, oldPath, { name, path: newPath }, { wasDiscovered = false 
 
 function hide(c0, p, { wasDiscovered = false } = {}) {
   const c = clone(c0);
+  const removed = c.items.find((x) => x.path === p);
   c.items = c.items.filter((x) => x.path !== p);
+  if (removed) dropIfEmpty(c, removed.category);
   if (wasDiscovered) c.hidden = [...new Set([...c.hidden, p])];
   return c;
 }
@@ -176,8 +195,9 @@ function sections(c0, { discovered = [], recent = [], home = null, exists = () =
   return out;
 }
 
-// Category of a session's folder: the project entry with the longest path that contains it.
-function categoryOf(c0, dir) {
+// The project entry that gives a session's folder its category: the one with the longest path that contains
+// it, or null.
+function categoryEntry(c0, dir) {
   const c = normalize(c0);
   let best = null;
   for (const it of c.items) {
@@ -186,7 +206,13 @@ function categoryOf(c0, dir) {
       if (!best || it.path.length > best.path.length) best = it;
     }
   }
-  return best ? best.category : null;
+  return best;
 }
 
-module.exports = { categoryOf, normalize, addCategory, renameCategory, deleteCategory, moveCategory, setCategory, addFolder, editItem, hide, sections };
+// Category of a session's folder, or null.
+function categoryOf(c0, dir) {
+  const entry = categoryEntry(c0, dir);
+  return entry ? entry.category : null;
+}
+
+module.exports = { categoryOf, categoryEntry, normalize, addCategory, categorize, renameCategory, deleteCategory, moveCategory, setCategory, addFolder, editItem, hide, sections };

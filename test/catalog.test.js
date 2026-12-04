@@ -111,3 +111,29 @@ test('a recent folder on an unplugged disk stays in the list, marked with the di
   const recentSection = secs.find((s) => s.key === 'recent');
   assert.deepEqual(recentSection.items.map((i) => [i.path, i.missing, i.disk]), [['/Volumes/External/Projects/Game', true, 'External']]);
 });
+
+test("making a project a category names it after the project, or joins a category of that name", () => {
+  let made = C.categorize({}, `${P}/Alpha`, 'Alpha');
+  assert.deepEqual(made.catalog.categories.map((k) => k.name), ['Alpha']);
+  assert.equal(C.categoryOf(made.catalog, `${P}/Alpha/src`), made.id);
+  const joined = C.categorize(made.catalog, `${P}/Beta`, 'alpha');
+  assert.equal(joined.id, made.id, 'same name, any case: one category');
+  assert.equal(C.categoryOf(joined.catalog, `${P}/Beta`), made.id);
+});
+
+test('a category the last project leaves is deleted; one made empty in the picker stays', () => {
+  const made = C.categorize({}, `${P}/Alpha`, 'Alpha');
+  const withBeta = C.setCategory(made.catalog, `${P}/Beta`, made.id);
+  const betaOut = C.setCategory(withBeta, `${P}/Beta`, null);
+  assert.equal(betaOut.categories.length, 1, 'Alpha is still in it');
+  assert.deepEqual(C.setCategory(betaOut, `${P}/Alpha`, null).categories, []);
+  assert.deepEqual(C.hide(made.catalog, `${P}/Alpha`).categories, [], 'hiding the last project deletes it too');
+  const empty = C.addCategory({}, 'Later').catalog;
+  assert.equal(C.setCategory(empty, `${P}/Alpha`, null).categories.length, 1);
+});
+
+test('the entry that gives a subfolder its category is the project that holds it', () => {
+  const made = C.categorize({}, `${P}/Alpha`, 'Alpha');
+  assert.equal(C.categoryEntry(made.catalog, `${P}/Alpha/.claude/worktrees/x`).path, `${P}/Alpha`);
+  assert.equal(C.categoryEntry(made.catalog, `${P}/Beta`), null);
+});
