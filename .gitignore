@@ -3,3 +3,4 @@ dist/
 build/icon.iconset/
 .superpowers/
 .DS_Store
+src/build-info.json
