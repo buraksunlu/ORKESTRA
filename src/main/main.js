@@ -278,7 +278,17 @@ function logHookTrace(s, kind, data) {
   const tasks = data && Array.isArray(data.background_tasks) ? data.background_tasks.length : 0;
   const detail = data ? data.source || data.trigger || data.notification_type || '' : '';
   const line = `${new Date().toISOString()} ${s.name} ${kind} state=${s.state} tasks=${tasks} ${detail}`;
-  fs.appendFile(path.join(DATA, 'hook-trace.log'), line + '\n', () => {});
+  fs.appendFile(path.join(DATA, 'hook-trace.log'), line + describeBackgroundTasks(data) + '\n', () => {});
+}
+
+// Raw JSON of each background task, because we don't yet know which fields name the one that never finishes.
+function describeBackgroundTasks(data) {
+  if (!data || !Array.isArray(data.background_tasks)) return '';
+  let text = '';
+  for (const task of data.background_tasks) {
+    text += '\n    task: ' + JSON.stringify(task).slice(0, 400);
+  }
+  return text;
 }
 
 const CONTEXT_DIR = path.join(DATA, 'context');
