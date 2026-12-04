@@ -106,6 +106,9 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 /* One line of pills: the branch gives way first, the changed files never do. */
 .row .row-chips { display: flex; gap: 4px; margin-top: 5px; min-width: 0; padding-right: 20px; }
 .row .pill { flex: 0 1 auto; min-width: 0; font: 10px/16px var(--mono); color: #8b95a3; background: #1b2128; border: 1px solid #262d36; border-radius: 6px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .pill .icon { width: 11px; height: 11px; vertical-align: -2px; }
+.row .pill .icon.labeled { margin-right: 3px; }
+.row .pill.remote { flex-shrink: 0; color: var(--green); }
 .row .pill.changed { flex-shrink: 0; color: var(--yellow); border-color: #3a3420; background: #221f14; cursor: pointer; }
 .row .pill.changed:hover { border-color: var(--yellow); }
 /* An idle or finished session's numbers (rowStats in app.js): model, context bar, cost. The prompt cache is a pill. */

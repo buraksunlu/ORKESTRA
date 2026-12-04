@@ -331,18 +331,18 @@ function contextMeter(id, ctx) {
   return meter;
 }
 
-// "♨ 3 dk" while the prompt cache is warm, "❄ soğuk" once it is not (advice.js reads the cache); null when
+// A flame and "3 dk" while the prompt cache is warm, a snowflake and "soğuk" once it is not (advice.js reads the cache); null when
 // Claude Code has not reported a cache.
 function cacheMark(status) {
   if (!status.cache || !status.cache.seen) return null;
   const advice = Advice.advise(typeof status.ctx === 'number' ? status.ctx : 0, status.cache);
   if (advice.cold) {
-    const cold = el('span', 'pill cache cold', `❄ ${translate('soğuk')}`);
+    const cold = setIcon(el('span', 'pill cache cold'), 'snow', translate('soğuk')); // icons.js
     cold.title = translate('Cache soğuk: bir sonraki mesaj bütün context\'i tam fiyattan yeniden yazar.');
     return cold;
   }
   if (advice.cacheLeftMin == null) return null;
-  const warm = el('span', 'pill cache', `♨ ${translate('{minutes} dk', { minutes: advice.cacheLeftMin })}`);
+  const warm = setIcon(el('span', 'pill cache'), 'flame', translate('{minutes} dk', { minutes: advice.cacheLeftMin }));
   warm.title = translate('Cache sıcak: {minutes} dk içinde yazarsan ucuza gider.', { minutes: advice.cacheLeftMin });
   return warm;
 }
@@ -355,9 +355,9 @@ function rowChips(s, withCache) {
   const cache = withCache ? cacheMark(s.status || {}) : null;
   if (cache) chips.appendChild(cache);
   const g = s.git;
-  if (g && g.branch !== 'main' && g.branch !== 'master') chips.appendChild(el('span', 'pill', `⎇ ${g.branch}`));
+  if (g && g.branch !== 'main' && g.branch !== 'master') chips.appendChild(setIcon(el('span', 'pill'), 'branch', g.branch));
   if (g && g.changed) {
-    const changed = el('span', 'pill changed', `✎ ${g.changed}`);
+    const changed = setIcon(el('span', 'pill changed'), 'pencil', g.changed);
     changed.title = translate('Değişiklikleri göster (⌘⇧D)');
     changed.onclick = (e) => {
       e.stopPropagation();
@@ -365,7 +365,7 @@ function rowChips(s, withCache) {
     };
     chips.appendChild(changed);
   }
-  if (s.remote) chips.appendChild(el('span', 'pill', '📡'));
+  if (s.remote) chips.appendChild(setIcon(el('span', 'pill remote'), 'remote'));
   const worktree = typeof worktreeRowMark === 'function' ? worktreeRowMark(s).trim() : ''; // ⎇ ↑n ⚠ (worktrees.js)
   if (worktree) chips.appendChild(el('span', 'pill', worktree));
   return chips.children.length ? chips : null;
