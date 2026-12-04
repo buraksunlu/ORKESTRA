@@ -1293,10 +1293,10 @@ function renderBar() {
   const five = L.five_hour;
   if (five && five.resets_at && five.resets_at * 1000 <= Date.now()) {
     // The window has reset and no session has made a request since: the old number no longer applies.
-    seg([span('', '⏳ 5h'), meter(0), span('g', '0%'), span('dim', translate('  ↻ sıfırlandı'))]);
+    seg([span('dim', translate('5 saat')), meter(0), span('g', '0%'), span('dim', translate('  ↻ sıfırlandı'))]);
   } else if (five && typeof five.used_percentage === 'number') {
     const p = Math.floor(five.used_percentage);
-    const parts = [span('', '⏳ 5h'), meter(p), span(color(p), `${p}%`)];
+    const parts = [span('dim', translate('5 saat')), meter(p), span(color(p), `${p}%`)];
     if (five.resets_at) {
       const ms = five.resets_at * 1000;
       const left = Math.max(0, Math.round((ms - Date.now()) / 60000));
@@ -1305,24 +1305,24 @@ function renderBar() {
       parts.push(span('dim', `  ↻ ${hh} (${leftText})`));
     }
     seg(parts);
-  } else seg([span('dim', translate('⏳ 5h limit: ilk mesajdan sonra görünür'))]);
+  } else seg([span('dim', translate('5 saatlik limit: ilk mesajdan sonra görünür'))]);
   const seven = L.seven_day;
   if (seven && typeof seven.used_percentage === 'number') {
     const p = seven.resets_at && seven.resets_at * 1000 <= Date.now() ? 0 : Math.floor(seven.used_percentage);
-    seg([span('', '📅 7d'), meter(p), span(color(p), `${p}%`)]);
+    seg([span('dim', translate('7 gün')), meter(p), span(color(p), `${p}%`)]);
   }
   const cost = S.sessions.reduce((a, s) => a + ((s.status && s.status.cost) || 0), 0);
-  seg([span('', `💰 $${cost.toFixed(2)}`), span('dim', translate(' açık oturumlar'))]);
+  seg([span('', `$${cost.toFixed(2)}`), span('dim', translate(' açık oturumlar'))]);
   const c = { running: 0, done: 0, ask: 0 };
   for (const s of S.sessions) if (c[s.state] != null) c[s.state]++;
-  const parts = [span('', translate('🖥 {sessionsCount} oturum', { sessionsCount: S.sessions.length }))];
+  const parts = [span('', translate('{sessionsCount} oturum', { sessionsCount: S.sessions.length }))];
   if (c.running) parts.push(span('y', translate(' · {running} çalışıyor', { running: c.running })));
   if (c.done) parts.push(span('g', translate(' · {done} bitti', { done: c.done })));
   if (c.ask) parts.push(span('o', translate(' · {ask} izin', { ask: c.ask })));
   const rc = S.sessions.filter((s) => s.remote).length;
-  if (rc) parts.push(span('g', translate(' · 📡 {rc} uzaktan', { rc })));
+  if (rc) parts.push(span('g', translate(' · {rc} uzaktan', { rc })));
   seg(parts);
-  seg([span('', `🕐 ${new Date().toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' })}`)]);
+  seg([span('dim', new Date().toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' }))]);
 }
 
 // ------------------------------------------------------------------ state from main
