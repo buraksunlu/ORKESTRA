@@ -189,7 +189,7 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .gutter.h::after { top: 2px; bottom: 2px; left: 20%; right: 20%; border-radius: 2px; }
 .gutter:hover::after { background: #3f3c4e; }
 
-.pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--term-bg); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; transition: border-color .15s; }
+.pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--term-bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; transition: border-color .15s; }
 .pane.focused { border-color: var(--accent); }
 /* A finished pane gets a green border; one with a question an orange border with a soft, slow halo. */
 .pane.st-done { border-color: var(--green); }
@@ -197,12 +197,13 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .pane.drop-target { outline: 2px dashed var(--accent); outline-offset: -4px; }
 @keyframes paneAsk { 0%,100% { box-shadow: 0 0 0 0 rgba(242,168,106,0); } 50% { box-shadow: 0 0 0 3px rgba(242,168,106,.2); } }
 
-.pane-head { display: flex; align-items: center; gap: 12px; padding: 5px 10px; background: #181720; border-bottom: 1px solid var(--line); font: 11.5px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; flex-shrink: 0; }
-.pane-head .pname { flex-shrink: 0; max-width: 40%; color: var(--text); font-weight: 600; font-family: var(--sans); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+/* The header sits on the terminal's own background, a fixed 34 px tall, with a hairline under it. */
+.pane-head { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; background: var(--term-bg); border-bottom: 1px solid var(--line); font: 11.5px var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; flex-shrink: 0; }
+.pane-head .pname { flex-shrink: 0; max-width: 40%; color: var(--text); font-weight: 600; font-family: var(--sans); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
 .pane-head .chip { padding: 0 6px; border-radius: 8px; font-size: 10.5px; }
 .pane-head .spacer { flex: 1; }
-.pane-head .hbtn { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 2px; }
-.pane-head .hbtn:hover { color: var(--text); }
+.pane-head .hbtn { min-width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 5px; }
+.pane-head .hbtn:hover { color: var(--text); background: var(--panel-2); }
 .pane.st-done .chip { background: #1f3a1b; color: var(--green); }
 .pane.st-ask .chip { background: #3d2a1a; color: var(--orange); }
 .pane.st-running .chip { color: var(--yellow); }
@@ -277,8 +278,8 @@ textarea.input { font-family: var(--mono); font-size: 12.5px; }
 #toast { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); background: #211f2b; border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; z-index: 200; box-shadow: 0 8px 30px rgba(0,0,0,.4); max-width: 70vw; }
 
 /* Remote Control toggle in the pane header */
-.pane-head .rc { position: relative; flex-shrink: 0; width: 26px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; opacity: .7; transition: opacity .12s, color .12s, border-color .12s; }
-.pane-head .rc:hover { opacity: 1; border-color: var(--muted); }
+.pane-head .rc { position: relative; flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; opacity: .7; transition: opacity .12s, color .12s, border-color .12s; }
+.pane-head .rc:hover { opacity: 1; background: var(--panel-2); }
 .pane-head .rc.on { color: var(--green); opacity: 1; border-color: #3b6b2a; background: #17251a; }
 .pane-head .rc.on::after { content: ''; position: absolute; right: 2px; top: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 4px var(--green); }
 .pane-head .rc.busy { cursor: progress; animation: blink 1s ease-in-out infinite; }
@@ -364,9 +365,10 @@ select.input { appearance: auto; padding: 6px 8px; }
 
 /* Header buttons hold a line icon (icons.js) and sometimes a number: centered side by side. */
 .pane-head .icon { width: 13px; height: 13px; }
-.pane-head .hbtn, .pane-head .rc, .pane-head .clbtn, .pane-head .qbtn, .pane-head .wt-btn, .pane-head .dchip { display: inline-flex; align-items: center; justify-content: center; }
-.pane-head .hleft { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; overflow: hidden; }
-.pane-head .hright { min-width: 0; display: flex; align-items: center; gap: 6px; }
+/* The right side's buttons: 24 px tall, no frame until a state gives them one, 2 px apart. */
+.pane-head .hbtn, .pane-head .rc, .pane-head .cbtn, .pane-head .clbtn, .pane-head .qbtn, .pane-head .wt-btn, .pane-head .dchip { display: inline-flex; align-items: center; justify-content: center; }
+.pane-head .hleft { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; overflow: hidden; }
+.pane-head .hright { min-width: 0; display: flex; align-items: center; gap: 2px; }
 /* Long text gives way with "…" so the buttons beside it stay on screen. */
 .pane-head .hleft .g, .pane-head .hleft .dir, .pane-head .hright .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
@@ -453,8 +455,8 @@ select.input { appearance: auto; padding: 6px 8px; }
 .dl.meta { color: var(--muted); }
 
 /* ---------------------------------------------------------------- compact button and queue (title bar) */
-.pane-head .cbtn, .pane-head .qbtn, .pane-head .clbtn { font: 11px var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; cursor: pointer; flex-shrink: 0; }
-.pane-head .cbtn:hover, .pane-head .qbtn:hover, .pane-head .clbtn:hover { color: var(--text); border-color: var(--muted); }
+.pane-head .cbtn, .pane-head .qbtn, .pane-head .clbtn { min-width: 24px; height: 24px; gap: 4px; font: 11px var(--mono); color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 0 5px; cursor: pointer; flex-shrink: 0; }
+.pane-head .cbtn:hover, .pane-head .qbtn:hover, .pane-head .clbtn:hover { color: var(--text); background: var(--panel-2); }
 .pane-head .cbtn.warm { color: var(--orange); border-color: #6a4527; background: #2a1f16; animation: ctxPulse 2.4s ease-in-out infinite; }
 .pane-head .cbtn.hot { color: #ff9a9c; border-color: #6b2f30; background: #2e1718; animation: ctxPulse 1.2s ease-in-out infinite; }
 .pane-head .advice { display: inline-flex; align-items: center; gap: 5px; font: 11px var(--mono); flex-shrink: 0; cursor: default; white-space: nowrap; }
@@ -641,9 +643,9 @@ select.input { appearance: auto; padding: 6px 8px; }
 .spk-info { grid-column: 2; font: 11px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Parallel agents in worktrees (worktrees.js): ⎇ button, ⚠ warning, the ⎇ window */
-.pane-head .wt-btn { font: 11px var(--mono); color: var(--muted); background: transparent; border: 1px dashed var(--line); border-radius: 6px; padding: 1px 7px; cursor: pointer; flex-shrink: 0; }
-.pane-head .wt-btn.on { color: var(--accent); border-style: solid; }
-.pane-head .wt-btn:hover { color: var(--text); border-color: var(--muted); }
+.pane-head .wt-btn { min-width: 24px; height: 24px; font: 11px var(--mono); color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 0 5px; cursor: pointer; flex-shrink: 0; }
+.pane-head .wt-btn.on { color: var(--accent); }
+.pane-head .wt-btn:hover { color: var(--text); background: var(--panel-2); }
 .pane-head .wt-warn { font: 11px var(--mono); color: var(--orange); flex-shrink: 0; cursor: default; }
 
 /* Temporary session mark in a pane header (app.js renderHead) */
