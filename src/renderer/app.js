@@ -237,6 +237,35 @@ function sessionGroups({ hideWorkspaceMembers = true } = {}) {
   return groups;
 }
 
+// The row's state line. While Claude works it is a spinner and a clock that goes on every second
+// (tickRunningClocks); waiting on background work and every other state keep their text.
+function statusLine(s) {
+  const working = s.state === 'running' && !(s.bg && s.bg.length);
+  if (!working) return el('div', 'l3', stateText(s));
+  const line = el('div', 'l3 working');
+  line.appendChild(el('span', 'spinner'));
+  line.appendChild(el('span', null, translate('çalışıyor')));
+  const clock = el('span', 'run-clock', runClock(s.since));
+  clock.dataset.since = String(s.since);
+  line.appendChild(clock);
+  return line;
+}
+
+// "2:14" for two minutes fourteen seconds, "1:02:14" past an hour.
+function runClock(since) {
+  const totalSeconds = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  if (hours) return `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`;
+  return `${minutes}:${seconds}`;
+}
+
+// Only the clocks' text changes each second; the list itself is not redrawn.
+function tickRunningClocks() {
+  document.querySelectorAll('.run-clock').forEach((clock) => (clock.textContent = runClock(Number(clock.dataset.since))));
+}
+
 function sessionRow(s, num) {
   const row = el('div', `row st-${s.state}`);
   if (S.visible.includes(s.id)) row.classList.add('onscreen');
@@ -264,7 +293,7 @@ function sessionRow(s, num) {
     };
   }
   row.appendChild(l2el);
-  const l3 = el('div', 'l3', stateText(s));
+  const l3 = statusLine(s);
   if (s.bg && s.bg.length) l3.title = bgTitle(s);
   row.appendChild(l3);
   if (typeof rowExtras === 'function') rowExtras(row, s);
@@ -1961,6 +1990,7 @@ setInterval(() => {
   renderBar();
   renderList();
 }, 15000);
+setInterval(tickRunningClocks, 1000);
 
 // Starts after every script (layout.js, extras.js) has loaded: the first snapshot may need their functions.
 async function boot() {
