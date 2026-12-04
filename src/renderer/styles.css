@@ -105,6 +105,18 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .row .pill { flex: 0 1 auto; min-width: 0; font: 10px/16px var(--mono); color: #8b95a3; background: #1b2128; border: 1px solid #262d36; border-radius: 6px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .pill.changed { flex-shrink: 0; color: var(--yellow); border-color: #3a3420; background: #221f14; cursor: pointer; }
 .row .pill.changed:hover { border-color: var(--yellow); }
+/* An idle or finished session's numbers (rowStats in app.js): model, context bar, cost. The prompt cache is a pill. */
+.row .row-stats { display: flex; align-items: center; gap: 8px; margin-top: 5px; min-width: 0; padding-right: 20px; font: 10px/16px var(--mono); color: #8b95a3; white-space: nowrap; overflow: hidden; }
+.row .stat-model { flex-shrink: 0; color: #b9a8ff; background: #1e1a2d; border: 1px solid #2e2745; border-radius: 6px; padding: 0 6px; }
+.row .stat-ctx { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; }
+.row .ctx-track { width: 34px; height: 4px; border-radius: 2px; background: #252c35; overflow: hidden; }
+.row .ctx-fill { display: block; height: 100%; border-radius: 2px; background: var(--green); }
+.row .stat-ctx.hot { color: var(--orange); cursor: pointer; }
+.row .stat-ctx.hot .ctx-fill { background: var(--orange); }
+.row .stat-cost { flex-shrink: 0; color: #9aa5b3; }
+.row .pill.cache { flex-shrink: 0; color: #f0b26b; border-color: #3b2e1f; background: #221b14; }
+.row .pill.cache.cold { color: #7fb6e6; border-color: #22344a; background: #141c26; }
+.row .l3.ready { color: var(--green); font-family: var(--sans); font-size: 11.5px; }
 .row .l3 { margin-top: 2px; font: 11px/1.45 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .disk-off { font-weight: normal; cursor: default; }
 /* A working session's line (statusLine in app.js): a braille spinner and the word; its clock is in the corner. */

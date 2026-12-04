@@ -830,7 +830,8 @@ function rowFlow(row, s) {
   }
   const st = s.status || {};
   const warn = ctxWarn();
-  if (s.alive && warn && st.ctx != null && st.ctx >= warn) {
+  const meterShown = s.state === 'idle' || s.state === 'done'; // the row's stats strip (app.js) says it then
+  if (s.alive && !meterShown && warn && st.ctx != null && st.ctx >= warn) {
     const l = el('div', 'qline o', translate('⇲ context %{ctx} · sıkıştırmak için tıkla', { ctx: st.ctx }));
     l.onclick = (e) => {
       e.stopPropagation();

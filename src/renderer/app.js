@@ -243,6 +243,7 @@ function sessionGroups({ hideWorkspaceMembers = true } = {}) {
 function statusLine(s) {
   const quiet = (s.state === 'idle' || s.state === 'done') && s.lastMsg;
   if (quiet) return null;
+  if (s.state === 'idle') return el('div', 'l3 ready', translate('✓ hazır'));
   const working = s.state === 'running' && !(s.bg && s.bg.length);
   if (!working) return el('div', 'l3', stateText(s));
   const line = el('div', 'l3 working');
@@ -308,10 +309,72 @@ function projectHue(folder) {
   return hash;
 }
 
+// An idle or finished session's numbers: its model, how full the context is and what it has cost; with the
+// cache pill (rowChips) they tell whether to go on in this chat or start clean. Null while Claude Code has
+// sent none of them.
+function rowStats(s) {
+  const status = s.status || {};
+  const strip = el('div', 'row-stats');
+  const model = String(status.model || '').replace(/^Claude\s+/i, '');
+  const effort = status.effort || s.effort;
+  if (model) {
+    const pill = el('span', 'stat-model', model);
+    if (effort) pill.title = `${model} · effort: ${effort}`;
+    strip.appendChild(pill);
+  }
+  if (typeof status.ctx === 'number') strip.appendChild(contextMeter(s.id, status.ctx));
+  if (typeof status.cost === 'number' && status.cost > 0) {
+    const digits = status.cost >= 10 ? 0 : 2; // "$12", "$0.42": cents only while they matter
+    strip.appendChild(el('span', 'stat-cost', `$${status.cost.toFixed(digits)}`));
+  }
+  return strip.children.length ? strip : null;
+}
+
+// A thin bar and the percentage. From the warning threshold the compact button uses (ctxWarn, flow.js) it is
+// orange and a click compacts, in place of the row's separate "context" line (rowFlow leaves that line out
+// while this strip is shown).
+function contextMeter(id, ctx) {
+  const warn = ctxWarn();
+  const hot = warn && ctx >= warn;
+  const meter = el('span', `stat-ctx${hot ? ' hot' : ''}`);
+  const track = el('span', 'ctx-track');
+  const fill = el('span', 'ctx-fill');
+  fill.style.width = `${Math.min(100, ctx)}%`;
+  track.appendChild(fill);
+  meter.append(track, document.createTextNode(`${ctx}%`));
+  meter.title = translate('Context: %{ctx} dolu', { ctx });
+  if (!hot) return meter;
+  meter.title += '\n' + translate('Sıkıştırmak için tıkla (/compact)');
+  meter.onclick = (e) => {
+    e.stopPropagation();
+    compactSession(id);
+  };
+  return meter;
+}
+
+// "♨ 3 dk" while the prompt cache is warm, "❄ soğuk" once it is not (advice.js reads the cache); null when
+// Claude Code has not reported a cache.
+function cacheMark(status) {
+  if (!status.cache || !status.cache.seen) return null;
+  const advice = Advice.advise(typeof status.ctx === 'number' ? status.ctx : 0, status.cache);
+  if (advice.cold) {
+    const cold = el('span', 'pill cache cold', `❄ ${translate('soğuk')}`);
+    cold.title = translate('Cache soğuk: bir sonraki mesaj bütün context\'i tam fiyattan yeniden yazar.');
+    return cold;
+  }
+  if (advice.cacheLeftMin == null) return null;
+  const warm = el('span', 'pill cache', `♨ ${translate('{minutes} dk', { minutes: advice.cacheLeftMin })}`);
+  warm.title = translate('Cache sıcak: {minutes} dk içinde yazarsan ucuza gider.', { minutes: advice.cacheLeftMin });
+  return warm;
+}
+
 // Small pills under the message: the branch unless it is the main one, the changed files (a click opens the
-// diff), Remote Control and worktree marks. Null when there is none.
-function rowChips(s) {
+// diff), Remote Control and worktree marks, and for an idle or finished session the prompt cache. Null when
+// there is none.
+function rowChips(s, withCache) {
   const chips = el('div', 'row-chips');
+  const cache = withCache ? cacheMark(s.status || {}) : null;
+  if (cache) chips.appendChild(cache);
   const g = s.git;
   if (g && g.branch !== 'main' && g.branch !== 'master') chips.appendChild(el('span', 'pill', `⎇ ${g.branch}`));
   if (g && g.changed) {
@@ -352,7 +415,10 @@ function sessionRow(s, num) {
   if (line && s.bg && s.bg.length) line.title = bgTitle(s);
   if (line) row.appendChild(line);
   if (typeof rowExtras === 'function') rowExtras(row, s);
-  const chips = rowChips(s);
+  const resting = s.state === 'idle' || s.state === 'done';
+  const stats = resting ? rowStats(s) : null;
+  if (stats) row.appendChild(stats);
+  const chips = rowChips(s, resting);
   if (chips) row.appendChild(chips);
   if (typeof rowFlow === 'function') rowFlow(row, s); // queue and limit lines (flow.js)
   if (s.state === 'exited') {
