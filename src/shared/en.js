@@ -593,6 +593,17 @@ const I18N_EN = {
   'Seç…': 'Choose…',
   'Kaldır': 'Remove',
   'Notların yazılacağı klasör bulunamadı; Ayarlar\'dan seç.': 'The folder for the notes was not found; choose it in Settings.',
+  'Yeni ikinci beyin kur': 'Set up a new second brain',
+  'Boş bir ikinci beyin (kasa) kurar: klasörler, not kuralları, akşam turu, ajanlar ve betikler. Not başlıkları Orkestra\'nın dilinde olur. Kurulunca aşağıdaki üç klasör ayarı kendiliğinden dolar.': 'Sets up an empty second brain (vault): folders, note rules, the evening round, agents and scripts. Note headings use Orkestra\'s language. When it is done, the three folder settings below are filled in for you.',
+  '~/.claude/CLAUDE.md dosyasının sonuna kasadaki "Claude için" sayfasını yükleyen tek bir satır eklenir.': 'One line is added to the end of ~/.claude/CLAUDE.md that loads the vault\'s "for Claude" page.',
+  'Claude oturumlarına profili yükle': 'Load my profile into Claude sessions',
+  'Kur…': 'Set up…',
+  'Ayarlar yeni kasaya geçecek; şu anki kasa olduğu gibi kalır. Devam edilsin mi?': 'The settings will switch to the new vault; the current vault stays as it is. Continue?',
+  'Orada aynı adlı dolu bir klasör var; başka bir yer seç.': 'A folder with that name and files in it is already there; choose another place.',
+  'Kurulamadı: {error}': 'Could not set it up: {error}',
+  'İkinci beyin kuruldu: {path}': 'Second brain set up: {path}',
+  'İkinci beynin kurulacağı yeri seç; içinde yeni bir klasör açılır.': 'Choose where to set up the second brain; a new folder is made inside it.',
+  'Buraya kur': 'Set up here',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

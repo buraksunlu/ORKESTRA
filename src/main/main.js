@@ -22,6 +22,7 @@ const sessionContext = require('./sessionContext');
 const eveningRound = require('./eveningRound');
 const todayCard = require('./todayCard');
 const sharedLog = require('./sharedLog');
+const vaultSetup = require('./vaultSetup');
 const { projectDir, isInside } = require('./dayDigest');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
@@ -629,6 +630,27 @@ const calls = {
   pickFile: async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Markdown', extensions: ['md', 'txt'] }] });
     return r.canceled ? null : r.filePaths[0];
+  },
+  // Settings → "Yeni ikinci beyin kur": a new vault where the user points, then the three vault settings.
+  setupVault: async (linkToClaude) => {
+    const r = await dialog.showOpenDialog(win, {
+      message: translate('İkinci beynin kurulacağı yeri seç; içinde yeni bir klasör açılır.'),
+      buttonLabel: translate('Buraya kur'),
+      properties: ['openDirectory', 'createDirectory'],
+      defaultPath: fs.existsSync(PROJECTS_DIR) ? PROJECTS_DIR : os.homedir(),
+    });
+    if (r.canceled) return null;
+    let result;
+    try {
+      result = vaultSetup.setupVault({ place: r.filePaths[0], language: currentLanguage(), linkToClaude: !!linkToClaude });
+    } catch (error) {
+      return { error: error.message };
+    }
+    if (result.error) return result;
+    calls.setPref('brainVault', result.vault);
+    calls.setPref('brainInbox', result.inbox);
+    calls.setPref('brainRules', result.rules);
+    return result;
   },
   pickFolder: async () => {
     const r = await dialog.showOpenDialog(win, {

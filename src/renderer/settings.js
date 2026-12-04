@@ -5,7 +5,7 @@
 
 // Each setting: label and help (functions, so they are translated when drawn), kind, and how to read and
 // write its value. kind 'choice' has `choices`; 'toggle' is on/off; 'number' has `min` and `max`;
-// 'path' is a folder or file picked with a dialog (`pick` says which).
+// 'path' is a folder or file picked with a dialog (`pick` says which); 'setup' is the new-vault button.
 const SETTINGS = [
   {
     label: () => translate('Dil'),
@@ -55,6 +55,11 @@ const SETTINGS = [
     max: 28,
     read: () => S.fontSize,
     write: (value) => setDefaultFontSize(value),
+  },
+  {
+    label: () => translate('Yeni ikinci beyin kur'),
+    help: () => translate('Boş bir ikinci beyin (kasa) kurar: klasörler, not kuralları, akşam turu, ajanlar ve betikler. Not başlıkları Orkestra\'nın dilinde olur. Kurulunca aşağıdaki üç klasör ayarı kendiliğinden dolar.'),
+    kind: 'setup',
   },
   {
     label: () => translate('İkinci beyin klasörü'),
@@ -147,6 +152,7 @@ function settingControl(setting) {
   if (setting.kind === 'toggle') return toggleControl(setting);
   if (setting.kind === 'number') return numberControl(setting);
   if (setting.kind === 'path') return pathControl(setting);
+  if (setting.kind === 'setup') return setupControl();
   return choiceControl(setting);
 }
 
@@ -174,6 +180,31 @@ function pathControl(setting) {
     wrap.appendChild(clear);
   }
   return wrap;
+}
+
+// "Kur…" and, before it, whether the vault's "for Claude" page is loaded into every Claude Code session.
+function setupControl() {
+  const wrap = el('div', 'st-setup');
+  const linkLabel = el('label', 'st-setup-link muted');
+  const linkBox = el('input', 'st-toggle');
+  linkBox.type = 'checkbox';
+  linkBox.checked = true;
+  linkLabel.title = translate('~/.claude/CLAUDE.md dosyasının sonuna kasadaki "Claude için" sayfasını yükleyen tek bir satır eklenir.');
+  linkLabel.append(linkBox, document.createTextNode(translate('Claude oturumlarına profili yükle')));
+  const start = el('button', 'btn ghost', translate('Kur…'));
+  start.onclick = () => setupVault(linkBox.checked);
+  wrap.append(linkLabel, start);
+  return wrap;
+}
+
+async function setupVault(linkToClaude) {
+  if (S.prefs.brainVault && !window.confirm(translate('Ayarlar yeni kasaya geçecek; şu anki kasa olduğu gibi kalır. Devam edilsin mi?'))) return;
+  const result = await ork.call('setupVault', linkToClaude);
+  if (!result) return;
+  if (result.error === 'not-empty') return toast(translate('Orada aynı adlı dolu bir klasör var; başka bir yer seç.'), 5000);
+  if (result.error) return toast(translate('Kurulamadı: {error}', { error: result.error }), 6000);
+  toast(translate('İkinci beyin kuruldu: {path}', { path: result.vault.replace(/^\/Users\/[^/]+/, '~') }), 6000);
+  modalSettings.render();
 }
 
 function choiceControl(setting) {
