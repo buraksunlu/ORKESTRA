@@ -625,6 +625,58 @@ async function switchRemote(s, on) {
   else toast(on ? translate('● {name}: Remote Control açık. Bu projede yeni oturumlar da açık başlayacak.', { name: s.name }) : translate('○ {name}: Remote Control kapalı.', { name: s.name }));
 }
 
+// ---- 📡 next to the sidebar button: Remote Control on or off in every open session at once
+
+// Any open session without it: switch it on everywhere. All have it: switch it off everywhere.
+async function toggleRemoteEverywhere() {
+  const open = S.sessions.filter((s) => s.alive);
+  if (!open.length) return toast(translate('Açık oturum yok.'));
+  const on = open.some((s) => !s.remote);
+  const counts = { switched: 0, waiting: 0, skipped: 0, failed: 0 };
+  const switches = [];
+  for (const s of open) {
+    remoteAfterTurn.delete(s.id); // a waiting change of its own gives way to this one
+    renderHead(s.id);
+    if (!!s.remote === on || s.rcBusy) continue;
+    if (s.state === 'running' || s.state === 'ask') {
+      remoteAfterTurn.set(s.id, on); // switched once its turn is over, as the pane's own 📡 does
+      renderHead(s.id);
+      counts.waiting++;
+    } else if (promptDraft(s.id)) {
+      counts.skipped++;
+    } else {
+      switches.push(ork.call('toggleRemote', s.id, on));
+    }
+  }
+  for (const result of await Promise.all(switches)) {
+    if (result.ok) counts.switched++;
+    else counts.failed++;
+  }
+  toast(remoteEverywhereSummary(on, counts), 5000);
+}
+
+function remoteEverywhereSummary(on, counts) {
+  const parts = [on ? translate('📡 Remote Control açıldı: {count} oturum', { count: counts.switched }) : translate('📡 Remote Control kapandı: {count} oturum', { count: counts.switched })];
+  if (counts.waiting) parts.push(translate('{count} oturum görev bitince', { count: counts.waiting }));
+  if (counts.skipped) parts.push(translate('{count} oturumda yazı kutusu dolu, atlandı', { count: counts.skipped }));
+  if (counts.failed) parts.push(translate('{count} oturumda değiştirilemedi', { count: counts.failed }));
+  return parts.join(' · ');
+}
+
+// Its look and tooltip follow the open sessions: on in none, some or all of them.
+function updateRemoteEverywhereButton() {
+  const button = $('#btn-remote-all');
+  const open = S.sessions.filter((s) => s.alive);
+  const onCount = open.filter((s) => s.remote).length;
+  const allOn = open.length > 0 && onCount === open.length;
+  button.classList.toggle('on', allOn);
+  button.classList.toggle('some', onCount > 0 && !allOn);
+  if (allOn) button.title = translate('Remote Control tüm açık oturumlarda açık. Hepsinde kapatmak için tıkla.');
+  else button.title = translate('Remote Control {on}/{total} oturumda açık. Hepsinde açmak için tıkla.', { on: onCount, total: open.length });
+}
+
+$('#btn-remote-all').onclick = () => toggleRemoteEverywhere();
+
 // ---- model / effort menu (per conversation) --------------------------------
 
 // Built on each call so the texts follow the current language.
@@ -1886,6 +1938,7 @@ ork.on('pty-reset', (id) => {
 let restored = false;
 ork.on('state', (snap) => {
   applySnapshot(snap);
+  updateRemoteEverywhereButton();
   if (pendingShow && S.byId.has(pendingShow)) {
     const id = pendingShow;
     pendingShow = null;

@@ -112,6 +112,13 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .side-toggle { position: absolute; top: 9px; right: 10px; width: 28px; height: 22px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; -webkit-app-region: no-drag; transition: background .12s, color .12s; }
 .side-toggle:hover { background: #262d36; color: var(--text); }
 .side-toggle .st-fill { opacity: .35; }
+/* 📡 left of the sidebar button: Remote Control in every open session. Grey = off everywhere, faded colour =
+   on in some, full colour with a green dot = on in all. */
+.remote-all { position: absolute; top: 9px; right: 42px; width: 28px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; font-size: 12px; cursor: pointer; -webkit-app-region: no-drag; filter: grayscale(1); opacity: .5; transition: background .12s, opacity .12s, filter .12s; }
+.remote-all:hover { background: #262d36; opacity: .9; }
+.remote-all.some { filter: none; opacity: .6; }
+.remote-all.on { filter: none; opacity: 1; }
+.remote-all.on::after { content: ''; position: absolute; right: 3px; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 4px var(--green); }
 .side-toggle.in-stage { display: none; right: auto; left: 78px; top: 6px; }
 .side-toggle.in-stage .st-fill { opacity: 0; }
 #app.no-sidebar .side-toggle.in-stage { display: flex; }
