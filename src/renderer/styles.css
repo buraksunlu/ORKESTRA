@@ -291,7 +291,8 @@ textarea.input { font-family: var(--mono); font-size: 12.5px; }
 .np-rc input { accent-color: #85df5e; }
 
 /* model / effort menu */
-.pane-head .mchip { border: 1px solid transparent; background: transparent; color: #b0abc4; font: 11.5px var(--mono); border-radius: 6px; padding: 0 6px; cursor: pointer; line-height: 18px; }
+.pane-head .mchip { display: inline-flex; align-items: center; gap: 3px; border: 1px solid transparent; background: transparent; color: #b0abc4; font: 11.5px var(--mono); border-radius: 6px; padding: 0 4px 0 6px; cursor: pointer; line-height: 18px; }
+.pane-head .mchip .icon { width: 12px; height: 12px; }
 .pane-head .mchip:hover { color: var(--text); border-color: var(--line); background: var(--panel-2); }
 .pane-head .mchip.custom { border-color: var(--line); }
 .popover { position: fixed; z-index: 150; width: 300px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; box-shadow: 0 16px 50px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 4px; }

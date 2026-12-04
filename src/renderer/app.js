@@ -577,7 +577,8 @@ function renderHead(id) {
   }
   const st = s.status || {};
   if (st.model || s.model) {
-    const mb = el('button', `mchip${s.model || s.effort ? ' custom' : ''}`, `${st.model || modelLabel(s.model)}${st.effort || s.effort ? ' · ' + (st.effort || s.effort) : ''} ▾`);
+    const mb = el('button', `mchip${s.model || s.effort ? ' custom' : ''}`, `${st.model || modelLabel(s.model)}${st.effort || s.effort ? ' · ' + (st.effort || s.effort) : ''}`);
+    mb.insertAdjacentHTML('beforeend', iconMarkup('chevronDown')); // static markup from icons.js, no data in it
     mb.title = translate('Bu sohbetin modeli ve effort seviyesi');
     mb.onclick = (e) => {
       e.stopPropagation();
