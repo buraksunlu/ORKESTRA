@@ -13,3 +13,35 @@ test('names the disk only when the folder is under /Volumes and that disk is not
   assert.equal(unpluggedDisk('/Volumes/', exists), null);
   assert.equal(unpluggedDisk(null, exists), null);
 });
+
+test('a folder that reaches the disk through a symlink counts as on that disk, even while the link points nowhere', () => {
+  const exists = (p) => p === '/Volumes/Plugged';
+  const links = {
+    '/Users/x/Projects/Game': '/Volumes/SSD/Projects/Game', // the project folder itself is a link
+    '/Users/x/Work': '/Volumes/SSD/Work', // a parent folder is a link
+    '/Users/x/Rel': '../../Volumes/SSD/Rel', // a relative link
+    '/Users/x/Here': '/Volumes/Plugged/Here',
+  };
+  const readLink = (p) => links[p] || null;
+  assert.equal(unpluggedDisk('/Users/x/Projects/Game', exists, readLink), 'SSD');
+  assert.equal(unpluggedDisk('/Users/x/Work/api', exists, readLink), 'SSD');
+  assert.equal(unpluggedDisk('/Users/x/Rel', exists, readLink), 'SSD');
+  assert.equal(unpluggedDisk('/Users/x/Here', exists, readLink), null, 'that disk is plugged in');
+  assert.equal(unpluggedDisk('/Users/x/Other', exists, readLink), null, 'no link on the way');
+});
+
+test('a symlink loop ends the check instead of hanging it', () => {
+  const links = { '/a': '/b', '/b': '/a' };
+  assert.equal(unpluggedDisk('/a/x', () => false, (p) => links[p] || null), null);
+});
+
+test('a real dangling symlink to a disk that is not mounted names that disk', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-disks-'));
+  const link = path.join(folder, 'Game');
+  fs.symlinkSync('/Volumes/OrkestraTestDiskNotThere/Projects/Game', link);
+  assert.equal(unpluggedDisk(link), 'OrkestraTestDiskNotThere');
+  fs.rmSync(folder, { recursive: true });
+});
