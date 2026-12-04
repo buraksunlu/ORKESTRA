@@ -49,7 +49,6 @@ const I18N_EN = {
   'Ana klasör kategori yapılamaz.': 'The home folder cannot be a category.',
   'Genişlet': 'Expand',
   'Daralt': 'Collapse',
-  'izin': 'permission',
   'Değişiklikleri göster (⌘⇧D)': 'Show changes (⌘⇧D)',
   '↻ yeniden başlat': '↻ restart',
   'Oturumu kapat': 'Close session',
