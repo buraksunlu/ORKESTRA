@@ -1,19 +1,36 @@
 'use strict';
-// The settings window (⚙ / ⌘,): every app preference in one list. A new setting is one more entry in SETTINGS.
-// Loaded after finder.js; uses $, el, S, ork, terms, paneFont, fitTerm, isDiff, renderDiffPane, Layout and
-// closeModelMenu from app.js.
+// The settings window (⚙ / ⌘,): the app's preferences in a few sections, a menu of them on the left and the
+// open one on the right. A new setting is one more entry in SETTINGS. Loaded after finder.js; uses $, el, S,
+// ork, terms, paneFont, fitTerm, isDiff, renderDiffPane, Layout and closeModelMenu from app.js, and THEMES,
+// applyTheme and appliedThemeId from themes.js.
 
-// Each setting: label and help (functions, so they are translated when drawn), kind, and how to read and
-// write its value. kind 'choice' has `choices`; 'toggle' is on/off; 'number' has `min` and `max`;
-// 'path' is a folder or file picked with a dialog (`pick` says which); 'setup' is the new-vault button;
-// 'update' rebuilds the installed app from its source folder.
+// The sections in menu order: id, title (a function, so it is translated when drawn) and line icon (icons.js).
+const SETTING_SECTIONS = [
+  { id: 'appearance', title: () => translate('Tema ve görünüm'), icon: 'palette' },
+  { id: 'general', title: () => translate('Genel'), icon: 'settings' },
+  { id: 'brain', title: () => translate('İkinci beyin'), icon: 'saveDay' },
+  { id: 'update', title: () => translate('Güncelleme'), icon: 'refresh' },
+];
+
+// Each setting: its section, label and help (functions, so they are translated when drawn), kind, and how to
+// read and write its value. kind 'choice' has `choices` (drawn as joined buttons); 'toggle' is on/off; 'number'
+// has `min` and `max`; 'path' is a folder or file picked with a dialog (`pick` says which); 'setup' is the
+// new-vault button; 'update' rebuilds the installed app from its source folder; 'theme' is the theme cards.
 const SETTINGS = [
   {
+    section: 'appearance',
+    label: () => translate('Tema'),
+    help: () => translate('Renkler, yazı, köşeler, liste sıklığı ve terminal birlikte değişir. Durum renkleri her temada aynı anlamdadır.'),
+    kind: 'theme',
+  },
+  {
+    section: 'update',
     label: () => translate('Orkestra güncellemesi'),
     help: () => translate('Kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, app\'i oradan yeniden kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.'),
     kind: 'update',
   },
   {
+    section: 'general',
     label: () => translate('Dil'),
     help: () => translate('Sistem dili: macOS Türkçeyse Türkçe, değilse İngilizce.'),
     kind: 'choice',
@@ -27,6 +44,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'language', value),
   },
   {
+    section: 'general',
     label: () => translate('Sıkıştırma uyarısı'),
     help: () => translate('Context bu orana gelince 🗜 düğmesi turuncu yanar.'),
     kind: 'choice',
@@ -40,6 +58,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'warnCtx', Number(value)),
   },
   {
+    section: 'general',
     label: () => translate('Limit dolunca devam et'),
     help: () => translate('Kullanım limiti sıfırlanınca bekleyen oturum kendiliğinden devam eder.'),
     kind: 'toggle',
@@ -47,6 +66,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'autoResume', value),
   },
   {
+    section: 'general',
     label: () => translate('Uykuyu engelle'),
     help: () => translate('Claude çalışırken Mac uykuya geçmez.'),
     kind: 'toggle',
@@ -54,6 +74,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'keepAwake', value),
   },
   {
+    section: 'appearance',
     label: () => translate('Terminal yazı boyutu'),
     help: () => translate('Bütün bölmeler için. ⌘+ / ⌘− ile ayrı boyut verilen bölmeler kendi boyutunda kalır.'),
     kind: 'number',
@@ -63,11 +84,13 @@ const SETTINGS = [
     write: (value) => setDefaultFontSize(value),
   },
   {
+    section: 'brain',
     label: () => translate('Yeni ikinci beyin kur'),
     help: () => translate('Boş bir ikinci beyin (kasa) kurar: klasörler, not kuralları, akşam turu, ajanlar ve betikler. Not başlıkları Orkestra\'nın dilinde olur. Kurulunca aşağıdaki üç klasör ayarı kendiliğinden dolar.'),
     kind: 'setup',
   },
   {
+    section: 'brain',
     label: () => translate('İkinci beyin klasörü'),
     help: () => translate('🧠 Günü kaydet notları bu kasaya yazar. Bu klasörde açılan oturumlar notlara girmez.'),
     kind: 'path',
@@ -76,6 +99,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'brainVault', value),
   },
   {
+    section: 'brain',
     label: () => translate('Notların yazılacağı klasör'),
     help: () => translate('Kasanın gelen kutusu, ör. 00-Inbox. Her not yeni bir dosya olur; var olan notlara dokunulmaz.'),
     kind: 'path',
@@ -84,6 +108,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'brainInbox', value),
   },
   {
+    section: 'brain',
     label: () => translate('Not kuralları dosyası'),
     help: () => translate('İsteğe bağlı: notların biçimini ve gizlilik kurallarını anlatan dosya. Seçilmezse kısa bir oturum notu biçimi kullanılır.'),
     kind: 'path',
@@ -92,6 +117,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'brainRules', value),
   },
   {
+    section: 'brain',
     label: () => translate('Kapanırken günü kaydet'),
     help: () => translate('⌘Q ile çıkarken henüz yazılmamış işler notlara yazılır. En fazla 25 sn bekler; yetişmeyen iş bir sonraki kayda kalır.'),
     kind: 'toggle',
@@ -99,6 +125,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'brainOnQuit', value),
   },
   {
+    section: 'brain',
     label: () => translate('Yeni oturuma proje özetini ver'),
     help: () => translate('Oturum açılınca ve /clear sonrası, kasadaki proje notunun özeti Claude\'a verilir: proje ne, yarım kalan işler, sıradaki adım. Böylece kaldığı yeri sormadan bilir.'),
     kind: 'toggle',
@@ -106,6 +133,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'brainContext', value),
   },
   {
+    section: 'general',
     label: () => translate('Aynı projedeki oturumlar birbirini görsün'),
     help: () => translate('Bir oturum işini bitirince, aynı projede açık diğer oturumlar bunu bir sonraki mesajlarıyla öğrenir (en fazla 5 satır). Kayıt Orkestra\'nın kendi klasöründe tutulur, 2 günde silinir.'),
     kind: 'toggle',
@@ -113,6 +141,7 @@ const SETTINGS = [
     write: (value) => ork.call('setPref', 'sharedLog', value),
   },
   {
+    section: 'brain',
     label: () => translate('Not modeli'),
     help: () => translate('Notları yazan model. Haiku ucuz ve hızlı; Sonnet işi daha doğru okur, birkaç kat pahalıdır.'),
     kind: 'choice',
@@ -127,6 +156,7 @@ const SETTINGS = [
 
 const modalSettings = {
   open: false,
+  section: SETTING_SECTIONS[0].id,
   show() {
     closeModelMenu();
     this.open = true;
@@ -140,14 +170,35 @@ const modalSettings = {
     if (entry) entry.term.focus();
   },
   render() {
+    renderSettingsMenu();
+    const section = SETTING_SECTIONS.find((item) => item.id === this.section);
+    $('#st-title').textContent = section.title();
     const list = $('#st-list');
     list.textContent = '';
-    for (const setting of SETTINGS) list.appendChild(settingRow(setting));
+    for (const setting of SETTINGS.filter((item) => item.section === this.section)) list.appendChild(settingRow(setting));
   },
 };
 
+// The left-hand menu: one button per section, the open one lit.
+function renderSettingsMenu() {
+  const menu = $('#st-nav-items');
+  menu.textContent = '';
+  for (const section of SETTING_SECTIONS) {
+    const button = setIcon(el('button', `st-nav-item${section.id === modalSettings.section ? ' sel' : ''}`), section.icon, section.title());
+    button.onclick = () => {
+      modalSettings.section = section.id;
+      modalSettings.render();
+      $('#st-list').scrollTop = 0;
+    };
+    menu.appendChild(button);
+  }
+}
+
+// A setting's label and help on the left and its control on the right; the theme cards take the full width
+// under the text.
 function settingRow(setting) {
-  const row = el('div', 'st-row');
+  const wide = setting.kind === 'theme';
+  const row = el('div', `st-row${wide ? ' wide' : ''}`);
   const text = el('div', 'st-text');
   text.append(el('div', 'st-label', setting.label()), el('div', 'st-help muted', setting.help()));
   row.append(text, settingControl(setting));
@@ -155,12 +206,53 @@ function settingRow(setting) {
 }
 
 function settingControl(setting) {
+  if (setting.kind === 'theme') return themeControl();
   if (setting.kind === 'toggle') return toggleControl(setting);
   if (setting.kind === 'number') return numberControl(setting);
   if (setting.kind === 'path') return pathControl(setting);
   if (setting.kind === 'setup') return setupControl();
   if (setting.kind === 'update') return updateControl();
   return choiceControl(setting);
+}
+
+// One card per theme. Each card carries its theme's data-theme attribute, so it is drawn in that theme's own
+// colours, type and corners whatever the window wears.
+function themeControl() {
+  const grid = el('div', 'st-themes');
+  for (const theme of THEMES) grid.appendChild(themeCard(theme));
+  return grid;
+}
+
+function themeCard(theme) {
+  const card = el('button', `st-theme${theme.id === appliedThemeId ? ' sel' : ''}`);
+  card.dataset.theme = theme.id;
+  const caption = el('span', 'st-theme-caption');
+  const name = el('span', 'st-theme-name', theme.name);
+  if (theme.id === appliedThemeId) name.appendChild(setIcon(el('span', 'st-theme-check'), 'check'));
+  caption.append(name, el('span', 'st-theme-about', theme.about()));
+  card.append(themePreview(), caption);
+  card.onclick = async () => {
+    applyTheme(theme.id); // at once; the saved preference follows
+    await ork.call('setPref', 'theme', theme.id);
+    modalSettings.render();
+  };
+  return card;
+}
+
+// A small drawing of the window in the card's theme: a sidebar with three rows (working, done, waiting) and a
+// terminal with a prompt and the cursor.
+function themePreview() {
+  const preview = el('span', 'tp');
+  const side = el('span', 'tp-side');
+  for (const state of ['running', 'done', 'ask']) {
+    const row = el('span', `tp-row ${state}`);
+    row.append(el('span', 'tp-line'), el('span', 'tp-line short'));
+    side.appendChild(row);
+  }
+  const terminal = el('span', 'tp-term');
+  terminal.append(el('span', 'tp-line'), el('span', 'tp-line short'), el('span', 'tp-cursor'));
+  preview.append(side, terminal);
+  return preview;
 }
 
 // The chosen path (home shortened to ~), "Seç…" to pick another and × to clear it.
@@ -234,38 +326,47 @@ async function setupVault(linkToClaude) {
   modalSettings.render();
 }
 
+// Joined buttons, one per choice, the current one lit. Every choice list here has two to four entries.
 function choiceControl(setting) {
-  const select = el('select', 'input st-control');
+  const control = el('div', 'seg-ctl st-seg');
+  const current = String(setting.read());
   for (const choice of setting.choices()) {
-    const option = el('option', '', choice.label);
-    option.value = String(choice.value);
-    select.appendChild(option);
+    const button = el('button', String(choice.value) === current ? 'sel' : '', choice.label);
+    button.onclick = async () => {
+      await setting.write(choice.value);
+      modalSettings.render();
+    };
+    control.appendChild(button);
   }
-  select.value = String(setting.read());
-  select.onchange = () => setting.write(select.value);
-  return select;
+  return control;
 }
 
+// An on/off switch: a checkbox drawn as a sliding knob (styles.css .st-switch).
 function toggleControl(setting) {
-  const box = el('input', 'st-toggle');
+  const box = el('input', 'st-switch');
   box.type = 'checkbox';
   box.checked = setting.read();
   box.onchange = () => setting.write(box.checked);
   return box;
 }
 
+// − value +, kept between `min` and `max`.
 function numberControl(setting) {
-  const input = el('input', 'input st-control st-number');
-  input.type = 'number';
-  input.min = setting.min;
-  input.max = setting.max;
-  input.value = setting.read();
-  input.onchange = () => {
-    const value = Math.max(setting.min, Math.min(setting.max, Math.round(Number(input.value) || setting.read())));
-    input.value = value;
-    setting.write(value);
-  };
-  return input;
+  const stepper = el('div', 'st-stepper');
+  const value = setting.read();
+  const less = el('button', 'st-step', '−');
+  const more = el('button', 'st-step', '+');
+  less.disabled = value <= setting.min;
+  more.disabled = value >= setting.max;
+  less.onclick = () => changeNumber(setting, value - 1);
+  more.onclick = () => changeNumber(setting, value + 1);
+  stepper.append(less, el('span', 'st-step-value', String(value)), more);
+  return stepper;
+}
+
+function changeNumber(setting, value) {
+  setting.write(Math.max(setting.min, Math.min(setting.max, value)));
+  modalSettings.render();
 }
 
 // The panes that follow the default font size: those without their own ⌘+/⌘− size.

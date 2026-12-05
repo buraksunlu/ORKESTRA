@@ -102,11 +102,17 @@
 
   <!-- Settings (settings.js) -->
   <div id="modal-settings" class="modal" hidden>
-    <div class="modal-card">
-      <div class="modal-title">Ayarlar</div>
-      <div id="st-list" class="st-list"></div>
-      <div class="modal-actions">
-        <button id="st-close" class="btn primary">Kapat</button>
+    <div class="modal-card settings-card">
+      <nav class="st-nav">
+        <div class="st-nav-title">Ayarlar</div>
+        <div id="st-nav-items" class="st-nav-items"></div>
+      </nav>
+      <div class="st-main">
+        <div class="st-head">
+          <div id="st-title" class="st-title"></div>
+          <button id="st-close" class="st-close" title="Kapat (Esc)" aria-label="Kapat" data-icon="close"></button>
+        </div>
+        <div id="st-list" class="st-list"></div>
       </div>
     </div>
   </div>
