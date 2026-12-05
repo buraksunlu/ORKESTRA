@@ -221,7 +221,7 @@ async function transcribeRecording(blob, sessionId) {
     const before = input.isConnected ? input.value.trim() : (drafts.get(sessionId) || '').trim();
     const text = before ? `${before} ${result.text}` : result.text;
     if (input.isConnected) input.value = text;
-    else drafts.set(sessionId, text);
+    drafts.set(sessionId, text);
   } catch (error) {
     showToast(error.message);
   }

@@ -12,11 +12,40 @@ const chat = {
   timer: null,
   loading: false,
 };
-const drafts = new Map(); // unsent text per session, kept while moving between chats
+// Unsent text per session and the chat that was open, kept in the phone's own storage so that closing and
+// opening the app (which starts it again from scratch) brings back the same chat with the same text.
+const DRAFTS_KEY = 'orkestra.drafts';
+const OPEN_CHAT_KEY = 'orkestra.openChat';
+const drafts = {
+  get: (id) => storedDrafts()[id] || '',
+  set: (id, text) => {
+    const all = storedDrafts();
+    if (text) all[id] = text;
+    else delete all[id];
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(all));
+  },
+  delete: (id) => drafts.set(id, ''),
+};
+
+function storedDrafts() {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFTS_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+// Called before the first route (phone.js): an app opened at its start address goes back to the chat that
+// was open when it was closed. Going back to the list forgets it (closeChat).
+function restoreOpenChat() {
+  const id = localStorage.getItem(OPEN_CHAT_KEY);
+  if (id && !location.hash) history.replaceState(null, '', `#/s/${encodeURIComponent(id)}`);
+}
 
 // ---------------------------------------------------------------- opening and closing
 
 function openChat(id) {
+  localStorage.setItem(OPEN_CHAT_KEY, id);
   if (app.openId !== id) {
     app.openId = id;
     chat.items = [];
@@ -30,6 +59,7 @@ function openChat(id) {
 
 function closeChat() {
   if (app.openId) drafts.set(app.openId, composerText());
+  localStorage.removeItem(OPEN_CHAT_KEY);
   app.openId = null;
   closeSheet();
   closeQueue();
@@ -41,6 +71,7 @@ function closeChat() {
 // A new session list came: draw the header and the live part again, and read the chat when it moved on.
 function chatOnState() {
   const s = sessionById(app.openId);
+  if (!s && app.sessions.length) location.hash = ''; // the remembered chat was closed on the Mac meanwhile
   if (!s) return;
   renderChatHead(s);
   renderLiveEnd(s);
@@ -236,6 +267,7 @@ function composer() {
   input.placeholder = translate('Prompt yaz…');
   input.value = drafts.get(app.openId) || '';
   input.oninput = () => {
+    drafts.set(app.openId, input.value); // at once: the app may be closed without leaving the chat
     growInput(input);
     updateComposerButtons();
   };

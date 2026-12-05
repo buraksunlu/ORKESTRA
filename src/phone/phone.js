@@ -385,6 +385,7 @@ window.addEventListener('hashchange', route);
 // After every script has run, so chat.js's openChat is there when the address already names a session.
 window.addEventListener('DOMContentLoaded', () => {
   renderList();
+  restoreOpenChat(); // chat.js
   route();
   connect();
   setInterval(tickClocks, 1000);
