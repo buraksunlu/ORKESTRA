@@ -13,6 +13,7 @@ const MODEL_FILE = 'ggml-large-v3-turbo-q5_0.bin'; // good with Turkish, quick o
 // Used when the large one is not there: a server's two shared cores took 23 s for 11 s of speech even with this one.
 const SMALL_MODEL_FILE = 'ggml-small-q5_1.bin';
 const CONVERT_TIMEOUT_MS = 60 * 1000;
+const AFCONVERT = '/usr/bin/afconvert'; // macOS only
 const WHISPER_TIMEOUT_MS = 3 * 60 * 1000;
 // The languages offered in Settings, as whisper's codes. 'auto' lets whisper tell, which goes wrong on short or
 // noisy recordings (a car): Turkish taken for English comes out as nonsense.
@@ -112,6 +113,13 @@ function keepSilent(dataDir, input, sound) {
   return { ok: false, silent: true, ...sound };
 }
 
+// To the 16 kHz mono WAV whisper reads. A Mac converts anything with afconvert. Elsewhere (a Linux server) only a
+// WAV gets this far, and the phone and the window already make it 16 kHz mono (shared/micRecorder.js): used as it is.
+async function toWhisperWav(input, wav) {
+  if (fs.existsSync(AFCONVERT)) return run(AFCONVERT, ['-f', 'WAVE', '-d', 'LEI16@16000', '-c', '1', input, wav], CONVERT_TIMEOUT_MS);
+  fs.copyFileSync(input, wav);
+}
+
 function run(program, args, timeout) {
   return new Promise((resolve, reject) => {
     execFile(program, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
@@ -129,12 +137,13 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
   if (missing) return { ok: false, missing };
   const extension = extensionFor(mimeType);
   if (!extension) return { ok: false, unsupported: mimeType };
+  if (extension !== '.wav' && !fs.existsSync(AFCONVERT)) return { ok: false, unsupported: mimeType };
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-voice-'));
   try {
     const input = path.join(folder, `voice${extension}`);
     const wav = path.join(folder, 'voice.wav');
     fs.writeFileSync(input, audio);
-    await run('/usr/bin/afconvert', ['-f', 'WAVE', '-d', 'LEI16@16000', '-c', '1', input, wav], CONVERT_TIMEOUT_MS);
+    await toWhisperWav(input, wav);
     keepLast(dataDir, input);
     const sound = measureWav(fs.readFileSync(wav));
     if (sound.seconds < SHORTEST_SECONDS || sound.peak < SILENT_PEAK) return keepSilent(dataDir, input, sound);
