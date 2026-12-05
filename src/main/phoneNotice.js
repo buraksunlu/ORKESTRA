@@ -1,5 +1,5 @@
 'use strict';
-// The short notifications the phone gets (main.js pushToPhones): the session's name with one mark for what
+// The short notifications the phone gets (phonePush.js send): the session's name with one mark for what
 // happened as the title, and one line under it saying only what is needed: Claude's opening sentence, what it
 // asks permission for, its question, or when a limit ends. Shorter than the Mac's own notifications, as a lock
 // screen shows two or three lines.
