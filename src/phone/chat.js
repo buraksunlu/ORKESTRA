@@ -2,8 +2,8 @@
 // One session on the phone, drawn as a chat: the user's messages on the right, Claude's on the left, one quiet
 // line per tool, and at the end what the session is doing now. The box at the bottom sends a prompt the way
 // the window does (sendOrQueue: right away when Claude is free, else into the queue). Loaded after phone.js;
-// uses app, el, $, call, sessionById, clock, askLine and showToast from it, and openSheet / renderSheet /
-// closeSheet from sheet.js.
+// uses app, el, $, call, sessionById, clock, askLine, contextLine and showToast from it, openSheet / renderSheet /
+// closeSheet from sheet.js and openQueue / queueOnState / closeQueue from queue.js.
 
 const CHAT_REFRESH_MS = 3000; // how often the chat is read again while Claude works
 const chat = {
@@ -32,6 +32,7 @@ function closeChat() {
   if (app.openId) drafts.set(app.openId, composerText());
   app.openId = null;
   closeSheet();
+  closeQueue();
   stopRecording(true);
   clearInterval(chat.timer);
   chat.timer = null;
@@ -44,6 +45,7 @@ function chatOnState() {
   renderChatHead(s);
   renderLiveEnd(s);
   renderSheet();
+  queueOnState();
   const input = $('#composer-input');
   if (input) input.placeholder = translate('Prompt yaz…'); // the language arrives with the first list
   if (chat.seenAt !== seenKey(s)) loadChat();
@@ -77,9 +79,11 @@ function renderChat() {
   screen.textContent = '';
   const head = el('header', 'chat-head');
   head.id = 'chat-head';
+  const context = el('div', 'chat-context');
+  context.id = 'chat-context';
   const messages = el('div', 'messages');
   messages.id = 'messages';
-  screen.append(head, messages, composer());
+  screen.append(head, context, messages, composer());
   const s = sessionById(app.openId);
   if (s) renderChatHead(s);
   renderMessages();
@@ -93,9 +97,23 @@ function renderChatHead(s) {
   back.onclick = () => (location.hash = '');
   const title = el('div', 'chat-title');
   title.append(el('div', 'chat-name', s.name), el('div', `chat-state state-${s.state}`, stateLine(s)));
+  const queue = setIcon(el('button', `queue-button${s.queue.length ? ' has' : ''}`), 'queue', s.queue.length ? String(s.queue.length) : '');
+  queue.setAttribute('aria-label', translate('Kuyruk'));
+  queue.onclick = openQueue;
   const chip = el('button', 'model-chip', modelText(s));
   chip.onclick = openSheet;
-  head.append(back, title, chip);
+  head.append(back, title, queue, chip);
+  renderChatContext(s);
+}
+
+// The context bar under the header, with the model and the session's cost (phone.js contextLine).
+function renderChatContext(s) {
+  const strip = $('#chat-context');
+  if (!strip) return;
+  strip.textContent = '';
+  const line = contextLine(s);
+  strip.hidden = !line;
+  if (line) strip.appendChild(line);
 }
 
 function stateLine(s) {
@@ -140,7 +158,11 @@ function renderLiveEnd(s) {
   end.textContent = '';
   if (s.state === 'running') end.appendChild(el('div', 'working', translate('çalışıyor')));
   if (s.state === 'ask') end.appendChild(askCard(s));
-  if (s.queue && s.queue.length) end.appendChild(el('div', 'queued', translate('Kuyrukta {count} mesaj', { count: s.queue.length })));
+  if (s.queue && s.queue.length) {
+    const queued = el('button', 'queued', translate('Kuyrukta {count} mesaj', { count: s.queue.length }));
+    queued.onclick = openQueue;
+    end.appendChild(queued);
+  }
 }
 
 function askCard(s) {
@@ -197,6 +219,11 @@ function composer() {
   mic.type = 'button';
   mic.setAttribute('aria-label', translate('Sesli mesaj'));
   mic.onclick = startRecording; // recorder.js
+  const queueAdd = setIcon(el('button', 'queue-add-button'), 'queue');
+  queueAdd.id = 'queue-add-button';
+  queueAdd.type = 'button';
+  queueAdd.setAttribute('aria-label', translate('Kuyruğa ekle'));
+  queueAdd.onclick = queuePrompt;
   const send = setIcon(el('button', 'send-button'), 'send');
   send.id = 'send-button';
   send.type = 'submit';
@@ -205,7 +232,7 @@ function composer() {
     event.preventDefault();
     sendPrompt();
   };
-  bar.append(input, mic, send, recordingStrip());
+  bar.append(input, mic, queueAdd, send, recordingStrip());
   setTimeout(updateComposerButtons); // once the bar is on the page
   return bar;
 }
@@ -214,8 +241,25 @@ function updateComposerButtons() {
   const hasText = composerText().trim() !== '';
   const mic = $('#mic-button');
   const send = $('#send-button');
+  const queueAdd = $('#queue-add-button');
   if (mic) mic.hidden = hasText;
   if (send) send.hidden = !hasText;
+  if (queueAdd) queueAdd.hidden = !hasText;
+}
+
+// The box's text to the end of the queue instead of now; the window sends it when its turn comes.
+async function queuePrompt() {
+  const input = $('#composer-input');
+  const text = input.value.trim();
+  if (!text || !app.openId) return;
+  const added = await call('enqueue', app.openId, text, false, null, null);
+  if (!added) return showToast(translate('Eklenemedi.'));
+  input.value = '';
+  growInput(input);
+  updateComposerButtons();
+  drafts.delete(app.openId);
+  const s = sessionById(app.openId);
+  showToast(translate('Kuyruğa eklendi ({position}. sıra)', { position: s ? s.queue.length + 1 : 1 }));
 }
 
 function composerText() {

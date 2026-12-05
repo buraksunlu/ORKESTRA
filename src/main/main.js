@@ -726,7 +726,7 @@ const PHONE_PORT = 7457;
 const PHONE_TOKEN_FILE = path.join(DATA, 'phone-token');
 // What the phone may run: reading the list and driving sessions, nothing that touches files, folders or the app.
 // Permission answers go through answerPermission, never straight to answer, so the window's on-screen check runs.
-const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'transcribe']);
+const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe']);
 let phone = null;
 
 async function startPhone() {
