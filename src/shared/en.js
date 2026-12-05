@@ -686,6 +686,7 @@ const I18N_EN = {
   'Duraklat': 'Pause',
   'Kuyruk': 'Queue',
   'Kuyruğa ekle': 'Add to queue',
+  'Mikrofondan ses gelmedi.': 'No sound came from the mic.',
   'Mikrofondan ses gelmiyor': 'No sound from the mic',
   'Kayıtta konuşma duyulmadı ({seconds} sn, en yüksek ses %{peak}). Tekrar dene.': 'No speech heard in the recording ({seconds} s, loudest {peak}%). Try again.',
   '{what}: cevap gelmedi.': '{what}: no answer.',

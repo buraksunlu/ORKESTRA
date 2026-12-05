@@ -737,7 +737,7 @@ const PHONE_PORT = 7457;
 const PHONE_TOKEN_FILE = path.join(DATA, 'phone-token');
 // What the phone may run: reading the list and driving sessions, nothing that touches files, folders or the app.
 // Permission answers go through answerPermission, never straight to answer, so the window's on-screen check runs.
-const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'pushKey', 'pushSubscribe', 'pushUnsubscribe']);
+const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'voiceReport', 'pushKey', 'pushSubscribe', 'pushUnsubscribe']);
 let phone = null;
 
 async function startPhone() {
@@ -886,6 +886,13 @@ const calls = {
   },
   phoneInfo: () => phoneInfo(),
   transcribe: (base64Audio, mimeType) => transcribeVoice(base64Audio, mimeType),
+  // What the phone saw while recording silence (recorder.js sendReport), kept to find out why. Only the last one.
+  voiceReport: (report) => {
+    const text = JSON.stringify(report, null, 2).slice(0, 8000);
+    fs.mkdirSync(path.join(DATA, 'whisper'), { recursive: true });
+    fs.writeFileSync(path.join(DATA, 'whisper', 'last-silent-report.json'), text, { mode: 0o600 });
+    return { ok: true };
+  },
   pushKey: () => pushKeys().publicKey,
   pushSubscribe: (subscription, origin, greet) => subscribePhone(subscription, origin, greet !== false),
   pushUnsubscribe: (endpoint) => unsubscribePhone(endpoint),

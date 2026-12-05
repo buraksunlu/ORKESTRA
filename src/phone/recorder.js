@@ -29,6 +29,7 @@ async function startRecording() {
   }
   await context.resume();
   listenToMic(context, stream);
+  watchTrack(stream.getAudioTracks()[0]);
   setRecordingShown(true);
   recording.timer = setInterval(tickRecording, 250);
 }
@@ -44,10 +45,21 @@ function listenToMic(context, stream) {
   processor.connect(silent);
   silent.connect(context.destination);
   Object.assign(recording, { active: true, context, stream, source, processor, chunks: [], loudest: 0, startedAt: Date.now() });
+  recording.report = { contextAtStart: context.state, sampleRate: context.sampleRate, buffers: 0, muteEvents: 0 };
+}
+
+// The iPhone can hand over a mic that gives nothing: one held by another app or a call, or one it muted.
+// What the track says about itself goes into the report for the Mac (sendReport).
+function watchTrack(track) {
+  if (!track) return;
+  const settings = track.getSettings ? track.getSettings() : {};
+  Object.assign(recording.report, { trackLabel: track.label, mutedAtStart: track.muted, readyState: track.readyState, enabled: track.enabled, settings });
+  track.onmute = () => recording.report.muteEvents++;
 }
 
 function takeSamples(samples) {
   if (!recording.active) return;
+  recording.report.buffers++;
   recording.chunks.push(new Float32Array(samples)); // copied: the browser fills the same buffer again
   let level = 0;
   for (const sample of samples) level = Math.max(level, Math.abs(sample));
@@ -61,10 +73,29 @@ function stopRecording(cancel) {
   recording.active = false;
   clearInterval(recording.timer);
   const { chunks, context } = recording;
+  const silent = recording.loudest < NO_SOUND_LEVEL;
+  if (silent && !cancel) sendReport();
   releaseMic();
   setRecordingShown(false);
-  if (cancel || !chunks.length) return;
+  if (cancel) return;
+  if (!chunks.length) return showToast(translate('Mikrofondan ses gelmedi.'));
   transcribeRecording(wavFile(downsample(joinChunks(chunks), context.sampleRate, TARGET_RATE), TARGET_RATE), app.openId);
+}
+
+// What the phone saw during a recording with no sound in it, kept on the Mac to find out why (main.js).
+function sendReport() {
+  const track = recording.stream.getAudioTracks()[0];
+  const report = {
+    ...recording.report,
+    contextAtEnd: recording.context.state,
+    mutedAtEnd: track ? track.muted : null,
+    readyStateAtEnd: track ? track.readyState : null,
+    seconds: (Date.now() - recording.startedAt) / 1000,
+    loudest: recording.loudest,
+    standalone: !!navigator.standalone,
+    userAgent: navigator.userAgent,
+  };
+  call('voiceReport', report).catch(() => {});
 }
 
 // The phone's mic light goes off.
