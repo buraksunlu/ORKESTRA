@@ -111,6 +111,7 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .row .pill .icon { width: 11px; height: 11px; vertical-align: -2px; }
 .row .pill .icon.labeled { margin-right: 3px; }
 .row .pill.remote { flex-shrink: 0; color: var(--green); }
+.row .pill.remote.waiting { color: var(--yellow); border-style: dashed; border-color: #5a4b22; background: transparent; }
 .row .pill.changed { flex-shrink: 0; color: var(--yellow); border-color: #3a3420; background: #221f14; cursor: pointer; }
 .row .pill.changed:hover { border-color: var(--yellow); }
 /* An idle or finished session's numbers (rowStats in app.js): model, context bar, cost. The prompt cache is a pill. */

@@ -365,10 +365,26 @@ function rowChips(s, withCache) {
     };
     chips.appendChild(changed);
   }
-  if (s.remote) chips.appendChild(setIcon(el('span', 'pill remote'), 'remote'));
+  const remote = remoteMark(s);
+  if (remote) chips.appendChild(remote);
   const worktree = typeof worktreeRowMark === 'function' ? worktreeRowMark(s).trim() : ''; // ⎇ ↑n ⚠ (worktrees.js)
   if (worktree) chips.appendChild(el('span', 'pill', worktree));
   return chips.children.length ? chips : null;
+}
+
+// Remote Control in the row: green while it is on, dashed yellow while a switch waits for the turn to end (as
+// the pane's antenna shows it). Null when it is off and nothing waits.
+function remoteMark(s) {
+  const waiting = remoteAfterTurn.has(s.id);
+  if (!s.remote && !waiting) return null;
+  const mark = setIcon(el('span', 'pill remote'), 'remote', 'remote');
+  if (waiting) {
+    mark.classList.add('waiting');
+    mark.title = remoteWaitingChange(remoteAfterTurn.get(s.id));
+  } else {
+    mark.title = translate('Remote Control açık');
+  }
+  return mark;
 }
 
 // Only the clocks' text changes each second; the list itself is not redrawn.
@@ -697,6 +713,7 @@ async function toggleRemote(id) {
 function waitRemoteAfterTurn(s, on) {
   remoteAfterTurn.set(s.id, on);
   renderHead(s.id);
+  renderList();
   if (on) toast(translate('📡 {name}: görev bitince Remote Control açılacak.', { name: s.name }), 4000);
   else toast(translate('📡 {name}: görev bitince Remote Control kapanacak.', { name: s.name }), 4000);
 }
@@ -704,12 +721,16 @@ function waitRemoteAfterTurn(s, on) {
 function cancelRemoteAfterTurn(s) {
   remoteAfterTurn.delete(s.id);
   renderHead(s.id);
+  renderList();
   toast(translate('📡 {name}: bekleyen Remote Control değişikliğinden vazgeçildi.', { name: s.name }), 3000);
 }
 
+function remoteWaitingChange(on) {
+  return on ? translate('Görev bitince Remote Control açılacak.') : translate('Görev bitince Remote Control kapanacak.');
+}
+
 function remoteWaitingTitle(on) {
-  const change = on ? translate('Görev bitince Remote Control açılacak.') : translate('Görev bitince Remote Control kapanacak.');
-  return `${change}\n${translate('Vazgeçmek için tıkla.')}`;
+  return `${remoteWaitingChange(on)}\n${translate('Vazgeçmek için tıkla.')}`;
 }
 
 // Asked by the queue loop each round. Runs a waiting switch once the turn is over and the input box is empty;
