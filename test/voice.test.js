@@ -66,3 +66,18 @@ test("whisper's words for silence are not taken as a message", () => {
   assert.ok(!isMadeUp('Testleri çalıştır, sonra commitle.'));
   assert.ok(!isMadeUp('you can commit it now'));
 });
+
+test('the small model is used only when the large one is missing', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const voice = require('../src/main/voice');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-model-'));
+  fs.mkdirSync(path.join(folder, 'whisper'));
+  const missingBefore = voice.voiceMissing(folder);
+  fs.writeFileSync(path.join(folder, 'whisper', 'ggml-small-q5_1.bin'), '');
+  const missingAfter = voice.voiceMissing(folder);
+  if (missingBefore === 'whisper') return; // no whisper-cli on this machine: the model is never looked at
+  assert.equal(missingBefore, 'model');
+  assert.equal(missingAfter, null);
+});

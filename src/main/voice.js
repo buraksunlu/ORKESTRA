@@ -10,6 +10,8 @@ const { execFile } = require('child_process');
 
 const WHISPER_PATHS = ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-cli'];
 const MODEL_FILE = 'ggml-large-v3-turbo-q5_0.bin'; // good with Turkish, quick on Apple Silicon, about 550 MB
+// Used when the large one is not there: a server's two shared cores took 23 s for 11 s of speech even with this one.
+const SMALL_MODEL_FILE = 'ggml-small-q5_1.bin';
 const CONVERT_TIMEOUT_MS = 60 * 1000;
 const WHISPER_TIMEOUT_MS = 3 * 60 * 1000;
 // The languages offered in Settings, as whisper's codes. 'auto' lets whisper tell, which goes wrong on short or
@@ -29,7 +31,10 @@ function whisperCli() {
 }
 
 function modelPath(dataDir) {
-  return path.join(dataDir, 'whisper', MODEL_FILE);
+  const large = path.join(dataDir, 'whisper', MODEL_FILE);
+  const small = path.join(dataDir, 'whisper', SMALL_MODEL_FILE);
+  if (!fs.existsSync(large) && fs.existsSync(small)) return small;
+  return large;
 }
 
 // What is missing before voice messages work ('whisper' or 'model'), or null when both are there.
