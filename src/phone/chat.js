@@ -2,7 +2,8 @@
 // One session on the phone, drawn as a chat: the user's messages on the right, Claude's on the left, one quiet
 // line per tool, and at the end what the session is doing now. The box at the bottom sends a prompt the way
 // the window does (sendOrQueue: right away when Claude is free, else into the queue). Loaded after phone.js;
-// uses app, el, $, call, sessionById, clock, askLine and showToast from it.
+// uses app, el, $, call, sessionById, clock, askLine and showToast from it, and openSheet / renderSheet /
+// closeSheet from sheet.js.
 
 const CHAT_REFRESH_MS = 3000; // how often the chat is read again while Claude works
 const chat = {
@@ -30,6 +31,7 @@ function openChat(id) {
 function closeChat() {
   if (app.openId) drafts.set(app.openId, composerText());
   app.openId = null;
+  closeSheet();
   clearInterval(chat.timer);
   chat.timer = null;
 }
@@ -40,6 +42,7 @@ function chatOnState() {
   if (!s) return;
   renderChatHead(s);
   renderLiveEnd(s);
+  renderSheet();
   const input = $('#composer-input');
   if (input) input.placeholder = translate('Prompt yaz…'); // the language arrives with the first list
   if (chat.seenAt !== seenKey(s)) loadChat();
@@ -89,7 +92,9 @@ function renderChatHead(s) {
   back.onclick = () => (location.hash = '');
   const title = el('div', 'chat-title');
   title.append(el('div', 'chat-name', s.name), el('div', `chat-state state-${s.state}`, stateLine(s)));
-  head.append(back, title, el('span', 'model-chip', modelText(s)));
+  const chip = el('button', 'model-chip', modelText(s));
+  chip.onclick = openSheet;
+  head.append(back, title, chip);
 }
 
 function stateLine(s) {
@@ -141,7 +146,34 @@ function askCard(s) {
   const card = el('div', 'ask-card');
   card.appendChild(el('div', 'ask-title', askLine(s)));
   if (s.pending && s.pending.text) card.appendChild(el('div', 'ask-detail', s.pending.text));
+  if (s.askKind === 'permission') card.appendChild(answerButtons(s));
   return card;
+}
+
+// Allow / Deny go through the Mac's window, which presses the key only when it sees Claude Code's permission
+// dialog on the terminal screen (main.js answerPermission). The card goes when the session moves on; if it is
+// still there a few seconds later, the window did not find the dialog.
+function answerButtons(s) {
+  const row = el('div', 'ask-buttons');
+  const allow = el('button', 'ask-allow', translate('Onayla'));
+  const deny = el('button', 'ask-deny', translate('Reddet'));
+  const answer = async (allowed) => {
+    allow.disabled = true;
+    deny.disabled = true;
+    await call('answerPermission', s.id, allowed);
+    setTimeout(() => checkAnswered(s.id), 4000);
+  };
+  allow.onclick = () => answer(true);
+  deny.onclick = () => answer(false);
+  row.append(allow, deny);
+  return row;
+}
+
+function checkAnswered(id) {
+  const s = sessionById(id);
+  if (!s || s.state !== 'ask') return;
+  showToast(translate("İzin penceresi Mac'in ekranında bulunamadı; Mac'ten cevapla."));
+  if (app.openId === id) renderLiveEnd(s); // buttons back on
 }
 
 // ---------------------------------------------------------------- the box at the bottom

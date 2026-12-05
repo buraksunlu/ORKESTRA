@@ -87,3 +87,39 @@ button { cursor: pointer; }
 .send-button .icon { stroke-width: 2.4; }
 
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 86vw; padding: 9px 16px; border-radius: 12px; background: var(--panel-3); border: 1px solid var(--line-strong); color: var(--text); font-size: 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, .4); z-index: 10; }
+
+/* ---------------------------------------------------------------- permission answers (chat.js) */
+
+.ask-buttons { display: flex; gap: 8px; margin-top: 12px; }
+.ask-buttons button { flex: 1; height: 42px; border-radius: 11px; font-size: 15px; font-weight: 600; }
+.ask-allow { border: 0; background: var(--orange); color: #1b1406; }
+.ask-deny { border: 1px solid color-mix(in srgb, var(--orange) 45%, var(--panel)); background: transparent; color: var(--orange); }
+.ask-buttons button:disabled { opacity: .45; }
+
+/* ---------------------------------------------------------------- the sheet (sheet.js) */
+
+.model-chip:active { background: var(--hover); }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 5; display: flex; align-items: flex-end; background: rgba(0, 0, 0, .55); animation: fade-in .15s ease-out; }
+.sheet { width: 100%; max-height: 86vh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; border-top: 1px solid var(--line-strong); background: var(--panel); animation: slide-up .2s ease-out; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes slide-up { from { transform: translateY(40px); } }
+.sheet-handle { align-self: center; width: 38px; height: 5px; border-radius: 3px; background: var(--line-strong); }
+.sheet-section { display: flex; flex-direction: column; gap: 9px; }
+.sheet-label { display: flex; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.sheet-now { font: 11.5px var(--mono); color: var(--text-2); text-transform: none; letter-spacing: 0; }
+.choice-row { display: flex; gap: 5px; }
+.choice { flex: 1 1 auto; height: 36px; padding: 0 4px; white-space: nowrap; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--panel-2); color: var(--text-2); font-size: 13.5px; }
+.choice.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, var(--panel)); color: var(--text); }
+.sheet-note { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.sheet-apply { height: 46px; border: 0; border-radius: 12px; background: var(--accent); color: var(--bg); font-size: 15px; font-weight: 600; }
+.sheet-apply:disabled { background: var(--panel-3); color: var(--faint); }
+.command-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.command { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel-2); color: var(--text-2); font-size: 20px; text-align: left; }
+.command-name { font: 600 14px var(--mono); color: var(--text); }
+.command-help { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.queue-head { display: flex; align-items: center; justify-content: space-between; }
+.queue-pause { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 15px; background: transparent; color: var(--text-2); font-size: 13px; }
+.queue-item { display: flex; align-items: flex-start; gap: 8px; padding: 10px 4px 10px 12px; border-radius: var(--r-row); background: var(--panel-2); }
+.queue-number { flex: none; font: 13px var(--mono); color: var(--faint); padding-top: 1px; }
+.queue-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.queue-remove { flex: none; width: 30px; height: 30px; margin-top: -5px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); font-size: 16px; }

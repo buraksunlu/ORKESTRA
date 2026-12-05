@@ -723,7 +723,8 @@ async function clipboardPng() {
 const PHONE_PORT = 7457;
 const PHONE_TOKEN_FILE = path.join(DATA, 'phone-token');
 // What the phone may run: reading the list and driving sessions, nothing that touches files, folders or the app.
-const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answer', 'dequeue', 'pauseQueue', 'sendQueued']);
+// Permission answers go through answerPermission, never straight to answer, so the window's on-screen check runs.
+const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued']);
 let phone = null;
 
 async function startPhone() {
@@ -759,6 +760,12 @@ function updatePhone() {
 
 const calls = {
   snapshot: () => stateSnapshot(),
+  // Allow / Deny from the phone, passed to the window like a notification's buttons: it answers only when it sees
+  // Claude Code's permission dialog on the terminal screen (extras.js answerPermission).
+  answerPermission: (id, allow) => {
+    send('command', 'answerPermission', { id, allow: !!allow });
+    return { ok: true };
+  },
   // The conversation as the phone shows it (chatLog.js).
   chat: (id) => {
     const s = mgr.sessions.get(id);
