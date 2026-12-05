@@ -28,9 +28,8 @@ const vaultSetup = require('./vaultSetup');
 const appUpdate = require('./appUpdate');
 const { projectDir, isInside } = require('./dayDigest');
 const phoneServer = require('./phoneServer');
-const { chatLog } = require('./chatLog');
+const { createPhoneCalls } = require('./phoneCalls');
 const { waitingNotice, limitNotice } = require('./phoneNotice');
-const voice = require('./voice');
 const { createPhonePush } = require('./phonePush');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
@@ -736,9 +735,6 @@ async function clipboardPng() {
 // Off until the user turns it on in Settings. The port is fixed so the Tailscale address stays the same.
 const PHONE_PORT = 7457;
 const PHONE_TOKEN_FILE = path.join(DATA, 'phone-token');
-// What the phone may run: reading the list and driving sessions, nothing that touches files, folders or the app.
-// Permission answers go through answerPermission, never straight to answer, so the window's on-screen check runs.
-const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'voiceReport', 'pushKey', 'pushSubscribe', 'pushUnsubscribe']);
 let phone = null;
 
 async function startPhone() {
@@ -746,7 +742,7 @@ async function startPhone() {
   const server = phoneServer.createPhoneServer({
     token: phoneServer.loadOrCreateToken(PHONE_TOKEN_FILE),
     calls,
-    allowedCalls: PHONE_CALLS,
+    allowedCalls: new Set(Object.keys(phoneCalls)), // what the phone may run (phoneCalls.js)
     // The window's icons.js is shared too; all of these are the app's open source, no data in them.
     staticFolders: { '/shared/': path.join(__dirname, '../shared'), '/renderer/': path.join(__dirname, '../renderer'), '/': path.join(__dirname, '../phone') },
     snapshot: () => stateSnapshot(),
@@ -810,20 +806,6 @@ async function copyPhoneLink() {
   return { address };
 }
 
-// A voice message from the phone as text (voice.js), or a reason in the window's language. The audio comes as
-// base64 inside the call's JSON, so the server needs no route of its own for it.
-async function transcribeVoice(base64Audio, mimeType) {
-  const language = voice.LANGUAGES.includes(pref('voiceLanguage')) ? pref('voiceLanguage') : 'auto';
-  const result = await voice.transcribe({ dataDir: DATA, audio: Buffer.from(String(base64Audio || ''), 'base64'), mimeType, language });
-  if (result.ok) return result;
-  if (result.missing === 'whisper') return { ok: false, reason: translate('Sesli mesaj için Mac’e whisper-cpp kurulmalı: brew install whisper-cpp') };
-  if (result.missing === 'model') return { ok: false, reason: translate('Sesli mesaj modeli yok: {file} dosyası Orkestra’nın whisper klasörüne konmalı.', { file: voice.MODEL_FILE }) };
-  if (result.unsupported) return { ok: false, reason: translate('Bu ses biçimi okunamıyor: {format}', { format: result.unsupported }) };
-  // The length and loudness tell a recording the phone made silent from one that was only too quiet.
-  if (result.silent) return { ok: false, reason: translate('Kayıtta konuşma duyulmadı ({seconds} sn, en yüksek ses %{peak}). Tekrar dene.', { seconds: result.seconds.toFixed(1), peak: Math.round(result.peak * 100) }) };
-  return { ok: false, reason: translate('Ses yazıya dökülemedi: {error}', { error: result.error }) };
-}
-
 // A new token: every paired phone has to pair again, and gets no more notifications until it asks again.
 async function resetPhoneToken() {
   fs.rmSync(PHONE_TOKEN_FILE, { force: true });
@@ -841,33 +823,26 @@ const phonePush = createPhonePush(DATA, () => !!phone);
 
 // ---------------------------------------------------------------- IPC
 
-const calls = {
+// The phone's calls (phoneCalls.js), which the window uses too. Allow / Deny from the phone is passed to the window
+// like a notification's buttons: it answers only when it sees the permission dialog on the terminal screen.
+const phoneCalls = createPhoneCalls({
+  sessions: () => mgr,
+  dataDir: DATA,
+  push: phonePush,
   snapshot: () => stateSnapshot(),
-  // Allow / Deny from the phone, passed to the window like a notification's buttons: it answers only when it sees
-  // Claude Code's permission dialog on the terminal screen (extras.js answerPermission).
+  changed: () => scheduleSave(),
   answerPermission: (id, allow) => {
-    send('command', 'answerPermission', { id, allow: !!allow });
+    send('command', 'answerPermission', { id, allow });
     return { ok: true };
   },
+  voiceLanguage: () => pref('voiceLanguage'),
+});
+
+const calls = {
+  ...phoneCalls,
   phoneInfo: () => phoneInfo(),
-  transcribe: (base64Audio, mimeType) => transcribeVoice(base64Audio, mimeType),
-  // What the phone saw while recording (recorder.js sendReport), kept next to the last recording. Only the last one.
-  voiceReport: (report) => {
-    const text = JSON.stringify(report, null, 2).slice(0, 8000);
-    fs.mkdirSync(path.join(DATA, 'whisper'), { recursive: true });
-    fs.writeFileSync(path.join(DATA, 'whisper', 'last-voice-report.json'), text, { mode: 0o600 });
-    return { ok: true };
-  },
-  pushKey: () => phonePush.publicKey(),
-  pushSubscribe: (subscription, origin, greet) => phonePush.subscribe(subscription, origin, greet !== false),
-  pushUnsubscribe: (endpoint) => phonePush.unsubscribe(endpoint),
   copyPhoneLink: () => copyPhoneLink(),
   resetPhoneToken: () => resetPhoneToken(),
-  // The conversation as the phone shows it (chatLog.js).
-  chat: (id, maxItems) => {
-    const s = mgr.sessions.get(id);
-    return s ? chatLog(s.transcriptPath, maxItems) : [];
-  },
   installAppUpdate: () => installAppUpdate(),
   restartForUpdate: () => restartForUpdate(),
   openUpdateLog: () => shell.openPath(UPDATE_LOG_FILE),
@@ -1008,11 +983,6 @@ const calls = {
     return r;
   },
   remotePref: (cwd) => !!ws.remoteProjects[cwd],
-  setModel: (id, opts) => {
-    const r = mgr.setModel(id, opts || {});
-    scheduleSave();
-    return r;
-  },
   toggleRemote: async (id, on) => {
     const r = await mgr.toggleRemote(id, on);
     const s = mgr.sessions.get(id);
@@ -1044,15 +1014,6 @@ const calls = {
   },
   broadcast: (ids, text) => mgr.broadcast(ids, text),
   answer: (id, allow) => mgr.answer(id, !!allow),
-  // ---- queue
-  enqueue: (id, text, front, notBefore, settings) => mgr.enqueue(id, text, { front: !!front, notBefore: notBefore || null, settings: settings || null }),
-  configureQueued: (id, itemId, settings) => mgr.configureQueued(id, itemId, settings || {}),
-  moveQueuedTo: (id, itemId, toIndex) => mgr.moveQueuedTo(id, itemId, toIndex),
-  dequeue: (id, itemId) => mgr.dequeue(id, itemId),
-  editQueued: (id, itemId, text) => mgr.editQueued(id, itemId, text),
-  pauseQueue: (id, paused) => mgr.pauseQueue(id, paused),
-  sendQueued: (id, force) => mgr.sendQueued(id, { force: !!force }),
-  sendOrQueue: (id, text, urgent) => mgr.sendOrQueue(id, text, { urgent: !!urgent }),
   // ---- search and preferences
   search: (q) => searchConversations(q),
   setPref: (k, v) => {
