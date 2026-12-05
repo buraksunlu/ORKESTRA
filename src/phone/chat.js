@@ -1,0 +1,195 @@
+'use strict';
+// One session on the phone, drawn as a chat: the user's messages on the right, Claude's on the left, one quiet
+// line per tool, and at the end what the session is doing now. The box at the bottom sends a prompt the way
+// the window does (sendOrQueue: right away when Claude is free, else into the queue). Loaded after phone.js;
+// uses app, el, $, call, sessionById, clock, askLine and showToast from it.
+
+const CHAT_REFRESH_MS = 3000; // how often the chat is read again while Claude works
+const chat = {
+  items: [],
+  seenAt: null, // the session's lastAt and state when the chat was last read, to skip needless reads
+  timer: null,
+  loading: false,
+};
+const drafts = new Map(); // unsent text per session, kept while moving between chats
+
+// ---------------------------------------------------------------- opening and closing
+
+function openChat(id) {
+  if (app.openId !== id) {
+    app.openId = id;
+    chat.items = [];
+    chat.seenAt = null;
+    renderChat();
+  }
+  loadChat();
+  clearInterval(chat.timer);
+  chat.timer = setInterval(refreshWhileWorking, CHAT_REFRESH_MS);
+}
+
+function closeChat() {
+  if (app.openId) drafts.set(app.openId, composerText());
+  app.openId = null;
+  clearInterval(chat.timer);
+  chat.timer = null;
+}
+
+// A new session list came: draw the header and the live part again, and read the chat when it moved on.
+function chatOnState() {
+  const s = sessionById(app.openId);
+  if (!s) return;
+  renderChatHead(s);
+  renderLiveEnd(s);
+  const input = $('#composer-input');
+  if (input) input.placeholder = translate('Prompt yaz…'); // the language arrives with the first list
+  if (chat.seenAt !== seenKey(s)) loadChat();
+}
+
+function seenKey(s) {
+  return `${s.lastAt}|${s.state}`;
+}
+
+function refreshWhileWorking() {
+  const s = sessionById(app.openId);
+  if (s && s.state === 'running') loadChat();
+}
+
+async function loadChat() {
+  const s = sessionById(app.openId);
+  if (!s || chat.loading) return;
+  chat.loading = true;
+  chat.seenAt = seenKey(s);
+  try {
+    chat.items = await call('chat', s.id);
+    renderMessages();
+  } catch {} // the next change or tick tries again
+  chat.loading = false;
+}
+
+// ---------------------------------------------------------------- drawing
+
+function renderChat() {
+  const screen = $('#chat-screen');
+  screen.textContent = '';
+  const head = el('header', 'chat-head');
+  head.id = 'chat-head';
+  const messages = el('div', 'messages');
+  messages.id = 'messages';
+  screen.append(head, messages, composer());
+  const s = sessionById(app.openId);
+  if (s) renderChatHead(s);
+  renderMessages();
+}
+
+function renderChatHead(s) {
+  const head = $('#chat-head');
+  head.textContent = '';
+  const back = setIcon(el('button', 'icon-button'), 'back');
+  back.setAttribute('aria-label', translate('Geri'));
+  back.onclick = () => (location.hash = '');
+  const title = el('div', 'chat-title');
+  title.append(el('div', 'chat-name', s.name), el('div', `chat-state state-${s.state}`, stateLine(s)));
+  head.append(back, title, el('span', 'model-chip', modelText(s)));
+}
+
+function stateLine(s) {
+  if (s.state === 'running') return translate('çalışıyor · {clock}', { clock: clock(s.since) });
+  if (s.state === 'ask') return askLine(s);
+  if (s.state === 'done') return translate('bitti');
+  if (s.state === 'exited') return translate('kapandı');
+  return translate('boşta');
+}
+
+// The model Claude Code reports in its status line, else the one the session was opened with.
+function modelText(s) {
+  const reported = (s.status && s.status.model) || s.model || '';
+  const family = ['fable', 'opus', 'sonnet', 'haiku'].find((name) => reported.toLowerCase().includes(name));
+  const name = family ? family.charAt(0).toUpperCase() + family.slice(1) : translate('Model');
+  return s.effort ? `${name} · ${s.effort}` : name;
+}
+
+function renderMessages() {
+  const box = $('#messages');
+  if (!box) return;
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.textContent = '';
+  if (!chat.items.length) box.appendChild(el('div', 'empty', translate('Henüz mesaj yok.')));
+  for (const item of chat.items) box.appendChild(messageElement(item));
+  box.appendChild(el('div', 'live-end'));
+  const s = sessionById(app.openId);
+  if (s) renderLiveEnd(s);
+  if (nearBottom || !box.dataset.scrolled) box.scrollTop = box.scrollHeight;
+  box.dataset.scrolled = '1';
+}
+
+function messageElement(item) {
+  if (item.kind === 'tool') return el('div', 'tool-line', item.text);
+  return el('div', `bubble ${item.kind}`, item.text);
+}
+
+// The end of the chat: a "working" bubble, the question Claude waits on, and how many prompts are queued.
+function renderLiveEnd(s) {
+  const end = document.querySelector('#messages .live-end');
+  if (!end) return;
+  end.textContent = '';
+  if (s.state === 'running') end.appendChild(el('div', 'working', translate('çalışıyor')));
+  if (s.state === 'ask') end.appendChild(askCard(s));
+  if (s.queue && s.queue.length) end.appendChild(el('div', 'queued', translate('Kuyrukta {count} mesaj', { count: s.queue.length })));
+}
+
+function askCard(s) {
+  const card = el('div', 'ask-card');
+  card.appendChild(el('div', 'ask-title', askLine(s)));
+  if (s.pending && s.pending.text) card.appendChild(el('div', 'ask-detail', s.pending.text));
+  return card;
+}
+
+// ---------------------------------------------------------------- the box at the bottom
+
+function composer() {
+  const bar = el('form', 'composer');
+  const input = el('textarea', 'composer-input');
+  input.id = 'composer-input';
+  input.rows = 1;
+  input.placeholder = translate('Prompt yaz…');
+  input.value = drafts.get(app.openId) || '';
+  input.oninput = () => growInput(input);
+  const send = setIcon(el('button', 'send-button'), 'send');
+  send.type = 'submit';
+  send.setAttribute('aria-label', translate('Gönder'));
+  bar.onsubmit = (event) => {
+    event.preventDefault();
+    sendPrompt();
+  };
+  bar.append(input, send);
+  return bar;
+}
+
+function composerText() {
+  const input = $('#composer-input');
+  return input ? input.value : '';
+}
+
+// Grows with the text up to about six lines, then scrolls inside.
+function growInput(input) {
+  input.style.height = 'auto';
+  input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+}
+
+async function sendPrompt() {
+  const input = $('#composer-input');
+  const text = input.value.trim();
+  if (!text || !app.openId) return;
+  input.value = '';
+  growInput(input);
+  drafts.delete(app.openId);
+  try {
+    const result = await call('sendOrQueue', app.openId, text, false);
+    if (!result.ok) throw new Error(result.reason);
+    if (result.queued) showToast(translate('Kuyruğa eklendi ({position}. sıra)', { position: result.position }));
+    loadChat();
+  } catch (error) {
+    input.value = text; // nothing is lost when sending fails
+    showToast(error.message);
+  }
+}

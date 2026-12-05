@@ -732,7 +732,8 @@ async function startPhone() {
     token: phoneServer.loadOrCreateToken(PHONE_TOKEN_FILE),
     calls,
     allowedCalls: PHONE_CALLS,
-    staticFolders: { '/shared/': path.join(__dirname, '../shared'), '/': path.join(__dirname, '../phone') },
+    // The window's icons.js is shared too; all of these are the app's open source, no data in them.
+    staticFolders: { '/shared/': path.join(__dirname, '../shared'), '/renderer/': path.join(__dirname, '../renderer'), '/': path.join(__dirname, '../phone') },
     snapshot: () => stateSnapshot(),
   });
   try {

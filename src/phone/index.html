@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- The phone app's page: two screens (the session list and one session's chat), filled in by phone.js and
+     chat.js. Served by src/main/phoneServer.js; added to the home screen it opens like an app. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Orkestra">
+  <meta name="theme-color" content="#0d0c12">
+  <title>Orkestra</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/theme-tokens.css">
+  <link rel="stylesheet" href="/phone.css">
+</head>
+<body>
+  <section id="list-screen" class="screen"></section>
+  <section id="chat-screen" class="screen" hidden></section>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/shared/en.js"></script>
+  <script src="/shared/i18n.js"></script>
+  <script src="/renderer/icons.js"></script>
+  <script src="/phone.js"></script>
+  <script src="/chat.js"></script>
+</body>
+</html>
