@@ -1,61 +1,147 @@
 'use strict';
-// Voice messages on the phone. The mic button records with the browser's MediaRecorder; the Mac writes the
-// recording out as text (main.js transcribe → voice.js, whisper.cpp on the Mac); the text lands in the box, to
+// Voice messages on the phone. The mic button records the mic's samples with Web Audio into a WAV file; the Mac
+// writes the recording out as text (main.js transcribe → voice.js, whisper.cpp on the Mac); the text lands in the box, to
 // read and correct before sending. Loaded after chat.js; uses app, el, $, call and showToast from phone.js and
 // drafts, growInput and updateComposerButtons from chat.js.
 
 const MAX_RECORDING_MS = 3 * 60 * 1000;
-// The iPhone records audio/mp4, which the Mac can read; webm is only a last try on other browsers.
-const RECORDING_TYPES = ['audio/mp4', 'audio/webm'];
-const recording = { recorder: null, chunks: [], startedAt: 0, timer: null, cancelled: false };
+const TARGET_RATE = 16000; // what whisper reads, and a third of what the phone records at: less to send
+const BUFFER_SIZE = 4096;
+// Quieter than this for the first moments, the mic is giving nothing at all, which the strip then says.
+const NO_SOUND_LEVEL = 0.003;
+const NO_SOUND_AFTER_MS = 1500;
+const recording = { active: false, context: null, stream: null, source: null, processor: null, chunks: [], loudest: 0, startedAt: 0, timer: null };
 
+// The iPhone's MediaRecorder sent recordings of pure silence (every packet 4 bytes) from the Home Screen app,
+// so the samples are taken straight from the mic with Web Audio and written into a WAV file here (wavFile).
 async function startRecording() {
-  if (!navigator.mediaDevices || !window.MediaRecorder) return showToast(translate('Bu tarayıcı ses kaydedemiyor.'));
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!navigator.mediaDevices || !AudioContextClass) return showToast(translate('Bu tarayıcı ses kaydedemiyor.'));
+  // Made inside the tap, before any wait: the iPhone starts audio only right after a tap.
+  const context = new AudioContextClass();
+  context.resume();
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
+    context.close();
     return showToast(translate('Mikrofon izni verilmedi.'));
   }
-  const mimeType = RECORDING_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
-  const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-  recording.recorder = recorder;
-  recording.chunks = [];
-  recording.cancelled = false;
-  recording.startedAt = Date.now();
-  recorder.ondataavailable = (event) => {
-    if (event.data.size) recording.chunks.push(event.data);
-  };
-  recorder.onstop = () => finishRecording(stream, recorder.mimeType);
-  recorder.start();
+  await context.resume();
+  listenToMic(context, stream);
   setRecordingShown(true);
   recording.timer = setInterval(tickRecording, 250);
 }
 
+// mic → a processor that copies every buffer → a silent output (the processor runs only while connected to one).
+function listenToMic(context, stream) {
+  const source = context.createMediaStreamSource(stream);
+  const processor = context.createScriptProcessor(BUFFER_SIZE, 1, 1);
+  const silent = context.createGain();
+  silent.gain.value = 0;
+  processor.onaudioprocess = (event) => takeSamples(event.inputBuffer.getChannelData(0));
+  source.connect(processor);
+  processor.connect(silent);
+  silent.connect(context.destination);
+  Object.assign(recording, { active: true, context, stream, source, processor, chunks: [], loudest: 0, startedAt: Date.now() });
+}
+
+function takeSamples(samples) {
+  if (!recording.active) return;
+  recording.chunks.push(new Float32Array(samples)); // copied: the browser fills the same buffer again
+  let level = 0;
+  for (const sample of samples) level = Math.max(level, Math.abs(sample));
+  recording.loudest = Math.max(recording.loudest, level);
+  showLevel(level);
+}
+
 // cancel: true drops the recording (the × button, or leaving the chat).
 function stopRecording(cancel) {
-  if (!recording.recorder || recording.recorder.state === 'inactive') return;
-  recording.cancelled = cancel;
-  recording.recorder.stop();
+  if (!recording.active) return;
+  recording.active = false;
+  clearInterval(recording.timer);
+  const { chunks, context } = recording;
+  releaseMic();
+  setRecordingShown(false);
+  if (cancel || !chunks.length) return;
+  transcribeRecording(wavFile(downsample(joinChunks(chunks), context.sampleRate, TARGET_RATE), TARGET_RATE), app.openId);
+}
+
+// The phone's mic light goes off.
+function releaseMic() {
+  for (const track of recording.stream.getTracks()) track.stop();
+  recording.source.disconnect();
+  recording.processor.disconnect();
+  recording.context.close();
 }
 
 function tickRecording() {
   const elapsed = Date.now() - recording.startedAt;
   const time = $('#recording-time');
   if (time) time.textContent = clock(recording.startedAt); // phone.js
+  const label = $('.rec-label');
+  const noSound = elapsed > NO_SOUND_AFTER_MS && recording.loudest < NO_SOUND_LEVEL;
+  if (label) label.classList.toggle('no-sound', noSound);
+  if (label) label.textContent = noSound ? translate('Mikrofondan ses gelmiyor') : translate('Kaydediliyor');
   if (elapsed >= MAX_RECORDING_MS) stopRecording(false);
 }
 
-function finishRecording(stream, mimeType) {
-  for (const track of stream.getTracks()) track.stop(); // the phone's mic light goes off
-  clearInterval(recording.timer);
-  const chunks = recording.chunks;
-  recording.recorder = null;
-  recording.chunks = [];
-  setRecordingShown(false);
-  if (recording.cancelled || !chunks.length) return;
-  transcribeRecording(new Blob(chunks, { type: mimeType }), app.openId);
+function showLevel(level) {
+  const fill = $('#recording-level');
+  if (fill) fill.style.width = `${Math.min(100, Math.round(level * 250))}%`;
 }
+
+// ---------------------------------------------------------------- the WAV file
+
+function joinChunks(chunks) {
+  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const samples = new Float32Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    samples.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return samples;
+}
+
+// Each new sample is the average of the old ones it covers, which also keeps out the hiss that plain skipping
+// would fold in. Works for 48 and 44.1 kHz alike.
+function downsample(samples, fromRate, toRate) {
+  if (fromRate <= toRate) return samples;
+  const ratio = fromRate / toRate;
+  const result = new Float32Array(Math.floor(samples.length / ratio));
+  for (let index = 0; index < result.length; index++) {
+    const first = Math.floor(index * ratio);
+    const last = Math.min(samples.length, Math.floor((index + 1) * ratio));
+    let sum = 0;
+    for (let position = first; position < last; position++) sum += samples[position];
+    result[index] = sum / Math.max(1, last - first);
+  }
+  return result;
+}
+
+// 16-bit mono PCM behind the 44-byte WAV header.
+function wavFile(samples, sampleRate) {
+  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const text = (offset, value) => [...value].forEach((character, index) => view.setUint8(offset + index, character.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + samples.length * 2, true);
+  text(8, 'WAVE');
+  text(12, 'fmt ');
+  view.setUint32(16, 16, true); // the size of this format part
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // bytes per second
+  view.setUint16(32, 2, true); // bytes per sample
+  view.setUint16(34, 16, true); // bits per sample
+  text(36, 'data');
+  view.setUint32(40, samples.length * 2, true);
+  samples.forEach((sample, index) => view.setInt16(44 + index * 2, Math.max(-1, Math.min(1, sample)) * 32767, true));
+  return new Blob([view.buffer], { type: 'audio/wav' });
+}
+
+// ---------------------------------------------------------------- the Mac
 
 // Sends the recording to the Mac and puts the text after whatever is in the box already. If the user left the
 // chat meanwhile, the text waits in that session's draft.
@@ -104,7 +190,11 @@ function recordingStrip() {
   done.type = 'button';
   done.setAttribute('aria-label', translate('Bitir'));
   done.onclick = () => stopRecording(false);
-  strip.append(cancel, el('span', 'rec-dot'), time, el('span', 'rec-label'), done);
+  const level = el('span', 'rec-level');
+  const fill = el('span', 'rec-level-fill');
+  fill.id = 'recording-level';
+  level.appendChild(fill);
+  strip.append(cancel, el('span', 'rec-dot'), time, el('span', 'rec-label'), level, done);
   return strip;
 }
 
@@ -115,4 +205,6 @@ function setRecordingShown(shown) {
   if (time) time.textContent = '0:00';
   const label = $('.rec-label');
   if (label) label.textContent = translate('Kaydediliyor'); // here, as the language may have come after the strip
+  if (label) label.classList.remove('no-sound');
+  showLevel(0);
 }
