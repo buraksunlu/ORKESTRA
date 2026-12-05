@@ -23,6 +23,7 @@ const app = {
   openId: null, // the session whose chat is on screen
   connected: false,
   paired: true,
+  projectsFolder: null, // a server's projects folder; set, the list offers its Projects page (projects.js)
 };
 
 // The list's filter chips: id, label and which states each one keeps.
@@ -133,6 +134,7 @@ function onState(snapshot) {
   document.documentElement.dataset.theme = (snapshot.prefs && snapshot.prefs.theme) || 'orkestra';
   app.sessions = snapshot.sessions || [];
   app.limits = snapshot.limits || null;
+  app.projectsFolder = snapshot.projectsFolder || null;
   if (snapshot.prefs && typeof snapshot.prefs.warnCtx === 'number') app.warnCtx = snapshot.prefs.warnCtx;
   renderList();
   if (app.openId) chatOnState();
@@ -150,14 +152,18 @@ function reloadForNewBuild(build) {
 
 // ---------------------------------------------------------------- screens
 
-// #/s/<id> shows that session's chat, anything else the list. The phone's back gesture goes back in history.
+// #/s/<id> shows that session's chat, #/projects and #/clone the Projects pages (projects.js), anything else the
+// list. The phone's back gesture goes back in history.
 function route() {
   const match = location.hash.match(/^#\/s\/(.+)$/);
   const id = match ? decodeURIComponent(match[1]) : null;
-  $('#list-screen').hidden = !!id;
+  const projectsPage = !id && /^#\/(projects|clone)$/.test(location.hash);
+  $('#list-screen').hidden = !!id || projectsPage;
   $('#chat-screen').hidden = !id;
+  $('#projects-screen').hidden = !projectsPage;
   if (id) openChat(id);
   else closeChat();
+  if (projectsPage) openProjectsPage(location.hash);
 }
 
 function showUnpaired() {
@@ -187,6 +193,7 @@ function listHeader() {
   status.append(el('span', 'connection-dot'), el('span', '', app.connected ? translate('Mac bağlı') : translate('Bağlantı yok')));
   const right = el('div', 'head-right');
   right.append(status, bellButton()); // notify.js
+  if (app.projectsFolder) right.append(projectsButton()); // projects.js
   header.append(el('h1', '', translate('Oturumlar')), right);
   return header;
 }
