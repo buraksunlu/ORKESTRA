@@ -27,18 +27,6 @@ const S = {
 const terms = new Map(); // id -> { term, fit, host, webgl, cols, rows }
 const panes = new Map(); // id -> pane element
 
-const THEME = {
-  background: '#110f17', // the panes' --term-bg (styles.css), so the terminal has no seam
-  foreground: '#e2e0ee', // --text
-  cursor: '#a28fff', // --accent
-  cursorAccent: '#110f17',
-  selectionBackground: '#40366a', // the accent, dimmed so selected text stays readable
-  black: '#1b1f24', red: '#ff6366', green: '#85df5e', yellow: '#f1c655',
-  blue: '#5fb9ff', magenta: '#cea5ff', cyan: '#3addc4', white: '#dce3ed',
-  brightBlack: '#5c6675', brightRed: '#ff8a8c', brightGreen: '#b0ee94', brightYellow: '#f7d987',
-  brightBlue: '#8fd0ff', brightMagenta: '#ddbfff', brightCyan: '#7beedb', brightWhite: '#ffffff',
-};
-
 // ------------------------------------------------------------------ terminals
 
 function getTerm(id) {
@@ -47,15 +35,14 @@ function getTerm(id) {
   const host = el('div', 'term-host');
   $('#park').appendChild(host);
   const term = new Terminal({
-    fontFamily: "Menlo, 'SF Mono', monospace",
+    // font, line height, cursor and colours come from the theme (themes.js); box drawing still joins at any
+    // line height, as xterm draws it to the full cell
+    ...terminalOptions(themeById(appliedThemeId)),
     fontSize: fontFor(id),
-    lineHeight: 1.25, // a little air between lines; box drawing still joins, xterm draws it to the full cell
-    cursorBlink: true,
     allowProposedApi: true,
     scrollback: 8000,
     macOptionIsMeta: false, // Turkish keyboard: Option types @ # $ { [ ...
     macOptionClickForcesSelection: true,
-    theme: THEME,
   });
   const fit = new FitAddon.FitAddon();
   term.loadAddon(fit);
@@ -1430,6 +1417,7 @@ function applySnapshot(snap) {
   S.categories = snap.categories || [];
   S.spaces = snap.spaces || [];
   S.prefs = snap.prefs || {};
+  applyTheme(S.prefs.theme); // themes.js
   S.awake = !!snap.awake;
   const updateChanged = JSON.stringify(S.appUpdate || null) !== JSON.stringify(snap.appUpdate || null);
   S.appUpdate = snap.appUpdate || null;

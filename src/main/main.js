@@ -30,7 +30,7 @@ const { projectDir, isInside } = require('./dayDigest');
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra' };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -58,6 +58,12 @@ let quitConfirmed = false;
 
 // ---------------------------------------------------------------- window
 
+// Each theme's --bg (styles.css): the window's colour before the page has drawn, and behind it while resizing.
+const WINDOW_BACKGROUNDS = { orkestra: '#0d0c12', graphite: '#0b0c0e', lagoon: '#071216', dusk: '#120c10', mono: '#000000' };
+function windowBackground(themeId) {
+  return WINDOW_BACKGROUNDS[themeId] || WINDOW_BACKGROUNDS.orkestra;
+}
+
 function createWindow() {
   const b = ws.ui.bounds || {};
   win = new BrowserWindow({
@@ -68,7 +74,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 500,
     title: 'Orkestra',
-    backgroundColor: '#0d0c12', // --bg in styles.css, so the window opens in the same color
+    backgroundColor: windowBackground(pref('theme')), // the theme's --bg, so the window opens in the same color
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 14, y: 14 },
     webPreferences: {
@@ -906,6 +912,7 @@ const calls = {
       I18n.setLanguage(currentLanguage());
       menu(); // the menu bar is built with the language of the moment
     }
+    if (k === 'theme' && win) win.setBackgroundColor(windowBackground(v));
     updateAwake();
     send('state', stateSnapshot());
     updateTray();

@@ -652,6 +652,11 @@ const I18N_EN = {
   'Kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, app\'i oradan yeniden kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.': 'Says so in the bottom bar when the source folder has new commits. Update rebuilds the app from there and restarts it once no session is working.',
   'Yalnız npm run install-app ile kurulan app güncellenebilir.': 'Only an app installed with npm run install-app can update itself.',
   'Kurulu: {commit}': 'Installed: {commit}',
+  'Mora çalan koyu tonlar, dengeli köşeler. Varsayılan.': 'Violet-tinted darks, balanced corners. The default.',
+  'Nötr çelik grisi, mavi vurgu, keskin köşeler ve sık liste.': 'Neutral steel greys, a blue accent, sharp corners and a compact list.',
+  'Derin deniz mavisi, yuvarlak yazı ve köşeler, ferah liste.': 'Deep sea blues, rounded type and corners, an airy list.',
+  'Sıcak mürdüm tonları, gül rengi vurgu, Avenir yazı ve yumuşak köşeler.': 'Warm plum tones, a rose accent, Avenir type and soft corners.',
+  'Yalnız siyah ve griler; renk sadece durumlarda. Her yer mono yazı, köşeler kare.': 'Black and greys only; colour is left to the states. Monospace everywhere, square corners.',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

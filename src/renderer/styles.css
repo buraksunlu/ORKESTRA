@@ -2,7 +2,7 @@
    Every theme keeps the same roles: yellow means working, orange waiting for the user, green done, red failed,
    and the accent marks focus, selection and anything interactive.
    Corners: --r-control for buttons, inputs and chips, --r-row for list rows, --r-card for panes, cards and windows. */
-:root {
+:root, [data-theme="orkestra"] {
   --bg: #0d0c12;
   --panel: #15141c;
   --panel-2: #1c1a25;
@@ -27,6 +27,7 @@
   --r-control: 6px;
   --r-row: 7px;
   --r-card: 10px;
+  --row-pad: 7px; /* a list row's top and bottom padding: the theme's density */
 }
 
 * { box-sizing: border-box; }
@@ -103,7 +104,7 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .st-setup .btn { white-space: nowrap; }
 .st-setup-link { display: flex; align-items: center; gap: 5px; font-size: 11.5px; white-space: nowrap; cursor: pointer; }
 
-.row { position: relative; padding: 7px 8px 7px 26px; border-radius: var(--r-row); margin-bottom: 2px; cursor: pointer; }
+.row { position: relative; padding: var(--row-pad) 8px var(--row-pad) 26px; border-radius: var(--r-row); margin-bottom: 2px; cursor: pointer; }
 .row:hover { background: var(--panel-2); }
 /* On screen: a lighter background; the focused one also gets a faint blue frame (the left edge is the state's). */
 .row.onscreen { background: rgba(255,255,255,.025); }
@@ -111,7 +112,7 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .row.selected { outline: 1px dashed var(--accent); outline-offset: -1px; }
 /* The row's left edge (rowEdge in app.js): the state as a thin rail, the ⌘1-9 number in the gutter beside
    the name, so every line of the row starts at the same place. */
-.row .dot { position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 2px 2px 0; background: var(--muted); }
+.row .dot { position: absolute; left: 0; top: var(--row-pad); bottom: var(--row-pad); width: 3px; border-radius: 0 2px 2px 0; background: var(--muted); }
 .row .num { position: absolute; left: 8px; top: 9px; width: 12px; text-align: center; font: 10px/14px var(--mono); color: var(--faint); }
 .row .top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .row .name { flex: 1 1 0; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -728,3 +729,57 @@ select.input { appearance: auto; padding: 6px 8px; }
 .wt-actions { display: flex; gap: 6px; margin-top: 4px; }
 .btn.danger { background: #5a1f22; border-color: #8a3034; }
 .btn.danger:hover { background: #6b2529; }
+
+/* ---------------------------------------------------------------- themes (themes.js)
+   Each block sets every token, its type and its corners, so a theme is a whole look and not only a palette. The
+   default (Orkestra) is the :root block at the top. A block applies to the element that carries the attribute,
+   which is <html> for the window and a preview card in the settings. The accents stay clear of the state colors. */
+
+/* Graphite: neutral steel greys, a blue accent, sharp corners and a compact list. */
+[data-theme="graphite"] {
+  --bg: #0b0c0e; --panel: #131417; --panel-2: #1a1c20; --panel-3: #1f2126; --hover: #2a2d33;
+  --line: #24272c; --line-strong: #31353c; --input: #0d0e10; --term-bg: #0f1012;
+  --text: #e6e8eb; --text-2: #b3b8c0; --muted: #868c96; --faint: #5d636c;
+  --accent: #6aa6ff;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, monospace;
+  --r-small: 2px; --r-control: 4px; --r-row: 4px; --r-card: 6px;
+  --row-pad: 5px;
+}
+
+/* Lagoon: deep sea blues, a sky-blue accent, rounded type and corners, an airy list. */
+[data-theme="lagoon"] {
+  --bg: #071216; --panel: #0c1a1f; --panel-2: #112329; --panel-3: #15292f; --hover: #1d363d;
+  --line: #183037; --line-strong: #234049; --input: #081418; --term-bg: #0a171b;
+  --text: #dff3f1; --text-2: #a6c8c5; --muted: #7aa09d; --faint: #557673;
+  --accent: #48c7f0;
+  --sans: ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, monospace;
+  --r-small: 6px; --r-control: 9px; --r-row: 11px; --r-card: 14px;
+  --row-pad: 9px;
+}
+
+/* Dusk: warm plum darks, a rose accent, Avenir Next and soft corners. */
+[data-theme="dusk"] {
+  --bg: #120c10; --panel: #1a1117; --panel-2: #22171e; --panel-3: #281b23; --hover: #34242e;
+  --line: #2e1f28; --line-strong: #3d2a35; --input: #140d11; --term-bg: #160e13;
+  --text: #f2e4ea; --text-2: #cdb3bf; --muted: #9c8290; --faint: #6f5966;
+  --accent: #ff8cc6;
+  --sans: 'Avenir Next', -apple-system, sans-serif;
+  --mono: Menlo, 'SF Mono', ui-monospace, monospace;
+  --r-small: 5px; --r-control: 8px; --r-row: 9px; --r-card: 12px;
+  --row-pad: 7px;
+}
+
+/* Mono: black and greys only, white as the accent, monospace everywhere and square corners. Colour is left to
+   the states, so a glance at the list shows only what is working, waiting or done. */
+[data-theme="mono"] {
+  --bg: #000000; --panel: #0a0a0a; --panel-2: #121212; --panel-3: #181818; --hover: #232323;
+  --line: #1f1f1f; --line-strong: #2e2e2e; --input: #050505; --term-bg: #050505;
+  --text: #f5f5f5; --text-2: #bdbdbd; --muted: #8a8a8a; --faint: #5c5c5c;
+  --accent: #f2f2f2;
+  --sans: 'SF Mono', ui-monospace, Menlo, monospace;
+  --mono: 'SF Mono', ui-monospace, Menlo, monospace;
+  --r-small: 0; --r-control: 2px; --r-row: 2px; --r-card: 3px;
+  --row-pad: 6px;
+}
