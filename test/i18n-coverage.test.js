@@ -9,7 +9,7 @@ const vm = require('vm');
 const english = require('../src/shared/en');
 
 const ROOT = path.join(__dirname, '..');
-const SOURCE_FOLDERS = ['src/main', 'src/renderer', 'src/phone'];
+const SOURCE_FOLDERS = ['src/main', 'src/renderer', 'src/phone', 'src/server'];
 const TURKISH_LETTERS = /[çğıöşüÇĞİÖŞÜ]/;
 
 function sourceFiles() {

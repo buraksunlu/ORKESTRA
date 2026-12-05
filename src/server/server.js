@@ -1,0 +1,204 @@
+#!/usr/bin/env node
+'use strict';
+// Orkestra without a window, for a server (a VPS) that keeps working while the Mac is off. The same sessions
+// (sessions.js), hooks (claudeEnv.js, inbox.js), phone app (phoneServer.js, phoneCalls.js) and phone notifications
+// (phonePush.js) as the window app, plus the two jobs the window does there: sending queued jobs (queueRunner.js)
+// and checking the permission dialog before Allow / Deny (screenWatch.js).
+// Run: node src/server/server.js — data in $ORKESTRA_DATA, or ~/.local/share/orkestra. The phone app listens on
+// 127.0.0.1:7457; `tailscale serve --bg 7457` puts it on the tailnet over https, as on the Mac.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const I18n = require('../shared/i18n');
+const claudeEnv = require('../main/claudeEnv');
+const workspace = require('../main/workspace');
+const phoneServer = require('../main/phoneServer');
+const { SessionManager } = require('../main/sessions');
+const { Inbox } = require('../main/inbox');
+const { createPhoneCalls } = require('../main/phoneCalls');
+const { createPhonePush } = require('../main/phonePush');
+const { waitingNotice, limitNotice } = require('../main/phoneNotice');
+const { createScreenWatch } = require('./screenWatch');
+const { startQueueRunner } = require('./queueRunner');
+
+const PHONE_PORT = Number(process.env.ORKESTRA_PORT) || 7457;
+// The folder the projects are cloned into. Claude Code's "do you trust this folder?" is answered yes only inside it:
+// what is there was put there on purpose. Anywhere else the question waits, as on the Mac.
+const PROJECTS_ROOT = process.env.ORKESTRA_PROJECTS || path.join(os.homedir(), 'projects');
+// Only what the phone reads (theme, context warning, voice language); the rest of the window's preferences
+// (vault, keep awake, Mac notifications...) mean nothing here.
+const PREF_DEFAULTS = { theme: 'orkestra', warnCtx: 50, autoResume: true, voiceLanguage: 'auto', language: 'tr' };
+const SAVE_DELAY_MS = 800;
+// Claude Code draws the trust question, then draws it again from scratch, which puts the choice back on "No": keys
+// sent before the screen is still for this long are lost. Enter right behind the arrows is lost as well.
+const SETTLE_MS = 1200;
+const KEY_GAP_MS = 500;
+
+function dataFolder() {
+  if (process.env.ORKESTRA_DATA) return process.env.ORKESTRA_DATA;
+  const shared = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+  return path.join(shared, 'orkestra');
+}
+
+// The commit this server runs. The phone app reloads itself when it changes, so it never keeps an old page.
+function currentBuild() {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%H'], { cwd: __dirname, encoding: 'utf8' }).trim();
+  } catch {
+    return null;
+  }
+}
+
+// Everything the server keeps while it runs.
+function createServer(dataDir) {
+  fs.mkdirSync(dataDir, { recursive: true });
+  const server = { dataDir, workspaceFile: path.join(dataDir, 'workspace.json'), build: currentBuild(), screen: createScreenWatch() };
+  server.ws = workspace.load(server.workspaceFile);
+  server.pref = (key) => (key in server.ws.prefs ? server.ws.prefs[key] : PREF_DEFAULTS[key]);
+  server.push = createPhonePush(dataDir, () => !!server.phone); // nothing goes out before the phone app listens
+  I18n.setLanguage(I18n.resolveLanguage(server.pref('language'), ['tr']));
+  return server;
+}
+
+function snapshot(server) {
+  const snap = server.mgr.snapshot();
+  snap.prefs = { ...PREF_DEFAULTS, ...server.ws.prefs };
+  snap.lang = I18n.language();
+  snap.build = server.build;
+  snap.categories = [];
+  snap.spaces = [];
+  return snap;
+}
+
+function scheduleSave(server) {
+  clearTimeout(server.saveTimer);
+  server.saveTimer = setTimeout(() => saveNow(server), SAVE_DELAY_MS);
+}
+
+function saveNow(server) {
+  server.ws.sessions = server.mgr.saved();
+  server.ws.limits = server.mgr.limits;
+  workspace.save(server.workspaceFile, server.ws);
+}
+
+// ---------------------------------------------------------------- sessions
+
+function startSessions(server) {
+  const env = claudeEnv.prepare(server.dataDir);
+  if (!env.claude) console.log('[orkestra] claude was not found on PATH; sessions cannot start');
+  env.autoResume = () => server.pref('autoResume');
+  server.mgr = new SessionManager(env);
+  if (server.ws.limits) server.mgr.limits = server.ws.limits;
+  const settleTimers = new Map();
+  server.mgr.on('data', (id, data) => {
+    server.screen.take(id, data);
+    clearTimeout(settleTimers.get(id));
+    settleTimers.set(id, setTimeout(() => trustIfAsked(server, id), SETTLE_MS));
+  });
+  server.mgr.on('reset', (id) => server.screen.forget(id));
+  server.mgr.on('change', () => onChange(server));
+  server.mgr.on('waiting', (s) => server.push.send({ ...waitingNotice(s), ...openTarget(s) }, { urgent: s.state === 'ask' }));
+  server.mgr.on('limit', (s, hit) => onLimit(server, s, hit));
+  for (const saved of server.ws.sessions) {
+    if (saved && saved.id && saved.cwd && fs.existsSync(saved.cwd)) server.mgr.restore(saved);
+  }
+  server.inbox = new Inbox(env.inboxDir, (event) => server.mgr.handleEvent(event));
+  server.inbox.start();
+  server.queueTimer = startQueueRunner(server.mgr);
+}
+
+function insideProjects(folder) {
+  const relative = path.relative(PROJECTS_ROOT, folder || '');
+  return !!relative && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+function trustIfAsked(server, id) {
+  const arrows = server.screen.trustAnswerKeys(id);
+  if (arrows === null) return;
+  const s = server.mgr.sessions.get(id);
+  if (!s || !insideProjects(s.liveCwd || s.cwd)) return;
+  server.screen.forget(id); // answered once; the question's old text must not answer again
+  server.mgr.write(id, arrows);
+  setTimeout(() => server.mgr.write(id, '\r'), KEY_GAP_MS);
+  console.log(`[orkestra] ${s.name}: trusted ${s.cwd}`);
+}
+
+function onChange(server) {
+  server.screen.follow(server.mgr.list());
+  if (server.phone) server.phone.broadcast('state', snapshot(server));
+  scheduleSave(server);
+}
+
+function onLimit(server, s, hit) {
+  const at = new Date(hit.resetsAt).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
+  const what = hit.kind === 'weekly' ? I18n.translate('Haftalık limit') : '5 saatlik limit';
+  server.push.send({ ...limitNotice(s, what, at, server.pref('autoResume')), ...openTarget(s) });
+}
+
+// Tapping a notification opens this session's chat.
+function openTarget(s) {
+  return { tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` };
+}
+
+// ---------------------------------------------------------------- the phone
+
+// Allow / Deny presses a key only while Claude Code's permission dialog is in what the session drew.
+function answerPermission(server, id, allow) {
+  if (!server.screen.permissionDialogShown(id)) return { ok: false, reason: I18n.translate('İzin penceresi ekranda bulunamadı; güvenlik için bölmeden cevapla.') };
+  return server.mgr.answer(id, allow);
+}
+
+async function startPhone(server) {
+  const calls = createPhoneCalls({
+    sessions: () => server.mgr,
+    dataDir: server.dataDir,
+    push: server.push,
+    snapshot: () => snapshot(server),
+    changed: () => scheduleSave(server),
+    answerPermission: (id, allow) => answerPermission(server, id, allow),
+    voiceLanguage: () => server.pref('voiceLanguage'),
+  });
+  const phone = phoneServer.createPhoneServer({
+    token: phoneServer.loadOrCreateToken(path.join(server.dataDir, 'phone-token')),
+    calls,
+    allowedCalls: new Set(Object.keys(calls)),
+    staticFolders: { '/shared/': path.join(__dirname, '../shared'), '/renderer/': path.join(__dirname, '../renderer'), '/': path.join(__dirname, '../phone') },
+    snapshot: () => snapshot(server),
+  });
+  await phone.listen(PHONE_PORT);
+  server.phone = phone;
+}
+
+// ---------------------------------------------------------------- start and stop
+
+function stop(server) {
+  clearInterval(server.queueTimer);
+  clearTimeout(server.saveTimer);
+  saveNow(server); // before the sessions end, so they come back running next time
+  server.mgr.killAll();
+  if (server.phone) server.phone.close();
+  process.exit(0);
+}
+
+async function start(dataDir = dataFolder()) {
+  const server = createServer(dataDir);
+  startSessions(server); // first: the phone's first call already reads the sessions
+  await startPhone(server);
+  console.log(`[orkestra] server running: data ${dataDir}, phone app on 127.0.0.1:${PHONE_PORT}, ${server.mgr.list().length} sessions`);
+  return server;
+}
+
+if (require.main === module) {
+  start()
+    .then((server) => {
+      process.on('SIGTERM', () => stop(server));
+      process.on('SIGINT', () => stop(server));
+    })
+    .catch((error) => {
+      console.error('[orkestra] could not start:', error.message);
+      process.exit(1);
+    });
+}
+
+module.exports = { start, stop, snapshot, answerPermission };
