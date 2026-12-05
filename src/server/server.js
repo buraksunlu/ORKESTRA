@@ -21,6 +21,7 @@ const { createPhonePush } = require('../main/phonePush');
 const { waitingNotice, limitNotice } = require('../main/phoneNotice');
 const { createScreenWatch } = require('./screenWatch');
 const { startQueueRunner } = require('./queueRunner');
+const projects = require('./projects');
 
 const PHONE_PORT = Number(process.env.ORKESTRA_PORT) || 7457;
 // The folder the projects are cloned into. Claude Code's "do you trust this folder?" is answered yes only inside it:
@@ -68,6 +69,7 @@ function snapshot(server) {
   snap.build = server.build;
   snap.categories = [];
   snap.spaces = [];
+  snap.projectsFolder = PROJECTS_ROOT.replace(os.homedir(), '~'); // the phone shows its Projects page when this is set
   return snap;
 }
 
@@ -143,6 +145,25 @@ function openTarget(s) {
 
 // ---------------------------------------------------------------- the phone
 
+// The Projects page's calls (projects.js): the server's own, as the Mac has its own way to open folders.
+function projectCalls(server) {
+  const cloner = projects.createCloner(PROJECTS_ROOT);
+  return {
+    projects: () => projects.listProjects(PROJECTS_ROOT, server.mgr.list()),
+    startClone: (link) => cloner.start(link),
+    cloneStatus: (id) => cloner.status(id),
+    openProject: (name) => openProject(server, name),
+  };
+}
+
+// A new session in one of the projects; Claude Code's trust question there is answered by trustIfAsked.
+function openProject(server, name) {
+  const folder = projects.projectFolder(PROJECTS_ROOT, name);
+  if (!folder) return { ok: false, reason: I18n.translate('Proje bulunamadı: {name}', { name }) };
+  const id = server.mgr.create({ cwd: folder, name: path.basename(folder) });
+  return { ok: true, id };
+}
+
 // Allow / Deny presses a key only while Claude Code's permission dialog is in what the session drew.
 function answerPermission(server, id, allow) {
   if (!server.screen.permissionDialogShown(id)) return { ok: false, reason: I18n.translate('İzin penceresi ekranda bulunamadı; güvenlik için bölmeden cevapla.') };
@@ -150,7 +171,7 @@ function answerPermission(server, id, allow) {
 }
 
 async function startPhone(server) {
-  const calls = createPhoneCalls({
+  const phoneCalls = createPhoneCalls({
     sessions: () => server.mgr,
     dataDir: server.dataDir,
     push: server.push,
@@ -159,6 +180,7 @@ async function startPhone(server) {
     answerPermission: (id, allow) => answerPermission(server, id, allow),
     voiceLanguage: () => server.pref('voiceLanguage'),
   });
+  const calls = { ...phoneCalls, ...projectCalls(server) };
   const phone = phoneServer.createPhoneServer({
     token: phoneServer.loadOrCreateToken(path.join(server.dataDir, 'phone-token')),
     calls,

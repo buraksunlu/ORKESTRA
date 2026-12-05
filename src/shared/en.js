@@ -765,6 +765,9 @@ const I18N_EN = {
   'Derin deniz mavisi, yuvarlak yazı ve köşeler, ferah liste.': 'Deep sea blues, rounded type and corners, an airy list.',
   'Sıcak mürdüm tonları, gül rengi vurgu, Avenir yazı ve yumuşak köşeler.': 'Warm plum tones, a rose accent, Avenir type and soft corners.',
   'Yalnız siyah ve griler; renk sadece durumlarda. Her yer mono yazı, köşeler kare.': 'Black and greys only; colour is left to the states. Monospace everywhere, square corners.',
+  'Yalnız github.com linki klonlanabilir.': 'Only github.com links can be cloned.',
+  'Bu adda bir proje zaten var: {name}': 'A project with this name already exists: {name}',
+  'Proje bulunamadı: {name}': 'Project not found: {name}',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;
