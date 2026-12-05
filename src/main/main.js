@@ -30,6 +30,7 @@ const { projectDir, isInside } = require('./dayDigest');
 const phoneServer = require('./phoneServer');
 const { chatLog } = require('./chatLog');
 const voice = require('./voice');
+const webPush = require('./webPush');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
@@ -575,20 +576,27 @@ function updateBadge() {
   if (app.dock) app.dock.setBadge(n ? String(n) : '');
 }
 
+function waitingTitle(s) {
+  return s.state === 'ask' ? translate('⏳ {name}: girdi bekliyor', { name: s.name }) : translate('✔ {name}: iş bitti', { name: s.name });
+}
+
+function waitingBody(s) {
+  if (s.state !== 'ask') return s.lastMsg ? s.lastMsg.slice(0, 220) : translate('Sıra sende.');
+  const asking = s.pending && (s.pending.text ? `${s.pending.tool}: ${s.pending.text}` : s.pending.tool);
+  if (s.askKind === 'permission' && asking) return translate('İzin istiyor · {asking}', { asking });
+  return asking || s.askMsg || translate('Claude izin ya da cevap bekliyor');
+}
+
 function onWaiting(s) {
   updateBadge();
   const onScreen = view.visible.includes(s.id);
   const focused = win && !win.isDestroyed() && win.isFocused();
   if (focused && onScreen) return;
+  const title = waitingTitle(s);
+  const body = waitingBody(s);
+  // Tapping it on the phone opens this session's chat.
+  pushToPhones({ title, body, tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` }, { urgent: s.state === 'ask' });
   if (!Notification.isSupported()) return;
-  const title = s.state === 'ask' ? translate('⏳ {name}: girdi bekliyor', { name: s.name }) : translate('✔ {name}: iş bitti', { name: s.name });
-  const asking = s.pending && (s.pending.text ? `${s.pending.tool}: ${s.pending.text}` : s.pending.tool);
-  const body =
-    s.state === 'ask'
-      ? (s.askKind === 'permission' && asking ? translate('İzin istiyor · {asking}', { asking }) : asking) || s.askMsg || translate('Claude izin ya da cevap bekliyor')
-      : s.lastMsg
-        ? s.lastMsg.slice(0, 220)
-        : translate('Sıra sende.');
   const permission = s.state === 'ask' && s.askKind === 'permission';
   const n = new Notification({
     title,
@@ -726,7 +734,7 @@ const PHONE_PORT = 7457;
 const PHONE_TOKEN_FILE = path.join(DATA, 'phone-token');
 // What the phone may run: reading the list and driving sessions, nothing that touches files, folders or the app.
 // Permission answers go through answerPermission, never straight to answer, so the window's on-screen check runs.
-const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe']);
+const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'pushKey', 'pushSubscribe', 'pushUnsubscribe']);
 let phone = null;
 
 async function startPhone() {
@@ -809,13 +817,56 @@ async function transcribeVoice(base64Audio, mimeType) {
   return { ok: false, reason: translate('Ses yazıya dökülemedi: {error}', { error: result.error }) };
 }
 
-// A new token: every paired phone has to pair again.
+// A new token: every paired phone has to pair again, and gets no more notifications until it asks again.
 async function resetPhoneToken() {
   fs.rmSync(PHONE_TOKEN_FILE, { force: true });
+  fs.rmSync(PHONE_PUSH_FILE, { force: true });
   if (!phone) return;
   await phone.close();
   phone = null;
   await startPhone();
+}
+
+// ---------------------------------------------------------------- notifications on the phone (webPush.js)
+
+const PHONE_PUSH_KEYS_FILE = path.join(DATA, 'phone-push-keys.json');
+const PHONE_PUSH_FILE = path.join(DATA, 'phone-push.json'); // the phones that asked for notifications
+let phonePushKeys = null;
+
+function pushKeys() {
+  if (!phonePushKeys) phonePushKeys = webPush.loadOrCreateKeys(PHONE_PUSH_KEYS_FILE);
+  return phonePushKeys;
+}
+
+// The phone app asked for notifications. A first one goes out at once (greet), so the phone shows at once whether
+// the whole way (Mac → Apple → phone) works; an app opening again only reminds the Mac of its address, quietly.
+async function subscribePhone(subscription, origin, greet) {
+  const clean = webPush.cleanSubscription(subscription, origin);
+  if (!clean) return { ok: false, reason: translate('Bildirim adresi eksik ya da https değil.') };
+  const others = webPush.loadSubscriptions(PHONE_PUSH_FILE).filter((saved) => saved.endpoint !== clean.endpoint);
+  webPush.saveSubscriptions(PHONE_PUSH_FILE, [...others, clean]);
+  if (!greet) return { ok: true };
+  const result = await webPush.sendPush(clean, { title: 'Orkestra', body: translate('Bildirimler açık: bir oturum bitince ya da seni beklediğinde haber vereceğim.'), url: '/' }, pushKeys());
+  if (result.ok) return { ok: true };
+  return { ok: false, reason: translate('Deneme bildirimi gönderilemedi: {error}', { error: result.error || 'gone' }) };
+}
+
+function unsubscribePhone(endpoint) {
+  const kept = webPush.loadSubscriptions(PHONE_PUSH_FILE).filter((saved) => saved.endpoint !== endpoint);
+  webPush.saveSubscriptions(PHONE_PUSH_FILE, kept);
+  return { ok: true };
+}
+
+// To every phone that asked, while the phone connection is on in Settings. A phone that dropped its
+// subscription (app removed, notifications turned off) is forgotten.
+async function pushToPhones(message, options) {
+  if (!phone) return;
+  const subscriptions = webPush.loadSubscriptions(PHONE_PUSH_FILE);
+  if (!subscriptions.length) return;
+  const results = await Promise.all(subscriptions.map((subscription) => webPush.sendPush(subscription, message, pushKeys(), options)));
+  const failed = results.find((result) => result.error);
+  if (failed && process.env.ORKESTRA_DEBUG) console.log('[orkestra] phone push failed', failed.error);
+  if (results.some((result) => result.gone)) webPush.saveSubscriptions(PHONE_PUSH_FILE, subscriptions.filter((_, index) => !results[index].gone));
 }
 
 // ---------------------------------------------------------------- IPC
@@ -830,6 +881,9 @@ const calls = {
   },
   phoneInfo: () => phoneInfo(),
   transcribe: (base64Audio, mimeType) => transcribeVoice(base64Audio, mimeType),
+  pushKey: () => pushKeys().publicKey,
+  pushSubscribe: (subscription, origin, greet) => subscribePhone(subscription, origin, greet !== false),
+  pushUnsubscribe: (endpoint) => unsubscribePhone(endpoint),
   copyPhoneLink: () => copyPhoneLink(),
   resetPhoneToken: () => resetPhoneToken(),
   // The conversation as the phone shows it (chatLog.js).
@@ -1276,7 +1330,10 @@ app.whenReady().then(() => {
   mgr.on('limit', (s, hit) => {
     const at = new Date(hit.resetsAt).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
     const what = hit.kind === 'weekly' ? translate('Haftalık limit') : '5 saatlik limit';
-    notifyInfo(translate('⏸ {name}: {what} doldu', { name: s.name, what }), pref('autoResume') ? translate('{at} sonrasında kendiliğinden devam edecek.', { at }) : translate('Sıfırlanma: {at}.', { at }));
+    const title = translate('⏸ {name}: {what} doldu', { name: s.name, what });
+    const body = pref('autoResume') ? translate('{at} sonrasında kendiliğinden devam edecek.', { at }) : translate('Sıfırlanma: {at}.', { at });
+    notifyInfo(title, body);
+    pushToPhones({ title, body, tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` });
   });
 
   cleanDrops();
