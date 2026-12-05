@@ -8,7 +8,7 @@ const path = require('path');
 const { THEMES, terminalOptions } = require('../src/renderer/themes');
 
 const ROOT = path.join(__dirname, '..');
-const STYLES = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'styles.css'), 'utf8');
+const STYLES = fs.readFileSync(path.join(ROOT, 'src', 'shared', 'theme-tokens.css'), 'utf8');
 const MAIN = fs.readFileSync(path.join(ROOT, 'src', 'main', 'main.js'), 'utf8');
 
 // The custom properties set in the CSS block that starts with `selector {`.

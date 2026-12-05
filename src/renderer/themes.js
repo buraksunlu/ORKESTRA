@@ -1,6 +1,6 @@
 'use strict';
 // The window's five themes. A theme's colours, type, corners and density are the CSS tokens in its
-// [data-theme] block (styles.css); its terminal settings are here, so the panes change with the rest of the
+// [data-theme] block (../shared/theme-tokens.css); its terminal settings are here, so the panes change with the rest of the
 // window. Loaded before app.js; applyTheme uses terms, fitTerm and S from app.js when it is called.
 
 // The sixteen terminal colours stay the same in every theme: Claude Code draws its own colours with them, and
