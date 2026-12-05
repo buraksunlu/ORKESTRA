@@ -570,7 +570,7 @@ function renderHead(id) {
     head.appendChild(mark);
   }
   if (s.git) {
-    const b = setIcon(el('span', 'g'), 'branch', s.git.branch);
+    const b = setIcon(el('span', 'branch-label'), 'branch', s.git.branch);
     b.title = s.git.branch; // the label may be cut short with "…"
     head.appendChild(b);
     if (s.git.changed) {

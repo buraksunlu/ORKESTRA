@@ -229,6 +229,8 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .pane-head .pname { flex-shrink: 0; max-width: 40%; color: var(--text); font-weight: 600; font-family: var(--sans); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
 .pane-head .chip { padding: 0 6px; border-radius: var(--r-control); font-size: 10.5px; }
 .pane-head .spacer { flex: 1; }
+/* The branch is information, as in the sidebar: secondary text, not green, which means done. */
+.pane-head .branch-label { color: var(--text-2); }
 .pane-head .hbtn { min-width: 24px; height: 24px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 5px; }
 .pane-head .hbtn:hover { color: var(--text); background: var(--panel-2); }
 .pane.st-done .chip { background: #1f3a1b; color: var(--green); }
@@ -438,7 +440,7 @@ select.input { appearance: auto; padding: 6px 8px; }
 .pane-head .hleft { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; overflow: hidden; }
 .pane-head .hright { min-width: 0; display: flex; align-items: center; gap: 2px; }
 /* Long text gives way with "…" so the buttons beside it stay on screen. */
-.pane-head .hleft .g, .pane-head .hleft .dir, .pane-head .hright .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pane-head .hleft .branch-label, .pane-head .hleft .dir, .pane-head .hright .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .pane.drop-file { outline: 2px dashed var(--green); outline-offset: -4px; }
 .pane.drop-file .pane-body::after { content: 'Bırak: dosya yolu yazı kutusuna eklenir'; position: absolute; inset: auto 0 40% 0; text-align: center; color: var(--green); font: 13px var(--sans); pointer-events: none; text-shadow: 0 0 8px #000; }
