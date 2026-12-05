@@ -14,6 +14,8 @@ Object.assign(ICON_PATHS, {
 
 const app = {
   sessions: [],
+  limits: null, // the 5-hour and 7-day usage windows Claude Code reports
+  warnCtx: 50, // context % from which bars turn orange, as in the window (Settings)
   filter: 'all',
   search: '',
   openId: null, // the session whose chat is on screen
@@ -127,6 +129,8 @@ function onState(snapshot) {
   I18n.setLanguage(snapshot.lang);
   document.documentElement.dataset.theme = (snapshot.prefs && snapshot.prefs.theme) || 'orkestra';
   app.sessions = snapshot.sessions || [];
+  app.limits = snapshot.limits || null;
+  if (snapshot.prefs && typeof snapshot.prefs.warnCtx === 'number') app.warnCtx = snapshot.prefs.warnCtx;
   renderList();
   if (app.openId) chatOnState();
 }
@@ -159,7 +163,7 @@ function renderList() {
   const screen = $('#list-screen');
   const keepFocus = document.activeElement && document.activeElement.id === 'search';
   screen.textContent = '';
-  screen.append(listHeader(), searchBox(), filterChips(), sessionRows());
+  screen.append(listHeader(), limitsCard(), searchBox(), filterChips(), sessionRows());
   if (keepFocus) $('#search').focus();
 }
 
@@ -203,10 +207,27 @@ function filterChips() {
 function visibleSessions() {
   const filter = FILTERS.find((item) => item.id === app.filter);
   const query = app.search.trim().toLowerCase();
-  return app.sessions.filter((s) => {
+  const shown = app.sessions.filter((s) => {
     if (filter.states && !filter.states.includes(s.state)) return false;
     return !query || s.name.toLowerCase().includes(query);
   });
+  return shown.sort(byRecentActivity);
+}
+
+// Sessions working or waiting for the user first, then the ones that last did something.
+function byRecentActivity(first, second) {
+  const firstActive = isActive(first);
+  if (firstActive !== isActive(second)) return firstActive ? -1 : 1;
+  return activityTime(second) - activityTime(first);
+}
+
+function isActive(s) {
+  return s.state === 'running' || s.state === 'ask';
+}
+
+function activityTime(s) {
+  if (isActive(s)) return s.since || 0;
+  return s.lastAt || s.since || 0;
 }
 
 function sessionRows() {
@@ -218,18 +239,62 @@ function sessionRows() {
   return rows;
 }
 
+// As the window's rows: the name, then the branch (or what the session waits for), then the context bar with
+// the model and what the session has cost.
 function sessionRow(s) {
   const row = el('a', `row state-${s.state}`);
   row.href = `#/s/${encodeURIComponent(s.id)}`;
   const body = el('div', 'row-body');
   const top = el('div', 'row-top');
   top.append(el('span', 'row-name', s.name), rowTime(s));
-  const bottom = el('div', 'row-bottom');
-  bottom.appendChild(el('span', 'row-preview', previewText(s)));
-  if (s.state === 'ask') bottom.appendChild(el('span', 'badge', '1'));
-  body.append(top, bottom);
+  body.append(top, secondLine(s));
+  const context = contextLine(s);
+  if (context) body.appendChild(context);
   row.append(avatar(s), body);
   return row;
+}
+
+function secondLine(s) {
+  const line = el('div', 'row-bottom');
+  if (s.state === 'ask') {
+    line.append(el('span', 'row-ask', askLine(s)), el('span', 'badge', '1'));
+    return line;
+  }
+  const branch = s.git && s.git.branch;
+  const place = branch ? setIcon(el('span', 'row-branch'), 'branch', branch) : setIcon(el('span', 'row-branch'), 'folder', folderName(s));
+  line.appendChild(place);
+  if (s.queue && s.queue.length) line.appendChild(setIcon(el('span', 'row-queue'), 'queue', String(s.queue.length)));
+  return line;
+}
+
+function folderName(s) {
+  return String(s.cwd || '').split('/').filter(Boolean).pop() || '';
+}
+
+// The context bar, its percentage, the model's family and the session's cost so far; null before Claude Code
+// has reported them. Orange from the warning threshold set on the Mac.
+function contextLine(s) {
+  const status = s.status || {};
+  if (typeof status.ctx !== 'number') return null;
+  const line = setIcon(el('div', `context-line${status.ctx >= app.warnCtx ? ' hot' : ''}`), 'context');
+  line.append(meter(status.ctx), el('span', 'context-pct', `${status.ctx}%`));
+  const family = String(status.model || '').replace(/^Claude\s+/i, '').split(' ')[0];
+  if (family) line.appendChild(el('span', 'context-model', family));
+  if (typeof status.cost === 'number' && status.cost > 0) line.appendChild(el('span', 'context-cost', money(status.cost)));
+  return line;
+}
+
+function meter(percent) {
+  const track = el('span', 'meter');
+  const fill = el('span', 'meter-fill');
+  fill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+  track.appendChild(fill);
+  return track;
+}
+
+// "$12", "$0.42": cents only while they matter.
+function money(dollars) {
+  return `$${dollars.toFixed(dollars >= 10 ? 0 : 2)}`;
 }
 
 // Two letters of the name in a ring of the state's colour.
@@ -243,18 +308,55 @@ function rowTime(s) {
   return el('span', 'row-time', shortAgo(s.lastAt || s.since));
 }
 
-// The line under the name: what the session waits for, or the last thing Claude said.
-function previewText(s) {
-  if (s.state === 'ask') return askLine(s);
-  if (s.state === 'exited') return translate('kapandı');
-  if (s.state === 'running' && !s.lastMsg) return translate('çalışıyor');
-  return s.lastMsg || '';
-}
-
 function askLine(s) {
   if (s.askKind === 'question') return translate('Soru soruyor');
   if (s.pending && s.pending.tool) return translate('İzin istiyor: {tool}', { tool: s.pending.tool });
   return translate('Senden yanıt bekliyor');
+}
+
+// ---------------------------------------------------------------- limits
+
+// The usage windows and the open sessions' cost, as in the window's bottom bar.
+function limitsCard() {
+  const card = el('div', 'limits');
+  card.append(fiveHourLine(), sevenDayLine());
+  const cost = app.sessions.reduce((sum, s) => sum + ((s.status && s.status.cost) || 0), 0);
+  const total = el('div', 'limit-cost');
+  total.append(el('span', 'limit-money', `$${cost.toFixed(2)}`), el('span', 'limit-note', translate(' açık oturumlar')));
+  card.appendChild(total);
+  return card;
+}
+
+function fiveHourLine() {
+  const usageWindow = app.limits && app.limits.five_hour;
+  if (!usageWindow || typeof usageWindow.used_percentage !== 'number') return el('div', 'limit-note', translate('5 saatlik limit: ilk mesajdan sonra görünür'));
+  const resetsAt = usageWindow.resets_at ? usageWindow.resets_at * 1000 : null;
+  if (resetsAt && resetsAt <= Date.now()) return limitLine(translate('5 saat'), 0, translate('  ↻ sıfırlandı'));
+  return limitLine(translate('5 saat'), Math.floor(usageWindow.used_percentage), resetsAt ? resetText(resetsAt) : '');
+}
+
+function sevenDayLine() {
+  const usageWindow = app.limits && app.limits.seven_day;
+  if (!usageWindow || typeof usageWindow.used_percentage !== 'number') return el('span');
+  const reset = usageWindow.resets_at && usageWindow.resets_at * 1000 <= Date.now();
+  return limitLine(translate('7 gün'), reset ? 0 : Math.floor(usageWindow.used_percentage), '');
+}
+
+// "↻ 19:40 · 2sa 10dk": when the window resets and how long until then.
+function resetText(resetsAt) {
+  const minutesLeft = Math.max(0, Math.round((resetsAt - Date.now()) / 60000));
+  const left = translate('{hours}sa {minutes}dk', { hours: Math.floor(minutesLeft / 60), minutes: minutesLeft % 60 });
+  return `↻ ${hhmm(resetsAt)} · ${left}`;
+}
+
+function limitLine(label, percent, note) {
+  const line = el('div', `limit-line${percent >= 80 ? ' hot' : ''}`);
+  line.append(el('span', 'limit-label', label), meter(percent), el('span', 'limit-pct', `${percent}%`), el('span', 'limit-note', note.trim()));
+  return line;
+}
+
+function hhmm(ms) {
+  return new Date(ms).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 // Working sessions' clocks tick every second without waiting for a change from the Mac.
