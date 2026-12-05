@@ -10,6 +10,8 @@ Object.assign(ICON_PATHS, {
   send: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
+  bellOff: '<path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2H8"/><path d="M10 21h4M3 3l18 18"/>',
 });
 
 const app = {
@@ -172,7 +174,9 @@ function listHeader() {
   const status = el('span', `connection${app.connected ? '' : ' off'}`);
   status.id = 'connection';
   status.append(el('span', 'connection-dot'), el('span', '', app.connected ? translate('Mac bağlı') : translate('Bağlantı yok')));
-  header.append(el('h1', '', translate('Oturumlar')), status);
+  const right = el('div', 'head-right');
+  right.append(status, bellButton()); // notify.js
+  header.append(el('h1', '', translate('Oturumlar')), right);
   return header;
 }
 

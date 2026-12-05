@@ -204,3 +204,9 @@ button { cursor: pointer; }
 .settings-panel .choice { flex: 0 1 auto; padding: 0 10px; height: 32px; font-size: 13px; }
 .when-control { display: flex; flex-direction: column; gap: 8px; }
 .when-time { height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--term-bg); color: var(--text); font: 16px var(--mono); }
+
+/* ---------------------------------------------------------------- the bell (notify.js) */
+
+.head-right { display: flex; align-items: center; gap: 10px; }
+.bell { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--panel-2); color: var(--muted); font-size: 17px; }
+.bell.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
