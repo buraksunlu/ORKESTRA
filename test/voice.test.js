@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { transcribe, extensionFor, cleanTranscript } = require('../src/main/voice');
+const { transcribe, extensionFor, cleanTranscript, isMadeUp, measureWav } = require('../src/main/voice');
 
 test("the phone's recording formats map to files afconvert reads", () => {
   assert.equal(extensionFor('audio/mp4'), '.m4a');
@@ -25,4 +25,44 @@ test('without the model it says what is missing and runs nothing', async () => {
   const result = await transcribe({ dataDir, audio: Buffer.from('x'), mimeType: 'audio/mp4' });
   assert.equal(result.ok, false);
   assert.ok(['whisper', 'model'].includes(result.missing));
+});
+
+// A 16-bit mono WAV like afconvert's, with an extra chunk before the samples.
+function wavOf(samples, sampleRate = 16000) {
+  const data = Buffer.alloc(samples.length * 2);
+  samples.forEach((sample, index) => data.writeInt16LE(sample, index * 2));
+  const format = Buffer.alloc(24);
+  format.write('fmt ', 0, 'ascii');
+  format.writeUInt32LE(16, 4);
+  format.writeUInt16LE(1, 8);
+  format.writeUInt16LE(1, 10);
+  format.writeUInt32LE(sampleRate, 12);
+  format.writeUInt32LE(sampleRate * 2, 16);
+  format.writeUInt16LE(2, 20);
+  format.writeUInt16LE(16, 22);
+  const filler = Buffer.concat([Buffer.from('FLLR', 'ascii'), Buffer.from([4, 0, 0, 0]), Buffer.alloc(4)]);
+  const dataHead = Buffer.concat([Buffer.from('data', 'ascii'), Buffer.alloc(4)]);
+  dataHead.writeUInt32LE(data.length, 4);
+  const body = Buffer.concat([Buffer.from('WAVE', 'ascii'), format, filler, dataHead, data]);
+  const head = Buffer.concat([Buffer.from('RIFF', 'ascii'), Buffer.alloc(4)]);
+  head.writeUInt32LE(body.length, 4);
+  return Buffer.concat([head, body]);
+}
+
+test('a recording is measured: its length and its loudest sample', () => {
+  const silent = measureWav(wavOf(new Array(16000).fill(0)));
+  assert.equal(silent.seconds, 1);
+  assert.equal(silent.peak, 0);
+  const speech = measureWav(wavOf(Array.from({ length: 8000 }, (_, index) => Math.round(9000 * Math.sin(index / 5)))));
+  assert.equal(speech.seconds, 0.5);
+  assert.ok(speech.peak > 0.25);
+});
+
+test("whisper's words for silence are not taken as a message", () => {
+  assert.ok(isMadeUp('you you'));
+  assert.ok(isMadeUp(' You. '));
+  assert.ok(isMadeUp('Thank you.'));
+  assert.ok(isMadeUp('Altyazı M.K.'));
+  assert.ok(!isMadeUp('Testleri çalıştır, sonra commitle.'));
+  assert.ok(!isMadeUp('you can commit it now'));
 });

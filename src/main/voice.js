@@ -11,6 +11,12 @@ const WHISPER_PATHS = ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-
 const MODEL_FILE = 'ggml-large-v3-turbo-q5_0.bin'; // good with Turkish, quick on Apple Silicon, about 550 MB
 const CONVERT_TIMEOUT_MS = 60 * 1000;
 const WHISPER_TIMEOUT_MS = 3 * 60 * 1000;
+// Below this loudest sample (0..1) a recording holds no speech: a phone that recorded silence, or a mic
+// left too far. Quiet speech close by still peaks well above it.
+const SILENT_PEAK = 0.015;
+const SHORTEST_SECONDS = 0.4;
+// What whisper writes out for silence or noise, in place of speech (lowercase, without punctuation).
+const MADE_UP_TEXTS = ['thank you', 'thanks for watching', 'altyazı mk', 'izlediğiniz için teşekkürler'];
 // What the phone's browser records (iPhone: audio/mp4) and the file name afconvert needs to read it.
 const AUDIO_EXTENSIONS = { 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.aac', 'audio/mpeg': '.mp3', 'audio/wav': '.wav' };
 
@@ -46,6 +52,37 @@ function cleanTranscript(output) {
     .trim();
 }
 
+// The text says nothing whisper did not make up: "you", "you you", "Thank you." and the like.
+function isMadeUp(text) {
+  const plain = text.toLowerCase().replace(/[^\p{L}\s]/gu, '').replace(/\s+/g, ' ').trim();
+  if (!plain) return true;
+  if (plain.split(' ').every((word) => word === 'you')) return true;
+  return MADE_UP_TEXTS.includes(plain);
+}
+
+// The length in seconds and the loudest sample (0..1) of a 16-bit mono WAV, as afconvert writes it.
+function measureWav(wav) {
+  const data = wavSamples(wav);
+  let loudest = 0;
+  for (let offset = 0; offset + 1 < data.length; offset += 2) {
+    loudest = Math.max(loudest, Math.abs(data.readInt16LE(offset)));
+  }
+  const sampleRate = wav.readUInt32LE(24);
+  return { seconds: data.length / 2 / sampleRate, peak: loudest / 32768 };
+}
+
+// The bytes of the 'data' chunk. afconvert may put other chunks (FLLR) before it, so the chunks are walked.
+function wavSamples(wav) {
+  let offset = 12; // after "RIFF", the size and "WAVE"
+  while (offset + 8 <= wav.length) {
+    const id = wav.toString('ascii', offset, offset + 4);
+    const size = wav.readUInt32LE(offset + 4);
+    if (id === 'data') return wav.subarray(offset + 8, Math.min(wav.length, offset + 8 + size));
+    offset += 8 + size + (size % 2);
+  }
+  return Buffer.alloc(0);
+}
+
 function run(program, args, timeout) {
   return new Promise((resolve, reject) => {
     execFile(program, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
@@ -55,7 +92,8 @@ function run(program, args, timeout) {
   });
 }
 
-// { ok: true, text } or { ok: false, missing } / { ok: false, unsupported } / { ok: false, error }.
+// { ok: true, text } or { ok: false, missing } / { ok: false, unsupported } / { ok: false, silent, seconds, peak }
+// / { ok: false, error }.
 // language: a Whisper language code, or 'auto' to let it tell.
 async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
   const missing = voiceMissing(dataDir);
@@ -68,9 +106,13 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
     const wav = path.join(folder, 'voice.wav');
     fs.writeFileSync(input, audio);
     await run('/usr/bin/afconvert', ['-f', 'WAVE', '-d', 'LEI16@16000', '-c', '1', input, wav], CONVERT_TIMEOUT_MS);
+    const sound = measureWav(fs.readFileSync(wav));
+    if (sound.seconds < SHORTEST_SECONDS || sound.peak < SILENT_PEAK) return { ok: false, silent: true, ...sound };
     // -nt: no timestamps, -np: nothing but the text on stdout.
     const output = await run(whisperCli(), ['-m', modelPath(dataDir), '-f', wav, '-l', language, '-nt', '-np'], WHISPER_TIMEOUT_MS);
-    return { ok: true, text: cleanTranscript(output) };
+    const text = cleanTranscript(output);
+    if (isMadeUp(text)) return { ok: false, silent: true, ...sound };
+    return { ok: true, text };
   } catch (error) {
     return { ok: false, error: error.message };
   } finally {
@@ -78,4 +120,4 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
   }
 }
 
-module.exports = { transcribe, voiceMissing, extensionFor, cleanTranscript, MODEL_FILE };
+module.exports = { transcribe, voiceMissing, extensionFor, cleanTranscript, isMadeUp, measureWav, MODEL_FILE };

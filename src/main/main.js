@@ -817,6 +817,8 @@ async function transcribeVoice(base64Audio, mimeType) {
   if (result.missing === 'whisper') return { ok: false, reason: translate('Sesli mesaj için Mac’e whisper-cpp kurulmalı: brew install whisper-cpp') };
   if (result.missing === 'model') return { ok: false, reason: translate('Sesli mesaj modeli yok: {file} dosyası Orkestra’nın whisper klasörüne konmalı.', { file: voice.MODEL_FILE }) };
   if (result.unsupported) return { ok: false, reason: translate('Bu ses biçimi okunamıyor: {format}', { format: result.unsupported }) };
+  // The length and loudness tell a recording the phone made silent from one that was only too quiet.
+  if (result.silent) return { ok: false, reason: translate('Kayıtta konuşma duyulmadı ({seconds} sn, en yüksek ses %{peak}). Tekrar dene.', { seconds: result.seconds.toFixed(1), peak: Math.round(result.peak * 100) }) };
   return { ok: false, reason: translate('Ses yazıya dökülemedi: {error}', { error: result.error }) };
 }
 

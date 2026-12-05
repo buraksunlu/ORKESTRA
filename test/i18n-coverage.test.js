@@ -79,9 +79,10 @@ test('en.js has no entry that nothing uses', () => {
 // Lines with Turkish letters outside comments must go through translate(). Allowed: the language names in the
 // settings (each written in its own language), saved file names, search folding Turkish ı to i, and the vault
 // note headings a new session's summary is made of (sessionContext.js), and the day note headings and the
-// "açık:" field of a question line that the Bugün card reads (todayCard.js): data from notes, not app text.
+// "açık:" field of a question line that the Bugün card reads (todayCard.js): data from notes, not app text;
+// and the phrases whisper makes up for silence (voice.js), matched against its output, never shown.
 test('no Turkish text is left outside translate()', () => {
-  const allowed = [/'Türkçe'/, /'görsel\.png'/, /\.replace\(\/ı\/g, 'i'\)/, /^const SUMMARY_SECTIONS = /, /^const DAILY_SECTIONS = /, /\(\/\^\(açık\|open\):/];
+  const allowed = [/'Türkçe'/, /'görsel\.png'/, /\.replace\(\/ı\/g, 'i'\)/, /^const SUMMARY_SECTIONS = /, /^const DAILY_SECTIONS = /, /\(\/\^\(açık\|open\):/, /^const MADE_UP_TEXTS = /];
   const leftovers = [];
   for (const file of sourceFiles()) {
     fs.readFileSync(file, 'utf8')
