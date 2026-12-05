@@ -35,6 +35,10 @@ function createScreenWatch() {
     trustAnswerKeys(id) {
       return trustAnswerKeys(plainText(drawn.get(id) || ''));
     },
+    // What a session drew lately, as plain text, to see where a session without a window is stuck.
+    text(id) {
+      return plainText(drawn.get(id) || '');
+    },
   };
 }
 

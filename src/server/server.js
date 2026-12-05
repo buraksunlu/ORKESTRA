@@ -172,6 +172,17 @@ async function startPhone(server) {
 
 // ---------------------------------------------------------------- start and stop
 
+// `kill -USR2 <pid>` writes what each session drew lately to <data>/screens/<name>.txt: with no window, the only
+// way to see a session stuck on a question.
+function writeScreens(server) {
+  const folder = path.join(server.dataDir, 'screens');
+  fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+  for (const s of server.mgr.list()) {
+    const lines = server.screen.text(s.id).split(/\r?\n/).map((line) => line.replace(/\s+/g, ' ').trim());
+    fs.writeFileSync(path.join(folder, `${s.name.replace(/[^\w.-]/g, '_')}.txt`), lines.filter(Boolean).slice(-60).join('\n'), { mode: 0o600 });
+  }
+}
+
 function stop(server) {
   clearInterval(server.queueTimer);
   clearTimeout(server.saveTimer);
@@ -194,6 +205,7 @@ if (require.main === module) {
     .then((server) => {
       process.on('SIGTERM', () => stop(server));
       process.on('SIGINT', () => stop(server));
+      process.on('SIGUSR2', () => writeScreens(server));
     })
     .catch((error) => {
       console.error('[orkestra] could not start:', error.message);
