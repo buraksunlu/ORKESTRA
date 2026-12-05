@@ -27,6 +27,7 @@ const vaultSetup = require('./vaultSetup');
 const appUpdate = require('./appUpdate');
 const { projectDir, isInside } = require('./dayDigest');
 const phoneServer = require('./phoneServer');
+const { chatLog } = require('./chatLog');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
@@ -722,7 +723,7 @@ async function clipboardPng() {
 const PHONE_PORT = 7457;
 const PHONE_TOKEN_FILE = path.join(DATA, 'phone-token');
 // What the phone may run: reading the list and driving sessions, nothing that touches files, folders or the app.
-const PHONE_CALLS = new Set(['snapshot', 'setModel', 'sendOrQueue', 'enqueue', 'answer', 'dequeue', 'pauseQueue', 'sendQueued']);
+const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answer', 'dequeue', 'pauseQueue', 'sendQueued']);
 let phone = null;
 
 async function startPhone() {
@@ -757,6 +758,11 @@ function updatePhone() {
 
 const calls = {
   snapshot: () => stateSnapshot(),
+  // The conversation as the phone shows it (chatLog.js).
+  chat: (id) => {
+    const s = mgr.sessions.get(id);
+    return s ? chatLog(s.transcriptPath) : [];
+  },
   installAppUpdate: () => installAppUpdate(),
   restartForUpdate: () => restartForUpdate(),
   openUpdateLog: () => shell.openPath(UPDATE_LOG_FILE),
