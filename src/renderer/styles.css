@@ -80,10 +80,11 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .today-system .today-line { color: var(--muted); font-size: 11px; margin-top: 3px; }
 .today-empty { font-size: 11.5px; }
 /* Bottom of the sidebar: the settings and shortcuts buttons */
-.side-foot { display: flex; align-items: flex-start; gap: 8px; padding: 0 10px 12px; }
-.side-foot #btn-settings { flex-shrink: 0; font-size: 14px; }
-.side-foot #btn-help { flex-shrink: 0; margin-left: 0; font-size: 13px; font-weight: 600; }
-.side-foot #btn-brain, .side-foot #btn-clear-all, .side-foot #btn-today { flex-shrink: 0; margin-left: 0; font-size: 13px; }
+/* The footer is a bar of its own: a line above it and the panel's background, so a long list scrolls under it
+   instead of the buttons looking like part of the last row. The buttons share its width evenly. */
+.side-foot { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 12px 10px; border-top: 1px solid var(--line); background: var(--panel); }
+.side-foot .quick-new { width: 30px; height: 28px; margin-left: 0; border-color: transparent; }
+.side-foot .quick-new:hover { border-color: var(--line); }
 .side-foot #btn-brain.busy { cursor: progress; animation: blink 1s ease-in-out infinite; }
 .st-path { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 260px; }
 .st-path-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11.5px var(--mono); }
