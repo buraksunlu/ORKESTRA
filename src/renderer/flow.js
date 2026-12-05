@@ -748,6 +748,7 @@ function headExtras(head, s) {
     clearSession(s.id);
   };
   head.appendChild(clear);
+  head.appendChild(micButton(s.id)); // dictation.js
   const n = s.queue ? s.queue.length : 0;
   const q = setIcon(el('button', `qbtn${n ? ' has' : ''}${s.queuePaused && n ? ' paused' : ''}`), 'queue', n || '');
   q.title = n ? translate('Kuyrukta {n} iş{pausedNote} · ⌘⇧L', { n, pausedNote: s.queuePaused ? translate(' (duraklatıldı)') : '' }) : translate('Kuyruk: Claude bitirince sırayla gönderilecek işler · ⌘⇧L');

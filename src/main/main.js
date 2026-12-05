@@ -1255,6 +1255,7 @@ function menu() {
         { label: translate('Değişiklikler (diff)…'), accelerator: 'CmdOrCtrl+Shift+D', click: cmd('diff') },
         { label: translate('Kuyruk…'), accelerator: 'CmdOrCtrl+Shift+L', click: cmd('queue') },
         { label: translate('Sıkıştır (/compact)'), accelerator: 'CmdOrCtrl+Shift+K', click: cmd('compact') },
+        { label: translate('Sesli mesaj'), accelerator: 'CmdOrCtrl+Shift+R', click: cmd('dictate') },
         { label: translate('Hızlı geçiş (ortam, oturum, proje)…'), accelerator: 'CmdOrCtrl+K', click: cmd('finder') },
         { label: translate('Bütün konuşmalarda ara…'), accelerator: 'CmdOrCtrl+Shift+F', click: cmd('search') },
         { type: 'separator' },

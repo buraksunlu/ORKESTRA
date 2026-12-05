@@ -408,7 +408,7 @@ select.input { appearance: auto; padding: 6px 8px; }
 /* Header buttons hold a line icon (icons.js) and sometimes a number: centered side by side. */
 .pane-head .icon { width: 13px; height: 13px; }
 /* The right side's buttons: 24 px tall, no frame until a state gives them one, 2 px apart. */
-.pane-head .hbtn, .pane-head .rc, .pane-head .cbtn, .pane-head .clbtn, .pane-head .qbtn, .pane-head .wt-btn, .pane-head .dchip { display: inline-flex; align-items: center; justify-content: center; }
+.pane-head .hbtn, .pane-head .rc, .pane-head .cbtn, .pane-head .clbtn, .pane-head .qbtn, .pane-head .mbtn, .pane-head .wt-btn, .pane-head .dchip { display: inline-flex; align-items: center; justify-content: center; }
 .pane-head .hleft { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; overflow: hidden; }
 .pane-head .hright { min-width: 0; display: flex; align-items: center; gap: 2px; }
 /* Long text gives way with "…" so the buttons beside it stay on screen. */
@@ -495,8 +495,11 @@ select.input { appearance: auto; padding: 6px 8px; }
 .dl.meta { color: var(--muted); }
 
 /* ---------------------------------------------------------------- compact button and queue (title bar) */
-.pane-head .cbtn, .pane-head .qbtn, .pane-head .clbtn { min-width: 24px; height: 24px; gap: 4px; font: 11px var(--mono); color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: var(--r-control); padding: 0 5px; cursor: pointer; flex-shrink: 0; }
-.pane-head .cbtn:hover, .pane-head .qbtn:hover, .pane-head .clbtn:hover { color: var(--text); background: var(--panel-2); }
+.pane-head .cbtn, .pane-head .qbtn, .pane-head .clbtn, .pane-head .mbtn { min-width: 24px; height: 24px; gap: 4px; font: 11px var(--mono); color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: var(--r-control); padding: 0 5px; cursor: pointer; flex-shrink: 0; }
+.pane-head .cbtn:hover, .pane-head .qbtn:hover, .pane-head .clbtn:hover, .pane-head .mbtn:hover { color: var(--text); background: var(--panel-2); }
+/* Recording: the accent, not red (red means something failed), with the time running. */
+.pane-head .mbtn.rec { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--panel)); animation: blink 1.1s ease-in-out infinite; }
+.pane-head .mbtn.busy { color: var(--accent); }
 .pane-head .cbtn.warm { color: var(--orange); border-color: #6a4527; background: #2a1f16; animation: ctxPulse 2.4s ease-in-out infinite; }
 .pane-head .cbtn.hot { color: #ff9a9c; border-color: #6b2f30; background: #2e1718; animation: ctxPulse 1.2s ease-in-out infinite; }
 .pane-head .advice { display: inline-flex; align-items: center; gap: 5px; font: 11px var(--mono); flex-shrink: 0; cursor: default; white-space: nowrap; }

@@ -21,6 +21,7 @@ function orkestraShortcuts() {
     { keys: '⌘⇧D', text: translate('Odaktaki oturumun değişiklikleri (diff)') },
     { keys: '⌘⇧L', text: translate('Odaktaki oturumun kuyruğu') },
     { keys: '⌘⇧K', text: translate('Odaktaki oturumu sıkıştır (/compact)') },
+    { keys: '⌘⇧R', text: translate('Odaktaki oturuma sesli mesaj: konuş, tekrar bas, yazı prompt kutusuna gelir') },
     { keys: '⌘K', text: translate('Hızlı geçiş: çalışma alanı, oturum, proje') },
     { keys: '⌘⇧F', text: translate('Bütün konuşmalarda ara') },
     { keys: '⌘⇧S', text: translate('Oturumları çalışma alanı olarak kaydet') },
