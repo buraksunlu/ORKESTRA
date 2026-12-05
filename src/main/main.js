@@ -900,9 +900,9 @@ const calls = {
   copyPhoneLink: () => copyPhoneLink(),
   resetPhoneToken: () => resetPhoneToken(),
   // The conversation as the phone shows it (chatLog.js).
-  chat: (id) => {
+  chat: (id, maxItems) => {
     const s = mgr.sessions.get(id);
-    return s ? chatLog(s.transcriptPath) : [];
+    return s ? chatLog(s.transcriptPath, maxItems) : [];
   },
   installAppUpdate: () => installAppUpdate(),
   restartForUpdate: () => restartForUpdate(),

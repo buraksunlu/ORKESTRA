@@ -58,3 +58,16 @@ test('no transcript yet means an empty conversation', () => {
   assert.deepEqual(chatLog(null), []);
   assert.deepEqual(chatLog('/nowhere/x.jsonl'), []);
 });
+
+test('more messages can be asked for, for scrolling back; 80 is the least', () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-chat-more-'));
+  const file = path.join(folder, 'long.jsonl');
+  const lines = [];
+  for (let index = 0; index < 300; index++) lines.push(JSON.stringify({ type: 'user', message: { role: 'user', content: `message ${index}` }, timestamp: String(index) }));
+  fs.writeFileSync(file, lines.join('\n') + '\n');
+  assert.equal(chatLog(file).length, 80);
+  assert.equal(chatLog(file, 200).length, 200);
+  assert.equal(chatLog(file, 200)[0].text, 'message 100');
+  assert.equal(chatLog(file, 5).length, 80);
+  assert.equal(chatLog(file, 'many').length, 80);
+});

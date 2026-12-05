@@ -7,6 +7,10 @@ const path = require('path');
 
 const TAIL_BYTES = 2 * 1024 * 1024; // tool output makes lines long; this reaches back past the last few turns
 const MAX_ITEMS = 80;
+// The phone asks for more when scrolled to the top (older messages), up to this many, reading back as many
+// times further into the file, up to MOST_BYTES.
+const MOST_ITEMS = 2000;
+const MOST_BYTES = 32 * 1024 * 1024;
 const MAX_TEXT = 4000;
 
 // The last `bytes` of the file; the first line is cut in half there, so it is dropped.
@@ -86,12 +90,14 @@ function itemsOf(entry) {
   return text ? [{ kind: 'user', text: clip(text), at: entry.timestamp }] : [];
 }
 
-// The last messages of the transcript at `file`, oldest first. Empty when there is no file yet.
-function chatLog(file) {
+// The last `maxItems` messages of the transcript at `file` (80 unless more are asked for), oldest first. Empty
+// when there is no file yet.
+function chatLog(file, maxItems = MAX_ITEMS) {
   if (!file) return [];
+  const wanted = Math.min(MOST_ITEMS, Math.max(MAX_ITEMS, Math.floor(Number(maxItems)) || MAX_ITEMS));
   let lines;
   try {
-    lines = tailLines(file, TAIL_BYTES);
+    lines = tailLines(file, Math.min(MOST_BYTES, TAIL_BYTES * Math.ceil(wanted / MAX_ITEMS)));
   } catch {
     return [];
   }
@@ -106,7 +112,7 @@ function chatLog(file) {
     }
     items.push(...itemsOf(entry));
   }
-  return items.slice(-MAX_ITEMS);
+  return items.slice(-wanted);
 }
 
-module.exports = { chatLog, toolLine };
+module.exports = { chatLog, toolLine, MAX_ITEMS };
