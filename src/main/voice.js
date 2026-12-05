@@ -12,6 +12,9 @@ const WHISPER_PATHS = ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-
 const MODEL_FILE = 'ggml-large-v3-turbo-q5_0.bin'; // good with Turkish, quick on Apple Silicon, about 550 MB
 const CONVERT_TIMEOUT_MS = 60 * 1000;
 const WHISPER_TIMEOUT_MS = 3 * 60 * 1000;
+// The languages offered in Settings, as whisper's codes. 'auto' lets whisper tell, which goes wrong on short or
+// noisy recordings (a car): Turkish taken for English comes out as nonsense.
+const LANGUAGES = ['auto', 'tr', 'en'];
 // Below this loudest sample (0..1) a recording holds no speech: a phone that recorded silence, or a mic
 // left too far. Quiet speech close by still peaks well above it.
 const SILENT_PEAK = 0.015;
@@ -132,4 +135,4 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
   }
 }
 
-module.exports = { transcribe, voiceMissing, extensionFor, cleanTranscript, isMadeUp, measureWav, MODEL_FILE };
+module.exports = { transcribe, voiceMissing, extensionFor, cleanTranscript, isMadeUp, measureWav, MODEL_FILE, LANGUAGES };

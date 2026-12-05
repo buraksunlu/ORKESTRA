@@ -35,7 +35,7 @@ const webPush = require('./webPush');
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto' };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -812,7 +812,8 @@ async function copyPhoneLink() {
 // A voice message from the phone as text (voice.js), or a reason in the window's language. The audio comes as
 // base64 inside the call's JSON, so the server needs no route of its own for it.
 async function transcribeVoice(base64Audio, mimeType) {
-  const result = await voice.transcribe({ dataDir: DATA, audio: Buffer.from(String(base64Audio || ''), 'base64'), mimeType });
+  const language = voice.LANGUAGES.includes(pref('voiceLanguage')) ? pref('voiceLanguage') : 'auto';
+  const result = await voice.transcribe({ dataDir: DATA, audio: Buffer.from(String(base64Audio || ''), 'base64'), mimeType, language });
   if (result.ok) return result;
   if (result.missing === 'whisper') return { ok: false, reason: translate('Sesli mesaj için Mac’e whisper-cpp kurulmalı: brew install whisper-cpp') };
   if (result.missing === 'model') return { ok: false, reason: translate('Sesli mesaj modeli yok: {file} dosyası Orkestra’nın whisper klasörüne konmalı.', { file: voice.MODEL_FILE }) };

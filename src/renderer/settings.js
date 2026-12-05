@@ -43,6 +43,20 @@ const SETTINGS = [
   },
   {
     section: 'phone',
+    label: () => translate('Sesli mesaj dili'),
+    help: () => translate('Telefondan gelen sesli mesajlar bu dilde yazıya dökülür. Otomatik, kısa ya da gürültülü kayıtlarda dili yanlış tahmin edebilir.'),
+    kind: 'choice',
+    // "Türkçe" and "English" are each written in their own language, so they are never translated.
+    choices: () => [
+      { value: 'auto', label: translate('Otomatik') },
+      { value: 'tr', label: 'Türkçe' },
+      { value: 'en', label: 'English' },
+    ],
+    read: () => S.prefs.voiceLanguage || 'auto',
+    write: (value) => ork.call('setPref', 'voiceLanguage', value),
+  },
+  {
+    section: 'phone',
     label: () => translate('Eşlemeyi sıfırla'),
     help: () => translate('Yeni bir eşleme kodu üretir. Eşlenmiş telefonlar bağlanamaz, yeniden eşlenmeleri gerekir.'),
     kind: 'phoneReset',
