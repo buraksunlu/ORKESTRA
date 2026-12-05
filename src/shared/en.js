@@ -784,6 +784,7 @@ const I18N_EN = {
   'Yalnız github.com linki klonlanabilir.': 'Only github.com links can be cloned.',
   'Bu adda bir proje zaten var: {name}': 'A project with this name already exists: {name}',
   'Proje bulunamadı: {name}': 'Project not found: {name}',
+  'repo bulunamadı ya da private (sunucunun GitHub yetkisi yok)': 'repository not found, or private (the server has no GitHub access)',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

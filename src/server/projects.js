@@ -67,6 +67,12 @@ function outputLines(text) {
   return lines.filter((line) => line.trim()).slice(-OUTPUT_LINES);
 }
 
+// Why a clone failed, in words. GitHub answers a private repository like a missing one: it asks for a password.
+function cloneFailure(output, code) {
+  if (/could not read Username|Repository not found/i.test(output)) return translate('repo bulunamadı ya da private (sunucunun GitHub yetkisi yok)');
+  return outputLines(output).pop() || `git ${code}`;
+}
+
 // Clone jobs by id. start() answers at once; the phone then asks status() until the job is done or failed.
 function createCloner(root) {
   const jobs = new Map();
@@ -75,13 +81,18 @@ function createCloner(root) {
   function start(link) {
     const repository = parseGithubLink(link);
     if (!repository) return { ok: false, reason: translate('Yalnız github.com linki klonlanabilir.') };
-    fs.mkdirSync(root, { recursive: true });
-    if (fs.existsSync(path.join(root, repository.name))) return { ok: false, reason: translate('Bu adda bir proje zaten var: {name}', { name: repository.name }) };
+    if (nameTaken(root, repository.name)) return { ok: false, reason: translate('Bu adda bir proje zaten var: {name}', { name: repository.name }) };
     lastId += 1;
     const job = { id: String(lastId), name: repository.name, state: 'running', output: `$ git clone ${repository.url}\n`, reason: null };
     jobs.set(job.id, job);
     runClone(job, repository.url);
     return { ok: true, id: job.id, name: job.name };
+  }
+
+  // Case aside: GitHub's ORKESTRA and a folder named Orkestra are one project, though Linux tells them apart.
+  function nameTaken(rootFolder, name) {
+    fs.mkdirSync(rootFolder, { recursive: true });
+    return fs.readdirSync(rootFolder).some((entry) => entry.toLowerCase() === name.toLowerCase());
   }
 
   function runClone(job, url) {
@@ -92,7 +103,7 @@ function createCloner(root) {
     child.stdout.on('data', take);
     child.stderr.on('data', take);
     child.on('error', (error) => finish(job, timer, error.message));
-    child.on('close', (code) => finish(job, timer, code === 0 ? null : outputLines(job.output).pop() || `git ${code}`));
+    child.on('close', (code) => finish(job, timer, code === 0 ? null : cloneFailure(job.output, code)));
   }
 
   function finish(job, timer, failure) {

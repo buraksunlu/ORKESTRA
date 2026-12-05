@@ -39,6 +39,7 @@ test('a clone into a name that is taken is refused before git runs', () => {
   fs.mkdirSync(path.join(root, 'weekboard'));
   const cloner = createCloner(root);
   assert.equal(cloner.start('github.com/someone/weekboard').ok, false);
+  assert.equal(cloner.start('github.com/someone/WEEKBOARD').ok, false); // the same project, as Linux would not see
   assert.equal(cloner.start('example.com/x').ok, false);
   assert.deepEqual(cloner.status('1'), { state: 'unknown' });
   fs.rmSync(root, { recursive: true, force: true });
