@@ -86,7 +86,7 @@ class SessionManager extends EventEmitter {
       if (open) return open.id;
     }
     const id = resumeId || crypto.randomUUID();
-    const s = this._newRecord({ id, claudeId: id, cwd, worktree, name, model, effort });
+    const s = this._newRecord({ id, claudeId: id, cwd, worktree, name, model, effort, usedAt: Date.now() });
     s.temporary = temporary;
     this.sessions.set(id, s);
     this.order.push(id);
@@ -321,7 +321,7 @@ class SessionManager extends EventEmitter {
     return { ok: true };
   }
 
-  _newRecord({ id, claudeId, cwd, liveCwd = null, worktree = null, name = null, model = null, effort = null, lastMsg = null, lastAt = null, queue = null, queuePaused = false }) {
+  _newRecord({ id, claudeId, cwd, liveCwd = null, worktree = null, name = null, model = null, effort = null, lastMsg = null, lastAt = null, usedAt = null, queue = null, queuePaused = false }) {
     return {
       id,
       claudeId: claudeId || id,
@@ -343,6 +343,9 @@ class SessionManager extends EventEmitter {
       rcBusy: false,
       lastMsg: lastMsg || null, // Claude's last message, flattened (from the Stop hook)
       lastAt: lastAt || null,
+      // When the user last sent it a prompt (or opened it): the phone's list puts the last used first. Sessions
+      // saved before this was kept start from their last answer.
+      usedAt: usedAt || lastAt || null,
       // Messages waiting to be sent one by one, each when the previous turn has finished.
       // { id, text, notBefore? (ms), kind? ('resume' = continue after a usage limit) }
       queue: Array.isArray(queue) ? queue.filter((q) => q && typeof q.text === 'string') : [],
@@ -556,6 +559,7 @@ class SessionManager extends EventEmitter {
     if (data && data.transcript_path) this._followTranscript(s, data.transcript_path);
     switch (kind) {
       case 'prompt':
+        s.usedAt = Date.now();
         this._rememberPrompt(s, data && data.prompt);
         this._countBrainWork(s);
         this.emit('promptSent', s); // hook.sh has just handed over what other sessions finished
@@ -963,6 +967,7 @@ class SessionManager extends EventEmitter {
       pending: s.pending || null,
       lastMsg: s.lastMsg || null,
       lastAt: s.lastAt || null,
+      usedAt: s.usedAt || null,
       queue: s.queue,
       queuePaused: s.queuePaused,
       recentPrompts: s.recentPrompts || [],
@@ -1000,6 +1005,7 @@ class SessionManager extends EventEmitter {
       effort: s.effort,
       lastMsg: s.lastMsg || null,
       lastAt: s.lastAt || null,
+      usedAt: s.usedAt || null,
       queue: s.queue,
       queuePaused: s.queuePaused,
       alive: !!s.pty || s.state !== 'exited' || !!s.waitingForDisk,

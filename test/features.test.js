@@ -289,3 +289,21 @@ test('a session on an unplugged disk is kept: not started, still saved as runnin
   assert.equal(m.saved()[0].alive, true, 'starts again on the next launch once the disk is back');
   assert.deepEqual(m.restart(id), { ok: false, reason: '💾 OrkestraTestNoSuchDisk takılı değil.' });
 });
+
+test('last use: a prompt marks when a session was last used, and it is saved for the next launch', () => {
+  const { SessionManager } = require('../src/main/sessions');
+  const m = new SessionManager({ claude: '/usr/bin/true', PATH: process.env.PATH, settingsPath: '/dev/null', inboxDir: '/tmp' });
+  clearInterval(m.gitTimer);
+  clearInterval(m.remoteTimer);
+  const old = m._newRecord({ id: 'u1', cwd: '/tmp', lastAt: 1000 });
+  assert.equal(old.usedAt, 1000, 'saved before usedAt existed: starts from the last answer');
+  m.sessions.set('u1', old);
+  m.order.push('u1');
+  const before = Date.now();
+  m.handleEvent({ session: 'u1', kind: 'prompt', data: { prompt: 'hello' } });
+  assert.ok(old.usedAt >= before);
+  assert.equal(m.saved()[0].usedAt, old.usedAt);
+  assert.equal(m.snapshot().sessions[0].usedAt, old.usedAt);
+  assert.equal(m._newRecord({ id: 'u2', cwd: '/tmp', usedAt: 5, lastAt: 9 }).usedAt, 5, 'a saved usedAt comes back');
+  clearTimeout(m._pending);
+});

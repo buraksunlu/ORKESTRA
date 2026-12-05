@@ -227,23 +227,17 @@ function visibleSessions() {
     if (filter.states && !filter.states.includes(s.state)) return false;
     return !query || s.name.toLowerCase().includes(query);
   });
-  return shown.sort(byRecentActivity);
+  return shown.sort(byLastUse);
 }
 
-// Sessions working or waiting for the user first, then the ones that last did something.
-function byRecentActivity(first, second) {
-  const firstActive = isActive(first);
-  if (firstActive !== isActive(second)) return firstActive ? -1 : 1;
-  return activityTime(second) - activityTime(first);
+// The session last given a prompt first, as the Mac remembers it (usedAt), so the order stays the same after
+// closing the app or restarting the Mac's. A session starting to work does not jump up by itself.
+function byLastUse(first, second) {
+  return lastUse(second) - lastUse(first) || first.name.localeCompare(second.name);
 }
 
-function isActive(s) {
-  return s.state === 'running' || s.state === 'ask';
-}
-
-function activityTime(s) {
-  if (isActive(s)) return s.since || 0;
-  return s.lastAt || s.since || 0;
+function lastUse(s) {
+  return s.usedAt || s.lastAt || 0;
 }
 
 function sessionRows() {
