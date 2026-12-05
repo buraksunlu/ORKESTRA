@@ -10,6 +10,7 @@ const BUFFER_SIZE = 4096;
 // Quieter than this for the first moments, the mic is giving nothing at all, which the strip then says.
 const NO_SOUND_LEVEL = 0.003;
 const NO_SOUND_AFTER_MS = 1500;
+const micChoice = { inputs: [], switchedFrom: null }; // what openMic saw, for the report
 const recording = { active: false, context: null, stream: null, source: null, processor: null, chunks: [], loudest: 0, startedAt: 0, timer: null };
 
 // The iPhone's MediaRecorder sent recordings of pure silence (every packet 4 bytes) from the Home Screen app,
@@ -22,7 +23,7 @@ async function startRecording() {
   context.resume();
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream = await openMic();
   } catch {
     context.close();
     return showToast(translate('Mikrofon izni verilmedi.'));
@@ -32,6 +33,26 @@ async function startRecording() {
   watchTrack(stream.getAudioTracks()[0]);
   setRecordingShown(true);
   recording.timer = setInterval(tickRecording, 250);
+}
+
+// With CarPlay the iPhone hands a web app the car's mic, which records only zeros (seen: 12.7 s, every sample
+// 0), so the phone's own mic is asked for by name when it is not the one given. The names can be read only
+// after the first permission, hence the second ask.
+async function openMic() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'audioinput');
+  micChoice.inputs = inputs.map((device) => device.label);
+  const builtIn = inputs.find((device) => /iphone|built-in|dahili/i.test(device.label));
+  const given = stream.getAudioTracks()[0];
+  if (!builtIn || !given || given.getSettings().deviceId === builtIn.deviceId) return stream;
+  try {
+    const own = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: builtIn.deviceId } } });
+    for (const track of stream.getTracks()) track.stop();
+    micChoice.switchedFrom = given.label;
+    return own;
+  } catch {
+    return stream;
+  }
 }
 
 // mic → a processor that copies every buffer → a silent output (the processor runs only while connected to one).
@@ -45,7 +66,7 @@ function listenToMic(context, stream) {
   processor.connect(silent);
   silent.connect(context.destination);
   Object.assign(recording, { active: true, context, stream, source, processor, chunks: [], loudest: 0, startedAt: Date.now() });
-  recording.report = { contextAtStart: context.state, sampleRate: context.sampleRate, buffers: 0, muteEvents: 0 };
+  recording.report = { contextAtStart: context.state, sampleRate: context.sampleRate, buffers: 0, muteEvents: 0, inputs: micChoice.inputs, switchedFrom: micChoice.switchedFrom };
 }
 
 // The iPhone can hand over a mic that gives nothing: one held by another app or a call, or one it muted.
