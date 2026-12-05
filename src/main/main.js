@@ -26,11 +26,12 @@ const sharedLog = require('./sharedLog');
 const vaultSetup = require('./vaultSetup');
 const appUpdate = require('./appUpdate');
 const { projectDir, isInside } = require('./dayDigest');
+const phoneServer = require('./phoneServer');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra' };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -112,6 +113,7 @@ function createWindow() {
 
 function send(channel, ...args) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
+  if (channel === 'state' && phone) phone.broadcast('state', args[0]); // the phone follows the same list
 }
 
 // ---------------------------------------------------------------- quit
@@ -201,6 +203,7 @@ function quitSaveStatus(progress, startedAt) {
 
 app.on('will-quit', () => {
   if (inbox) inbox.stop();
+  stopPhone();
   if (mgr) mgr.killAll();
   if (relaunchAfterQuit) app.relaunch();
 });
@@ -713,6 +716,43 @@ async function clipboardPng() {
   return Buffer.from(await blob.arrayBuffer());
 }
 
+// ---------------------------------------------------------------- phone (phoneServer.js)
+
+// Off until the user turns it on in Settings. The port is fixed so the Tailscale address stays the same.
+const PHONE_PORT = 7457;
+const PHONE_TOKEN_FILE = path.join(DATA, 'phone-token');
+// What the phone may run: reading the list and driving sessions, nothing that touches files, folders or the app.
+const PHONE_CALLS = new Set(['snapshot', 'setModel', 'sendOrQueue', 'enqueue', 'answer', 'dequeue', 'pauseQueue', 'sendQueued']);
+let phone = null;
+
+async function startPhone() {
+  if (phone) return;
+  const server = phoneServer.createPhoneServer({
+    token: phoneServer.loadOrCreateToken(PHONE_TOKEN_FILE),
+    calls,
+    allowedCalls: PHONE_CALLS,
+    staticFolders: { '/shared/': path.join(__dirname, '../shared'), '/': path.join(__dirname, '../phone') },
+    snapshot: () => stateSnapshot(),
+  });
+  try {
+    await server.listen(PHONE_PORT);
+    phone = server;
+  } catch (error) {
+    notifyInfo(translate('Telefon bağlantısı açılamadı'), error.message); // e.g. the port is taken
+  }
+}
+
+function stopPhone() {
+  if (!phone) return;
+  phone.close();
+  phone = null;
+}
+
+function updatePhone() {
+  if (pref('phone')) startPhone();
+  else stopPhone();
+}
+
 // ---------------------------------------------------------------- IPC
 
 const calls = {
@@ -913,6 +953,7 @@ const calls = {
       menu(); // the menu bar is built with the language of the moment
     }
     if (k === 'theme' && win) win.setBackgroundColor(windowBackground(v));
+    if (k === 'phone') updatePhone();
     updateAwake();
     send('state', stateSnapshot());
     updateTray();
@@ -1159,6 +1200,7 @@ app.whenReady().then(() => {
   });
 
   cleanDrops();
+  updatePhone();
   inbox = new Inbox(env.inboxDir, (ev) => mgr.handleEvent(ev));
   inbox.start();
 

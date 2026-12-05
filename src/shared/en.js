@@ -653,6 +653,7 @@ const I18N_EN = {
   'Yalnız npm run install-app ile kurulan app güncellenebilir.': 'Only an app installed with npm run install-app can update itself.',
   'Kurulu: {commit}': 'Installed: {commit}',
   'Kapat (Esc)': 'Close (Esc)',
+  'Telefon bağlantısı açılamadı': 'The phone connection could not open',
   'Tema ve görünüm': 'Theme & appearance',
   'İkinci beyin': 'Second brain',
   'Güncelleme': 'Updates',
