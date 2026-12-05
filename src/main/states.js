@@ -15,13 +15,17 @@
 
 const WAITING = new Set(['done', 'ask']);
 const FINISHED_TASK = new Set(['completed', 'failed', 'killed', 'stopped', 'error', 'cancelled']);
+// Background work that only watches and never ends by itself, such as the monitor armed when an artifact is
+// published. Claude's job is finished; if the watcher fires later, it wakes Claude with a prompt of its own.
+const WATCHER_TASK = new Set(['monitor']);
 
 // The Stop hook's `background_tasks` ([{ id, type, status, description, command }]) cut down to the ones
-// still going. Unknown statuses count as going: better a late green glow than a false one.
+// still going, watchers left out. Unknown statuses count as going: better a late green glow than a false one.
 function liveTasks(tasks) {
   if (!Array.isArray(tasks)) return [];
   return tasks
     .filter((t) => t && !FINISHED_TASK.has(String(t.status || '').toLowerCase()))
+    .filter((t) => !WATCHER_TASK.has(String(t.type || '').toLowerCase()))
     .map((t) => ({ type: t.type || 'task', description: t.description || t.command || '' }));
 }
 
@@ -67,6 +71,11 @@ function transition(s, ev, now = Date.now()) {
     case 'settle':
       // A slash command that sent no hook at all (most built-in commands): Claude is not working.
       if (s.state === 'running' && !s.bg) return { state: 'idle', since: now };
+      return null;
+    case 'fresh':
+      // A new conversation started (/clear, /restart, a resume): nothing runs in it yet, so background work
+      // of the old one no longer holds the session. If that work does wake Claude later, its prompt runs again.
+      if (s.state === 'running') return { state: 'idle', since: now, bg: null };
       return null;
     case 'ack':
       // The user clicked or focused the pane: a finished session stops glowing. A waiting prompt keeps glowing.

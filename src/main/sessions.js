@@ -22,6 +22,8 @@ const RESTART_GRACE_MS = 5000;
 const RECENT_PROMPTS = 5; // prompts kept per session for the queue window's history
 // After Esc on a working session, when to look for the interrupt in its conversation record.
 const INTERRUPT_CHECKS_MS = [500, 1500, 3000];
+// SessionStart sources that begin a new conversation in the pane (not 'compact', which runs inside a turn).
+const FRESH_CONVERSATION = new Set(['startup', 'clear', 'resume']);
 
 // Sets `key` on a queued job, or removes it when there is no value, so a job carries only what was chosen.
 function setOrDelete(item, key, value) {
@@ -563,8 +565,9 @@ class SessionManager extends EventEmitter {
         this._apply(s, { type: kind });
         break;
       case 'start':
-        // /clear ends with this (source: clear) and no Stop: the command is done, the session is free again.
-        if (data && data.source === 'clear') this._apply(s, { type: 'settle' });
+        // /clear and /restart end with this (source: clear or resume) and no Stop: a new conversation, the
+        // session is free again. A start from compacting (source: compact) happens inside a running turn.
+        if (data && FRESH_CONVERSATION.has(data.source)) this._apply(s, { type: 'fresh' });
         else this._changed();
         break;
       case 'stop':

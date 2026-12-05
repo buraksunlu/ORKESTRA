@@ -70,6 +70,27 @@ test('a new prompt or a permission prompt clears the background list; the next s
   assert.equal(run({ state: 'running' }, { type: 'stop' }).state, 'done');
 });
 
+test('a monitor left watching (e.g. for comments on a published artifact) does not keep the session running', () => {
+  const monitor = { id: 'm1', type: 'monitor', status: 'running', description: 'live updates for artifact' };
+  const shell = { id: 'b1', type: 'shell', status: 'running', description: 'Run tests' };
+  let s = run({ state: 'running' }, { type: 'stop', tasks: [monitor] });
+  assert.equal(s.state, 'done');
+  assert.equal(s.bg, null);
+  s = run({ state: 'running' }, { type: 'stop', tasks: [monitor, shell] });
+  assert.equal(s.state, 'running', 'other background work still counts');
+  assert.deepEqual(s.bg, [{ type: 'shell', description: 'Run tests' }]);
+});
+
+test('a new conversation (/clear, /restart, a resume) frees a session held by background work', () => {
+  const bg = [{ type: 'shell', description: 'Run tests' }];
+  const s = run({ state: 'running', bg }, { type: 'fresh' });
+  assert.equal(s.state, 'idle');
+  assert.equal(s.bg, null);
+  // a finished glow or a waiting prompt is left as it is
+  assert.equal(transition({ state: 'done' }, { type: 'fresh' }), null);
+  assert.equal(transition({ state: 'ask' }, { type: 'fresh' }), null);
+});
+
 test('hook events after exit do not revive a session', () => {
   const s = run({ state: 'running' }, { type: 'exit', code: 0 });
   assert.equal(s.state, 'exited');
