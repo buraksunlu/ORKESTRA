@@ -29,6 +29,7 @@ const appUpdate = require('./appUpdate');
 const { projectDir, isInside } = require('./dayDigest');
 const phoneServer = require('./phoneServer');
 const { chatLog } = require('./chatLog');
+const { waitingNotice, limitNotice } = require('./phoneNotice');
 const voice = require('./voice');
 const webPush = require('./webPush');
 
@@ -597,7 +598,7 @@ function onWaiting(s) {
   const title = waitingTitle(s);
   const body = waitingBody(s);
   // Tapping it on the phone opens this session's chat.
-  pushToPhones({ title, body, tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` }, { urgent: s.state === 'ask' });
+  pushToPhones({ ...waitingNotice(s), tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` }, { urgent: s.state === 'ask' });
   if (!Notification.isSupported()) return;
   const permission = s.state === 'ask' && s.askKind === 'permission';
   const n = new Notification({
@@ -1347,7 +1348,7 @@ app.whenReady().then(() => {
     const title = translate('⏸ {name}: {what} doldu', { name: s.name, what });
     const body = pref('autoResume') ? translate('{at} sonrasında kendiliğinden devam edecek.', { at }) : translate('Sıfırlanma: {at}.', { at });
     notifyInfo(title, body);
-    pushToPhones({ title, body, tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` });
+    pushToPhones({ ...limitNotice(s, what, at, pref('autoResume')), tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` });
   });
 
   cleanDrops();
