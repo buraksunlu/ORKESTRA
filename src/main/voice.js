@@ -1,7 +1,8 @@
 'use strict';
 // Voice messages from the phone, written out as text on this Mac. The recording is turned into 16 kHz mono WAV
 // with macOS's own afconvert, then read by whisper.cpp (whisper-cli) with a model kept in the app's data folder.
-// The audio never leaves the Mac. No Electron in here, like phoneServer.js.
+// The audio never leaves the Mac; only the last recording with no speech in it is kept. No Electron in here,
+// like phoneServer.js.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -83,6 +84,17 @@ function wavSamples(wav) {
   return Buffer.alloc(0);
 }
 
+// A recording with no speech in it is kept, the last one only, so it can be listened to and looked into (why
+// would a phone record silence?). It stays on this Mac, readable by the user only.
+function keepSilent(dataDir, input, sound) {
+  const kept = path.join(dataDir, 'whisper', `last-silent${path.extname(input)}`);
+  try {
+    fs.copyFileSync(input, kept);
+    fs.chmodSync(kept, 0o600);
+  } catch {}
+  return { ok: false, silent: true, ...sound };
+}
+
 function run(program, args, timeout) {
   return new Promise((resolve, reject) => {
     execFile(program, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
@@ -107,11 +119,11 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
     fs.writeFileSync(input, audio);
     await run('/usr/bin/afconvert', ['-f', 'WAVE', '-d', 'LEI16@16000', '-c', '1', input, wav], CONVERT_TIMEOUT_MS);
     const sound = measureWav(fs.readFileSync(wav));
-    if (sound.seconds < SHORTEST_SECONDS || sound.peak < SILENT_PEAK) return { ok: false, silent: true, ...sound };
+    if (sound.seconds < SHORTEST_SECONDS || sound.peak < SILENT_PEAK) return keepSilent(dataDir, input, sound);
     // -nt: no timestamps, -np: nothing but the text on stdout.
     const output = await run(whisperCli(), ['-m', modelPath(dataDir), '-f', wav, '-l', language, '-nt', '-np'], WHISPER_TIMEOUT_MS);
     const text = cleanTranscript(output);
-    if (isMadeUp(text)) return { ok: false, silent: true, ...sound };
+    if (isMadeUp(text)) return keepSilent(dataDir, input, sound);
     return { ok: true, text };
   } catch (error) {
     return { ok: false, error: error.message };
