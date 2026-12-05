@@ -145,6 +145,8 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
    (a click compacts then), with the percentage, the model's family and the cost beside it. */
 .row .row-context { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; padding-right: 20px; font: 9.5px/14px var(--mono); color: var(--faint); white-space: nowrap; }
 .row .stat-ctx { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.row .stat-ctx .icon { width: 11px; height: 11px; margin-right: -3px; color: var(--muted); }
+.row .stat-ctx.hot .icon { color: var(--orange); }
 .row .ctx-track { flex: 1 1 0; min-width: 24px; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .row .ctx-fill { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
 .row .stat-ctx.hot { color: var(--orange); cursor: pointer; }

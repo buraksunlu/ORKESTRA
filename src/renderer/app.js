@@ -302,6 +302,7 @@ function contextMeter(id, ctx) {
   const fill = el('span', 'ctx-fill');
   fill.style.width = `${Math.min(100, ctx)}%`;
   track.appendChild(fill);
+  meter.insertAdjacentHTML('beforeend', iconMarkup('context')); // marks the bar as the context, not a progress bar
   meter.append(track, el('span', 'ctx-pct', `${ctx}%`));
   meter.title = translate('Context: %{ctx} dolu', { ctx });
   if (!hot) return meter;
