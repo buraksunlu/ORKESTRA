@@ -18,6 +18,7 @@ const app = {
   sessions: [],
   limits: null, // the 5-hour and 7-day usage windows Claude Code reports
   warnCtx: 50, // context % from which bars turn orange, as in the window (Settings)
+  build: null, // the Mac app's build this page came with
   filter: 'all',
   search: '',
   openId: null, // the session whose chat is on screen
@@ -127,6 +128,7 @@ function setConnected(connected) {
 }
 
 function onState(snapshot) {
+  if (reloadForNewBuild(snapshot.build)) return;
   app.paired = true;
   I18n.setLanguage(snapshot.lang);
   document.documentElement.dataset.theme = (snapshot.prefs && snapshot.prefs.theme) || 'orkestra';
@@ -135,6 +137,16 @@ function onState(snapshot) {
   if (snapshot.prefs && typeof snapshot.prefs.warnCtx === 'number') app.warnCtx = snapshot.prefs.warnCtx;
   renderList();
   if (app.openId) chatOnState();
+}
+
+// The Mac app was updated while this page stayed open (an app on the Home Screen keeps its page for days): its
+// files changed with it, so the page loads them again.
+function reloadForNewBuild(build) {
+  if (!build) return false;
+  if (!app.build) app.build = build;
+  if (build === app.build) return false;
+  location.reload();
+  return true;
 }
 
 // ---------------------------------------------------------------- screens

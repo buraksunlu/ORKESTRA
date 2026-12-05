@@ -219,6 +219,8 @@ const UPDATE_LOG_FILE = path.join(DATA, 'update.log');
 // What the bar and Settings show; null when this app cannot update itself (run from the source folder, or
 // built without build info). state: 'current' | 'available' | 'building' | 'ready' | 'failed'.
 let appUpdateStatus = null;
+// When this copy of the app was built: an open phone app reloads its files when it changes (phone.js onState).
+const installedBuild = (appUpdate.readBuildInfo() || {}).builtAt || null;
 let relaunchAfterQuit = false;
 let restartTimer = null;
 
@@ -684,6 +686,7 @@ function stateSnapshot() {
   snap.awake = awakeId !== null;
   snap.lang = I18n.language();
   snap.appUpdate = appUpdateStatus;
+  snap.build = installedBuild;
   return snap;
 }
 
