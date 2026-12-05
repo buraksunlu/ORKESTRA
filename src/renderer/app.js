@@ -372,18 +372,19 @@ function rowChips(s, withCache) {
   return chips.children.length ? chips : null;
 }
 
-// Remote Control in the row: green while it is on, dashed yellow while a switch waits for the turn to end (as
-// the pane's antenna shows it). Null when it is off and nothing waits.
+// Remote Control in the row: a green antenna while it is on, dashed yellow while a switch waits for the turn to
+// end (as the pane's antenna shows it). Null when it is off and nothing waits.
 function remoteMark(s) {
   const waiting = remoteAfterTurn.has(s.id);
   if (!s.remote && !waiting) return null;
-  const mark = setIcon(el('span', 'pill remote'), 'remote', 'remote');
+  const mark = setIcon(el('span', 'pill remote'), 'remote'); // the antenna alone: the tooltip says the rest
   if (waiting) {
     mark.classList.add('waiting');
     mark.title = remoteWaitingChange(remoteAfterTurn.get(s.id));
   } else {
     mark.title = translate('Remote Control açık');
   }
+  mark.setAttribute('aria-label', mark.title);
   return mark;
 }
 
