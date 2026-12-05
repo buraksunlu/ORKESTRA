@@ -18,16 +18,13 @@ const recording = { active: false, context: null, stream: null, source: null, pr
 async function startRecording() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!navigator.mediaDevices || !AudioContextClass) return showToast(translate('Bu tarayıcı ses kaydedemiyor.'));
-  // Made inside the tap, before any wait: the iPhone starts audio only right after a tap.
-  const context = new AudioContextClass();
-  context.resume();
   let stream;
   try {
     stream = await openMic();
   } catch {
-    context.close();
     return showToast(translate('Mikrofon izni verilmedi.'));
   }
+  const context = audioContextFor(AudioContextClass, stream);
   await context.resume();
   listenToMic(context, stream);
   watchTrack(stream.getAudioTracks()[0]);
@@ -55,6 +52,20 @@ async function openMic() {
   }
 }
 
+// Made after the mic is open, at the mic's own rate when it tells it. Made before, on an iPhone with CarPlay,
+// it ran at 48 kHz while the car's mic ran slower, and "ses deneme bir iki üç" came out as "sesta nema birkuk".
+// A page that is recording may start audio without a fresh tap.
+function audioContextFor(AudioContextClass, stream) {
+  const track = stream.getAudioTracks()[0];
+  const micRate = track && track.getSettings ? track.getSettings().sampleRate : null;
+  if (micRate) {
+    try {
+      return new AudioContextClass({ sampleRate: micRate });
+    } catch {}
+  }
+  return new AudioContextClass();
+}
+
 // mic → a processor that copies every buffer → a silent output (the processor runs only while connected to one).
 function listenToMic(context, stream) {
   const source = context.createMediaStreamSource(stream);
@@ -66,7 +77,9 @@ function listenToMic(context, stream) {
   processor.connect(silent);
   silent.connect(context.destination);
   Object.assign(recording, { active: true, context, stream, source, processor, chunks: [], loudest: 0, startedAt: Date.now() });
-  recording.report = { contextAtStart: context.state, sampleRate: context.sampleRate, buffers: 0, muteEvents: 0, inputs: micChoice.inputs, switchedFrom: micChoice.switchedFrom };
+  const track = stream.getAudioTracks()[0];
+  const micRate = track && track.getSettings ? track.getSettings().sampleRate : null;
+  recording.report = { micRate, contextAtStart: context.state, sampleRate: context.sampleRate, buffers: 0, muteEvents: 0, inputs: micChoice.inputs, switchedFrom: micChoice.switchedFrom };
 }
 
 // The iPhone can hand over a mic that gives nothing: one held by another app or a call, or one it muted.
@@ -94,8 +107,7 @@ function stopRecording(cancel) {
   recording.active = false;
   clearInterval(recording.timer);
   const { chunks, context } = recording;
-  const silent = recording.loudest < NO_SOUND_LEVEL;
-  if (silent && !cancel) sendReport();
+  if (!cancel) sendReport();
   releaseMic();
   setRecordingShown(false);
   if (cancel) return;
@@ -103,7 +115,8 @@ function stopRecording(cancel) {
   transcribeRecording(wavFile(downsample(joinChunks(chunks), context.sampleRate, TARGET_RATE), TARGET_RATE), app.openId);
 }
 
-// What the phone saw during a recording with no sound in it, kept on the Mac to find out why (main.js).
+// What the phone saw during a recording (the mic, its rate, the audio's state), kept on the Mac next to the
+// last recording, to find out why one came out silent or garbled (main.js voiceReport).
 function sendReport() {
   const track = recording.stream.getAudioTracks()[0];
   const report = {

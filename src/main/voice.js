@@ -1,8 +1,8 @@
 'use strict';
 // Voice messages from the phone, written out as text on this Mac. The recording is turned into 16 kHz mono WAV
 // with macOS's own afconvert, then read by whisper.cpp (whisper-cli) with a model kept in the app's data folder.
-// The audio never leaves the Mac; only the last recording with no speech in it is kept. No Electron in here,
-// like phoneServer.js.
+// The audio never leaves the Mac; only the last recording, and the last one with no speech in it, are kept.
+// No Electron in here, like phoneServer.js.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -87,6 +87,15 @@ function wavSamples(wav) {
   return Buffer.alloc(0);
 }
 
+// The last recording is kept too (last-voice), to listen to when the text came out wrong. Replaced each time.
+function keepLast(dataDir, input) {
+  const kept = path.join(dataDir, 'whisper', `last-voice${path.extname(input)}`);
+  try {
+    fs.copyFileSync(input, kept);
+    fs.chmodSync(kept, 0o600);
+  } catch {}
+}
+
 // A recording with no speech in it is kept, the last one only, so it can be listened to and looked into (why
 // would a phone record silence?). It stays on this Mac, readable by the user only.
 function keepSilent(dataDir, input, sound) {
@@ -121,6 +130,7 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
     const wav = path.join(folder, 'voice.wav');
     fs.writeFileSync(input, audio);
     await run('/usr/bin/afconvert', ['-f', 'WAVE', '-d', 'LEI16@16000', '-c', '1', input, wav], CONVERT_TIMEOUT_MS);
+    keepLast(dataDir, input);
     const sound = measureWav(fs.readFileSync(wav));
     if (sound.seconds < SHORTEST_SECONDS || sound.peak < SILENT_PEAK) return keepSilent(dataDir, input, sound);
     // -nt: no timestamps, -np: nothing but the text on stdout.

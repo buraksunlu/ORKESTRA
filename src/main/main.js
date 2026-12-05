@@ -887,11 +887,11 @@ const calls = {
   },
   phoneInfo: () => phoneInfo(),
   transcribe: (base64Audio, mimeType) => transcribeVoice(base64Audio, mimeType),
-  // What the phone saw while recording silence (recorder.js sendReport), kept to find out why. Only the last one.
+  // What the phone saw while recording (recorder.js sendReport), kept next to the last recording. Only the last one.
   voiceReport: (report) => {
     const text = JSON.stringify(report, null, 2).slice(0, 8000);
     fs.mkdirSync(path.join(DATA, 'whisper'), { recursive: true });
-    fs.writeFileSync(path.join(DATA, 'whisper', 'last-silent-report.json'), text, { mode: 0o600 });
+    fs.writeFileSync(path.join(DATA, 'whisper', 'last-voice-report.json'), text, { mode: 0o600 });
     return { ok: true };
   },
   pushKey: () => pushKeys().publicKey,
