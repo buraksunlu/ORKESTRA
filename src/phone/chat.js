@@ -2,7 +2,7 @@
 // One session on the phone, drawn as a chat: the user's messages on the right, Claude's on the left, one quiet
 // line per tool, and at the end what the session is doing now. The box at the bottom sends a prompt the way
 // the window does (sendOrQueue: right away when Claude is free, else into the queue). Loaded after phone.js;
-// uses app, el, $, call, sessionById, clock, askLine, contextLine and showToast from it, openSheet / renderSheet /
+// uses app, el, $, call, sessionById, clock, askLine, money and showToast from it, openSheet / renderSheet /
 // closeSheet from sheet.js and openQueue / queueOnState / closeQueue from queue.js.
 
 const CHAT_REFRESH_MS = 3000; // how often the chat is read again while Claude works
@@ -79,8 +79,9 @@ function renderChat() {
   screen.textContent = '';
   const head = el('header', 'chat-head');
   head.id = 'chat-head';
-  const context = el('div', 'chat-context');
-  context.id = 'chat-context';
+  const context = el('button', 'chat-model');
+  context.id = 'chat-model';
+  context.onclick = openSheet;
   const messages = el('div', 'messages');
   messages.id = 'messages';
   screen.append(head, context, messages, composer());
@@ -100,20 +101,44 @@ function renderChatHead(s) {
   const queue = setIcon(el('button', `queue-button${s.queue.length ? ' has' : ''}`), 'queue', s.queue.length ? String(s.queue.length) : '');
   queue.setAttribute('aria-label', translate('Kuyruk'));
   queue.onclick = openQueue;
-  const chip = el('button', 'model-chip', modelText(s));
-  chip.onclick = openSheet;
-  head.append(back, title, queue, chip);
-  renderChatContext(s);
+  head.append(back, title, queue);
+  const ring = contextRing(s);
+  if (ring) head.appendChild(ring);
+  renderModelStrip(s);
 }
 
-// The context bar under the header, with the model and the session's cost (phone.js contextLine).
-function renderChatContext(s) {
-  const strip = $('#chat-context');
+// How full the context is, as a ring with the number in it: green, yellow from the warning level the window's
+// Settings set, red from 80% (or from the warning level, if that is higher). A tap opens the panel with /compact.
+function contextRing(s) {
+  const percent = s.status && s.status.ctx;
+  if (typeof percent !== 'number') return null;
+  const ring = el('button', `context-ring ${contextLevel(percent)}`);
+  ring.setAttribute('aria-label', translate('Context: %{percent}', { percent }));
+  ring.onclick = openSheet;
+  const filled = Math.min(100, Math.max(0, percent));
+  // r = 15.9155 makes the circle exactly 100 long, so the dash is the percentage itself.
+  ring.innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-track" cx="18" cy="18" r="15.9155"/><circle class="ring-fill" cx="18" cy="18" r="15.9155" stroke-dasharray="${filled} 100"/></svg>`;
+  ring.appendChild(el('span', 'ring-percent', String(percent)));
+  return ring;
+}
+
+function contextLevel(percent) {
+  if (percent >= Math.max(80, app.warnCtx)) return 'red';
+  if (percent >= app.warnCtx) return 'yellow';
+  return 'green';
+}
+
+// Under the header: the model with its version, the effort and the session's cost; a tap opens the model panel.
+function renderModelStrip(s) {
+  const strip = $('#chat-model');
   if (!strip) return;
   strip.textContent = '';
-  const line = contextLine(s);
-  strip.hidden = !line;
-  if (line) strip.appendChild(line);
+  const status = s.status || {};
+  const model = String(status.model || s.model || translate('Model')).replace(/^Claude\s+/i, '');
+  const effort = s.effort || status.effort || translate('varsayılan');
+  strip.append(el('span', 'strip-model', model), el('span', 'strip-effort', `effort ${effort}`));
+  if (typeof status.cost === 'number' && status.cost > 0) strip.appendChild(el('span', 'strip-cost', money(status.cost))); // phone.js
+  strip.appendChild(setIcon(el('span', 'strip-open'), 'chevronDown'));
 }
 
 function stateLine(s) {

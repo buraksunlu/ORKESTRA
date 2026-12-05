@@ -686,6 +686,7 @@ const I18N_EN = {
   'Duraklat': 'Pause',
   'Kuyruk': 'Queue',
   'Kuyruğa ekle': 'Add to queue',
+  'Context: %{percent}': 'Context: {percent}%',
   'Bildirim adresi eksik ya da https değil.': 'The notification address is missing or not https.',
   'Bildirimler açık: bir oturum bitince ya da seni beklediğinde haber vereceğim.': 'Notifications are on: you will hear when a session finishes or waits for you.',
   'Deneme bildirimi gönderilemedi: {error}': 'Could not send the test notification: {error}',
