@@ -120,6 +120,13 @@ test('settings forward PermissionRequest so the asking tool is known before the 
   assert.match(s.hooks.PermissionRequest[0].hooks[0].command, /permreq$/);
 });
 
+test("sessions Orkestra starts do not push through Claude Code's own mobile notifications", () => {
+  const s = buildSettings('/h.sh');
+  assert.equal(s.taskCompleteNotifEnabled, false);
+  assert.equal(s.inputNeededNotifEnabled, false);
+  assert.equal(s.agentPushNotifEnabled, false);
+});
+
 // ---- diff ------------------------------------------------------------------------------------------
 
 test('a unified diff is split per file with added and removed counts', () => {

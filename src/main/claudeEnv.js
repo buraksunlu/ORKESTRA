@@ -1,6 +1,7 @@
 'use strict';
 // Everything needed to start `claude` from inside the app: the user's PATH, the claude binary,
-// and the per-session settings (a silent status line plus hooks) passed with --settings.
+// and the per-session settings (a silent status line, hooks, and Claude Code's own phone pushes off) passed
+// with --settings.
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -72,6 +73,12 @@ function buildSettings(hookPath) {
   const cmd = (kind) => ({ type: 'command', command: `${q(hookPath)} ${kind}` });
   return {
     statusLine: { type: 'command', command: `${q(hookPath)} status`, padding: 0, refreshInterval: 15 },
+    // Orkestra tells the user itself (Mac notifications, and pushes to the phone app: webPush.js), so the
+    // sessions it starts do not also push through Claude Code's own mobile notifications. Claude Code started
+    // in another terminal keeps the user's own settings.
+    taskCompleteNotifEnabled: false,
+    inputNeededNotifEnabled: false,
+    agentPushNotifEnabled: false,
     hooks: {
       SessionStart: [{ hooks: [cmd('start')] }],
       UserPromptSubmit: [{ hooks: [cmd('prompt')] }],
