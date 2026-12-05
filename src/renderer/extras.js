@@ -46,7 +46,7 @@ function pendingText(s) {
   return p.text ? `${p.tool}: ${p.text}` : p.tool;
 }
 
-// Extra lines under a session row: what is asking for permission (with answers), or the last message.
+// Extra lines under a session row: what is asking for permission, with its answers.
 function rowExtras(row, s) {
   if (s.state === 'ask' && s.pending) {
     const line = el('div', 'pend', pendingText(s));
@@ -73,12 +73,6 @@ function rowExtras(row, s) {
       }
       row.appendChild(acts);
     }
-    return;
-  }
-  if ((s.state === 'done' || s.state === 'idle') && s.lastMsg) {
-    const m = el('div', 'last', s.lastMsg);
-    m.title = s.lastMsg;
-    row.appendChild(m);
   }
 }
 

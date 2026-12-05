@@ -107,32 +107,44 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .row .ago, .row .run-clock { flex-shrink: 0; font: 10.5px var(--mono); color: #615e73; }
 .row .run-clock { color: var(--yellow); font-variant-numeric: tabular-nums; }
 /* One line of pills: the branch gives way first, the changed files never do. */
-.row .row-chips { display: flex; gap: 4px; margin-top: 5px; min-width: 0; padding-right: 20px; }
-.row .pill { flex: 0 1 auto; min-width: 0; font: 10px/16px var(--mono); color: #908da1; background: #1e1c27; border: 1px solid #292735; border-radius: 6px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .pill .icon { width: 11px; height: 11px; vertical-align: -2px; }
-.row .pill .icon.labeled { margin-right: 3px; }
-.row .pill.remote { flex-shrink: 0; color: var(--green); }
-.row .pill.remote.waiting { color: var(--yellow); border-style: dashed; border-color: #5a4b22; background: transparent; }
-.row .pill.changed { flex-shrink: 0; color: var(--yellow); border-color: #3a3420; background: #221f14; cursor: pointer; }
-.row .pill.changed:hover { border-color: var(--yellow); }
-/* An idle or finished session's numbers (rowStats in app.js): model, context bar, cost. The prompt cache is a pill. */
-.row .row-stats { display: flex; align-items: center; gap: 8px; margin-top: 5px; min-width: 0; padding-right: 20px; font: 10px/16px var(--mono); color: #908da1; white-space: nowrap; overflow: hidden; }
-/* The model is information, not a state or an action: a neutral label. */
-.row .stat-model { flex-shrink: 0; color: #b0abc4; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
-.row .stat-ctx { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; }
-.row .ctx-track { width: 34px; height: 4px; border-radius: 2px; background: #282634; overflow: hidden; }
-.row .ctx-fill { display: block; height: 100%; border-radius: 2px; background: var(--green); }
+/* The branch line (branchLine in app.js): the branch in mono, brighter off main, a spinner in place of its icon
+   while Claude works; icon marks on the right that never give way. The full branch and the last message are in
+   its tooltip. */
+.row .row-branch { display: flex; align-items: center; gap: 8px; margin-top: 3px; min-width: 0; padding-right: 20px; }
+.row .branch-name { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; font: 11px/16px var(--mono); color: #b0abc4; }
+.row .branch-name.main { color: var(--muted); }
+.row .branch-name .icon { width: 11px; height: 11px; }
+.row .branch-name .spinner { flex: none; width: 11px; color: var(--yellow); font-size: 14px; line-height: 16px; text-align: center; }
+.row .branch-name .spinner::before { content: '⠋'; animation: brailleSpin .8s linear infinite; }
+.row .branch-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .row-marks { flex: none; display: flex; align-items: center; gap: 7px; }
+.row .row-marks:empty { display: none; }
+.row .mark { display: inline-flex; align-items: center; gap: 3px; font: 10px/16px var(--mono); color: var(--muted); }
+.row .mark .icon { width: 11px; height: 11px; }
+.row .mark .icon.labeled { margin-right: 0; }
+.row .mark.changed { color: var(--yellow); cursor: pointer; border-radius: 4px; }
+.row .mark.changed:hover { background: #221f14; }
+.row .mark.remote { color: var(--green); }
+.row .mark.remote .icon { width: 12px; height: 12px; }
+.row .mark.remote.waiting { color: var(--yellow); outline: 1px dashed #5a4b22; outline-offset: 1px; border-radius: 3px; }
+.row .mark.cache { color: #f0b26b; }
+.row .mark.cache.cold { color: #7fb6e6; }
+/* The context line (contextLine in app.js): a thin violet bar across the row, orange from the warning threshold
+   (a click compacts then), with the percentage, the model's family and the cost beside it. */
+.row .row-context { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; padding-right: 20px; font: 9.5px/14px var(--mono); color: #615c78; white-space: nowrap; }
+.row .stat-ctx { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.row .ctx-track { flex: 1 1 0; min-width: 24px; height: 3px; border-radius: 2px; background: #262433; overflow: hidden; }
+.row .ctx-fill { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
 .row .stat-ctx.hot { color: var(--orange); cursor: pointer; }
 .row .stat-ctx.hot .ctx-fill { background: var(--orange); }
-.row .stat-cost { flex-shrink: 0; color: #9f9cb1; }
-.row .pill.cache { flex-shrink: 0; color: #f0b26b; border-color: #3b2e1f; background: #221b14; }
-.row .pill.cache.cold { color: #7fb6e6; border-color: #22344a; background: #141c26; }
-.row .l3.ready { color: var(--green); font-family: var(--sans); font-size: 11.5px; }
+/* Fixed widths, so every row's bar ends at the same place whatever the numbers beside it. */
+.row .ctx-pct { flex: none; min-width: 3ch; text-align: right; }
+.row .ctx-model { flex: none; min-width: 5ch; }
+.row .ctx-cost { flex: none; min-width: 5ch; text-align: right; }
+.row .ctx-model { color: var(--muted); }
 .row .l3 { margin-top: 2px; font: 11px/1.45 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .disk-off { font-weight: normal; cursor: default; }
 /* A working session's line (statusLine in app.js): a braille spinner and the word; its clock is in the corner. */
-.row .l3.working { color: var(--yellow); display: flex; align-items: center; gap: 6px; }
-.row .l3 .spinner::before { content: '⠋'; animation: brailleSpin .8s linear infinite; }
 @keyframes brailleSpin { 0% { content: '⠋'; } 10% { content: '⠙'; } 20% { content: '⠹'; } 30% { content: '⠸'; } 40% { content: '⠼'; } 50% { content: '⠴'; } 60% { content: '⠦'; } 70% { content: '⠧'; } 80% { content: '⠇'; } 90% { content: '⠏'; } }
 .row .x { position: absolute; right: 6px; bottom: 6px; width: 18px; height: 18px; border-radius: 4px; border: 0; background: transparent; color: var(--muted); cursor: pointer; display: none; font-size: 13px; line-height: 18px; padding: 0; }
 .row:hover .x { display: block; }
@@ -420,8 +432,6 @@ select.input { appearance: auto; padding: 6px 8px; }
 .pane.drop-file .pane-body::after { content: 'Bırak: dosya yolu yazı kutusuna eklenir'; position: absolute; inset: auto 0 40% 0; text-align: center; color: var(--green); font: 13px var(--sans); pointer-events: none; text-shadow: 0 0 8px #000; }
 
 /* ---------------------------------------------------------------- last message, permission line */
-.row .last { margin-top: 2px; font-size: 12px; line-height: 1.4; color: #9f9cb1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row.st-done .last { color: #c9e9bb; }
 .row .pend { margin-top: 3px; font: 11px/1.45 var(--mono); color: #f5cfa9; background: #2a1f16; border: 1px solid #4a3422; border-radius: 5px; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .pacts { display: flex; gap: 6px; margin-top: 5px; align-items: center; font-size: 11px; }
 .pbtn { font: 11.5px var(--sans); border-radius: 6px; padding: 2px 10px; border: 1px solid var(--line); background: #211f2b; color: var(--text); cursor: pointer; }

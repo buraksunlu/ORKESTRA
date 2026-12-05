@@ -14,7 +14,6 @@ const I18N_EN = {
   '{days} gün': '{days} d',
   '{minutes} dk': '{minutes} min',
   'şimdi': 'now',
-  '✓ hazır': '✓ ready',
   'Sıkıştırmak için tıkla (/compact)': 'Click to compact (/compact)',
   'Context: %{ctx} dolu': 'Context: {ctx}% full',
   'Cache soğuk: bir sonraki mesaj bütün context\'i tam fiyattan yeniden yazar.': 'Cache cold: the next message writes the whole context again at full price.',

@@ -237,19 +237,13 @@ function sessionGroups({ hideWorkspaceMembers = true } = {}) {
   return groups;
 }
 
-// The row's second line, or null when the last message takes its place (an idle or finished session that has
-// one; rowExtras draws it). While Claude works it is a spinner and the word (its clock is in the row's corner,
-// rowTime); waiting on background work and the other states keep their text.
+// A line of words under the name, only where the rail, the clock and the branch line's spinner do not say
+// enough: waiting on background work, a question or permission prompt, a closed session. Null otherwise.
 function statusLine(s) {
-  const quiet = (s.state === 'idle' || s.state === 'done') && s.lastMsg;
-  if (quiet) return null;
-  if (s.state === 'idle') return el('div', 'l3 ready', translate('✓ hazır'));
-  const working = s.state === 'running' && !(s.bg && s.bg.length);
-  if (!working) return el('div', 'l3', stateText(s));
-  const line = el('div', 'l3 working');
-  line.appendChild(el('span', 'spinner'));
-  line.appendChild(el('span', null, translate('çalışıyor')));
-  return line;
+  if (s.state === 'idle' || s.state === 'done') return null;
+  const backgroundWork = s.bg && s.bg.length;
+  if (s.state === 'running' && !backgroundWork) return null;
+  return el('div', 'l3', stateText(s));
 }
 
 // "2:14" for two minutes fourteen seconds, "1:02:14" past an hour.
@@ -288,30 +282,31 @@ function rowEdge(row, num) {
   if (num <= 9) row.appendChild(el('span', 'num', String(num)));
 }
 
-// An idle or finished session's numbers: its model, how full the context is and what it has cost; with the
-// cache pill (rowChips) they tell whether to go on in this chat or start clean. Null while Claude Code has
-// sent none of them.
-function rowStats(s) {
+// The row's last line: a thin bar of how full the context is, its percentage, the model's family and what the
+// conversation has cost. Together with the cache mark they tell whether to go on in this chat or start clean.
+// Null until Claude Code reports the context.
+function contextLine(s) {
   const status = s.status || {};
-  const strip = el('div', 'row-stats');
-  const model = String(status.model || '').replace(/^Claude\s+/i, '');
-  const effort = status.effort || s.effort;
+  if (typeof status.ctx !== 'number') return null;
+  const line = el('div', 'row-context');
+  line.appendChild(contextMeter(s.id, status.ctx));
+  const model = String(status.model || '').replace(/^Claude\s+/i, ''); // "Opus 5.5"
   if (model) {
-    const pill = el('span', 'stat-model', model);
-    if (effort) pill.title = `${model} · effort: ${effort}`;
-    strip.appendChild(pill);
+    const family = el('span', 'ctx-model', model.split(' ')[0]); // "Opus": the full name is in the tooltip
+    const effort = status.effort || s.effort;
+    family.title = effort ? `${model} · effort: ${effort}` : model;
+    line.appendChild(family);
   }
-  if (typeof status.ctx === 'number') strip.appendChild(contextMeter(s.id, status.ctx));
   if (typeof status.cost === 'number' && status.cost > 0) {
     const digits = status.cost >= 10 ? 0 : 2; // "$12", "$0.42": cents only while they matter
-    strip.appendChild(el('span', 'stat-cost', `$${status.cost.toFixed(digits)}`));
+    line.appendChild(el('span', 'ctx-cost', `$${status.cost.toFixed(digits)}`));
   }
-  return strip.children.length ? strip : null;
+  return line;
 }
 
 // A thin bar and the percentage. From the warning threshold the compact button uses (ctxWarn, flow.js) it is
 // orange and a click compacts, in place of the row's separate "context" line (rowFlow leaves that line out
-// while this strip is shown).
+// while the context line is shown).
 function contextMeter(id, ctx) {
   const warn = ctxWarn();
   const hot = warn && ctx >= warn;
@@ -320,7 +315,7 @@ function contextMeter(id, ctx) {
   const fill = el('span', 'ctx-fill');
   fill.style.width = `${Math.min(100, ctx)}%`;
   track.appendChild(fill);
-  meter.append(track, document.createTextNode(`${ctx}%`));
+  meter.append(track, el('span', 'ctx-pct', `${ctx}%`));
   meter.title = translate('Context: %{ctx} dolu', { ctx });
   if (!hot) return meter;
   meter.title += '\n' + translate('Sıkıştırmak için tıkla (/compact)');
@@ -331,45 +326,59 @@ function contextMeter(id, ctx) {
   return meter;
 }
 
-// A flame and "3 dk" while the prompt cache is warm, a snowflake and "soğuk" once it is not (advice.js reads the cache); null when
-// Claude Code has not reported a cache.
+// A flame while the prompt cache is warm, a snowflake once it is not (advice.js reads the cache), the minutes
+// left in the tooltip; null when Claude Code has not reported a cache.
 function cacheMark(status) {
   if (!status.cache || !status.cache.seen) return null;
   const advice = Advice.advise(typeof status.ctx === 'number' ? status.ctx : 0, status.cache);
   if (advice.cold) {
-    const cold = setIcon(el('span', 'pill cache cold'), 'snow', translate('soğuk')); // icons.js
+    const cold = setIcon(el('span', 'mark cache cold'), 'snow'); // icons.js
     cold.title = translate('Cache soğuk: bir sonraki mesaj bütün context\'i tam fiyattan yeniden yazar.');
     return cold;
   }
   if (advice.cacheLeftMin == null) return null;
-  const warm = setIcon(el('span', 'pill cache'), 'flame', translate('{minutes} dk', { minutes: advice.cacheLeftMin }));
+  const warm = setIcon(el('span', 'mark cache'), 'flame');
   warm.title = translate('Cache sıcak: {minutes} dk içinde yazarsan ucuza gider.', { minutes: advice.cacheLeftMin });
   return warm;
 }
 
-// Small pills under the message: the branch unless it is the main one, the changed files (a click opens the
-// diff), Remote Control and worktree marks, and for an idle or finished session the prompt cache. Null when
-// there is none.
-function rowChips(s, withCache) {
-  const chips = el('div', 'row-chips');
-  const cache = withCache ? cacheMark(s.status || {}) : null;
-  if (cache) chips.appendChild(cache);
-  const g = s.git;
-  if (g && g.branch !== 'main' && g.branch !== 'master') chips.appendChild(setIcon(el('span', 'pill'), 'branch', g.branch));
-  if (g && g.changed) {
-    const changed = setIcon(el('span', 'pill changed'), 'pencil', g.changed);
+// The row's second line: the branch the session works on (the folder outside git), with a spinner in place of
+// its icon while Claude works, and the marks on the right. The last message is in its tooltip.
+function branchLine(s) {
+  const line = el('div', 'row-branch');
+  const branch = s.git && s.git.branch;
+  const isMain = branch === 'main' || branch === 'master';
+  const name = el('span', `branch-name${isMain ? ' main' : ''}`);
+  if (s.state === 'running') name.appendChild(el('span', 'spinner'));
+  else name.insertAdjacentHTML('beforeend', iconMarkup(branch ? 'branch' : 'folder')); // static markup from icons.js
+  name.appendChild(el('span', 'branch-text', branch || dirLabel(s)));
+  line.append(name, rowMarks(s));
+  line.title = s.lastMsg ? `${branch || dirLabel(s)}\n\n${s.lastMsg}` : branch || dirLabel(s);
+  return line;
+}
+
+// Small icon marks at the end of the branch line: the changed files (a click opens the diff), Remote Control,
+// the prompt cache of an idle or finished session, and worktree marks.
+function rowMarks(s) {
+  const marks = el('span', 'row-marks');
+  const changedCount = s.git && s.git.changed;
+  if (changedCount) {
+    const changed = setIcon(el('span', 'mark changed'), 'pencil', changedCount);
     changed.title = translate('Değişiklikleri göster (⌘⇧D)');
     changed.onclick = (e) => {
       e.stopPropagation();
       openDiff(s.id);
     };
-    chips.appendChild(changed);
+    marks.appendChild(changed);
   }
   const remote = remoteMark(s);
-  if (remote) chips.appendChild(remote);
+  if (remote) marks.appendChild(remote);
+  const resting = s.state === 'idle' || s.state === 'done';
+  const cache = resting ? cacheMark(s.status || {}) : null;
+  if (cache) marks.appendChild(cache);
   const worktree = typeof worktreeRowMark === 'function' ? worktreeRowMark(s).trim() : ''; // ⎇ ↑n ⚠ (worktrees.js)
-  if (worktree) chips.appendChild(el('span', 'pill', worktree));
-  return chips.children.length ? chips : null;
+  if (worktree) marks.appendChild(el('span', 'mark', worktree));
+  return marks;
 }
 
 // Remote Control in the row: a green antenna while it is on, dashed yellow while a switch waits for the turn to
@@ -377,7 +386,7 @@ function rowChips(s, withCache) {
 function remoteMark(s) {
   const waiting = remoteAfterTurn.has(s.id);
   if (!s.remote && !waiting) return null;
-  const mark = setIcon(el('span', 'pill remote'), 'remote'); // the antenna alone: the tooltip says the rest
+  const mark = setIcon(el('span', 'mark remote'), 'remote'); // the antenna alone: the tooltip says the rest
   if (waiting) {
     mark.classList.add('waiting');
     mark.title = remoteWaitingChange(remoteAfterTurn.get(s.id));
@@ -410,12 +419,13 @@ function sessionRow(s, num) {
   const line = statusLine(s);
   if (line && s.bg && s.bg.length) line.title = bgTitle(s);
   if (line) row.appendChild(line);
-  if (typeof rowExtras === 'function') rowExtras(row, s);
-  const resting = s.state === 'idle' || s.state === 'done';
-  const stats = resting ? rowStats(s) : null;
-  if (stats) row.appendChild(stats);
-  const chips = rowChips(s, resting);
-  if (chips) row.appendChild(chips);
+  if (typeof rowExtras === 'function') rowExtras(row, s); // a waiting prompt and its buttons (extras.js)
+  // A waiting prompt takes the place of the branch and context lines: it is what to look at then.
+  if (s.state !== 'ask') {
+    row.appendChild(branchLine(s));
+    const context = contextLine(s);
+    if (context) row.appendChild(context);
+  }
   if (typeof rowFlow === 'function') rowFlow(row, s); // queue and limit lines (flow.js)
   if (s.state === 'exited') {
     const b = el('button', 'restart', translate('↻ yeniden başlat'));
