@@ -9,6 +9,7 @@ const SETTING_SECTIONS = [
   { id: 'appearance', title: () => translate('Tema ve görünüm'), icon: 'palette' },
   { id: 'general', title: () => translate('Genel'), icon: 'settings' },
   { id: 'brain', title: () => translate('İkinci beyin'), icon: 'saveDay' },
+  { id: 'phone', title: () => translate('Telefon'), icon: 'remote' },
   { id: 'update', title: () => translate('Güncelleme'), icon: 'refresh' },
 ];
 
@@ -22,6 +23,29 @@ const SETTINGS = [
     label: () => translate('Tema'),
     help: () => translate('Renkler, yazı, köşeler, liste sıklığı ve terminal birlikte değişir. Durum renkleri her temada aynı anlamdadır.'),
     kind: 'theme',
+  },
+  {
+    section: 'phone',
+    label: () => translate('Telefondan kontrol'),
+    help: () => translate('Oturumları telefondan izle, prompt yaz, modeli değiştir, izinleri cevapla. Mac açık ve uyanık olmalı. Orkestra yalnız bu Mac içinde dinler; telefon ona Tailscale ile, kendi özel ağın üzerinden ulaşır.'),
+    kind: 'toggle',
+    read: () => !!S.prefs.phone,
+    write: async (value) => {
+      await ork.call('setPref', 'phone', value);
+      modalSettings.render(); // the pairing row depends on it
+    },
+  },
+  {
+    section: 'phone',
+    label: () => translate('Telefonu eşle'),
+    help: () => translate("1. Tailscale'i Mac'e ve telefona aynı hesapla kur. 2. Komutu kopyala, Terminal'de bir kez çalıştır. 3. Bağlantıyı kopyala, iPhone'da Safari'ye yapıştır (aynı Apple hesabında pano telefona geçer). 4. Paylaş → Ana Ekrana Ekle."),
+    kind: 'phoneLink',
+  },
+  {
+    section: 'phone',
+    label: () => translate('Eşlemeyi sıfırla'),
+    help: () => translate('Yeni bir eşleme kodu üretir. Eşlenmiş telefonlar bağlanamaz, yeniden eşlenmeleri gerekir.'),
+    kind: 'phoneReset',
   },
   {
     section: 'update',
@@ -212,6 +236,8 @@ function settingControl(setting) {
   if (setting.kind === 'path') return pathControl(setting);
   if (setting.kind === 'setup') return setupControl();
   if (setting.kind === 'update') return updateControl();
+  if (setting.kind === 'phoneLink') return phoneLinkControl();
+  if (setting.kind === 'phoneReset') return phoneResetControl();
   return choiceControl(setting);
 }
 
@@ -314,6 +340,43 @@ function updateControl() {
   button.onclick = updateAction;
   wrap.appendChild(button);
   return wrap;
+}
+
+// The phone's address and the two copy buttons. Filled in when phoneInfo answers (it asks Tailscale).
+function phoneLinkControl() {
+  const wrap = el('div', 'st-setup');
+  if (!S.prefs.phone) {
+    wrap.appendChild(el('span', 'muted', translate('Önce telefondan kontrolü aç.')));
+    return wrap;
+  }
+  ork.call('phoneInfo').then((info) => fillPhoneLink(wrap, info));
+  return wrap;
+}
+
+function fillPhoneLink(wrap, info) {
+  const address = info.address ? info.address.replace(/^https:\/\//, '') : translate('Tailscale bulunamadı');
+  wrap.appendChild(el('span', `st-path${info.address ? '' : ' muted'}`, address));
+  const copyCommand = el('button', 'btn ghost', translate('Komutu kopyala'));
+  copyCommand.onclick = () => {
+    ork.clipboardWrite(info.serveCommand);
+    toast(translate('Kopyalandı: {text}', { text: info.serveCommand }));
+  };
+  const copyLink = el('button', 'btn primary', translate('Bağlantıyı kopyala'));
+  copyLink.onclick = async () => {
+    await ork.call('copyPhoneLink');
+    toast(translate("Eşleme bağlantısı kopyalandı; iPhone'da Safari'ye yapıştır."), 5000);
+  };
+  wrap.append(copyCommand, copyLink);
+}
+
+function phoneResetControl() {
+  const button = el('button', 'btn ghost', translate('Sıfırla'));
+  button.onclick = async () => {
+    if (!window.confirm(translate('Eşlenmiş telefonlar bağlanamaz hale gelecek. Devam edilsin mi?'))) return;
+    await ork.call('resetPhoneToken');
+    toast(translate('Yeni eşleme kodu hazır.'));
+  };
+  return button;
 }
 
 async function setupVault(linkToClaude) {

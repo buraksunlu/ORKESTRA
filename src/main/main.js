@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, Menu, Notification, dialog, clipboard, shel
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { execFile } = require('child_process');
 const claudeEnv = require('./claudeEnv');
 const { SessionManager } = require('./sessions');
 const { Inbox } = require('./inbox');
@@ -756,6 +757,48 @@ function updatePhone() {
   else stopPhone();
 }
 
+// Where the Tailscale command line lives: inside the Mac app, or from Homebrew.
+const TAILSCALE_PATHS = ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', '/opt/homebrew/bin/tailscale', '/usr/local/bin/tailscale'];
+
+// The phone's address on the user's tailnet (https://<this-mac>.<tailnet>.ts.net), or null when Tailscale is not
+// installed or not signed in. `tailscale serve --bg 7457` makes that address lead to the phone server.
+function tailscaleAddress() {
+  const cli = TAILSCALE_PATHS.find((candidate) => fs.existsSync(candidate));
+  if (!cli) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    execFile(cli, ['status', '--json'], { timeout: 4000 }, (error, stdout) => {
+      if (error) return resolve(null);
+      try {
+        const name = JSON.parse(stdout).Self.DNSName.replace(/\.$/, '');
+        resolve(name ? `https://${name}` : null);
+      } catch {
+        resolve(null);
+      }
+    });
+  });
+}
+
+async function phoneInfo() {
+  return { running: !!phone, port: PHONE_PORT, address: await tailscaleAddress(), serveCommand: `tailscale serve --bg ${PHONE_PORT}` };
+}
+
+// Puts the pairing link on the clipboard; with the same Apple account it reaches the iPhone's clipboard too.
+// The token goes only there, never into the window.
+async function copyPhoneLink() {
+  const address = (await tailscaleAddress()) || `http://127.0.0.1:${PHONE_PORT}`;
+  clipboard.writeText(`${address}/pair?token=${phoneServer.loadOrCreateToken(PHONE_TOKEN_FILE)}`);
+  return { address };
+}
+
+// A new token: every paired phone has to pair again.
+async function resetPhoneToken() {
+  fs.rmSync(PHONE_TOKEN_FILE, { force: true });
+  if (!phone) return;
+  await phone.close();
+  phone = null;
+  await startPhone();
+}
+
 // ---------------------------------------------------------------- IPC
 
 const calls = {
@@ -766,6 +809,9 @@ const calls = {
     send('command', 'answerPermission', { id, allow: !!allow });
     return { ok: true };
   },
+  phoneInfo: () => phoneInfo(),
+  copyPhoneLink: () => copyPhoneLink(),
+  resetPhoneToken: () => resetPhoneToken(),
   // The conversation as the phone shows it (chatLog.js).
   chat: (id) => {
     const s = mgr.sessions.get(id);
