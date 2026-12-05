@@ -8,7 +8,7 @@ const os = require('os');
 const pty = require('node-pty');
 const { transition, isWaiting } = require('./states');
 const { mergeLimits } = require('./limits');
-const { cleanMessage, summarizeTool, parseLimit } = require('./text');
+const { cleanMessage, leadSentence, summarizeTool, parseLimit } = require('./text');
 const { transcriptExists, interruptedSince } = require('./history');
 const { gitInfo } = require('./git');
 const worktrees = require('./worktrees');
@@ -577,6 +577,7 @@ class SessionManager extends EventEmitter {
       case 'stop':
         if (data && typeof data.last_assistant_message === 'string') {
           s.lastMsg = cleanMessage(data.last_assistant_message);
+          s.lastLead = leadSentence(data.last_assistant_message); // the phone notification's text
           s.lastAt = Date.now();
           this._checkLimit(s, data.last_assistant_message);
         }
@@ -591,6 +592,7 @@ class SessionManager extends EventEmitter {
         const msg = (data && (data.last_assistant_message || data.error_message || data.message)) || '';
         if (msg) {
           s.lastMsg = cleanMessage(String(msg));
+          s.lastLead = leadSentence(String(msg));
           s.lastAt = Date.now();
         }
         this._checkLimit(s, text);

@@ -19,6 +19,35 @@ function cleanMessage(md, max = 600) {
   return t;
 }
 
+// The opening sentence of Claude's message, for a phone notification: headings, code, tables and rules are
+// skipped, so it is the first line of real text, plain. Cut at a word, with "…", when longer than `max`.
+function leadSentence(md, max = 110) {
+  const line = firstTextLine(String(md || '').split('\n'));
+  if (!line) return '';
+  const plain = cleanMessage(line, Infinity);
+  const sentence = plain.split(/(?<=[.!?])\s/)[0]; // up to the first full stop followed by a space
+  return shortenAtWord(sentence, max);
+}
+
+function firstTextLine(lines) {
+  let inCode = false;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('```')) inCode = !inCode;
+    if (inCode || trimmed.startsWith('```') || !trimmed) continue;
+    if (/^#{1,6}\s/.test(trimmed) || trimmed.startsWith('|') || /^([-*_])(\s*\1){2,}$/.test(trimmed)) continue;
+    return trimmed;
+  }
+  return '';
+}
+
+function shortenAtWord(text, max) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut}…`;
+}
+
 function shortPath(p, home) {
   if (!p) return '';
   const h = home || process.env.HOME || '';
@@ -62,4 +91,4 @@ function parseLimit(text, limits, now = Date.now()) {
   return { kind, resetsAt: d.getTime() };
 }
 
-module.exports = { cleanMessage, summarizeTool, parseLimit };
+module.exports = { cleanMessage, leadSentence, shortenAtWord, summarizeTool, parseLimit };
