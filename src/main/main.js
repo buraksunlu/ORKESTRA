@@ -29,6 +29,7 @@ const appUpdate = require('./appUpdate');
 const { projectDir, isInside } = require('./dayDigest');
 const phoneServer = require('./phoneServer');
 const { chatLog } = require('./chatLog');
+const voice = require('./voice');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
@@ -725,7 +726,7 @@ const PHONE_PORT = 7457;
 const PHONE_TOKEN_FILE = path.join(DATA, 'phone-token');
 // What the phone may run: reading the list and driving sessions, nothing that touches files, folders or the app.
 // Permission answers go through answerPermission, never straight to answer, so the window's on-screen check runs.
-const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued']);
+const PHONE_CALLS = new Set(['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'transcribe']);
 let phone = null;
 
 async function startPhone() {
@@ -797,6 +798,17 @@ async function copyPhoneLink() {
   return { address };
 }
 
+// A voice message from the phone as text (voice.js), or a reason in the window's language. The audio comes as
+// base64 inside the call's JSON, so the server needs no route of its own for it.
+async function transcribeVoice(base64Audio, mimeType) {
+  const result = await voice.transcribe({ dataDir: DATA, audio: Buffer.from(String(base64Audio || ''), 'base64'), mimeType });
+  if (result.ok) return result;
+  if (result.missing === 'whisper') return { ok: false, reason: translate('Sesli mesaj için Mac’e whisper-cpp kurulmalı: brew install whisper-cpp') };
+  if (result.missing === 'model') return { ok: false, reason: translate('Sesli mesaj modeli yok: {file} dosyası Orkestra’nın whisper klasörüne konmalı.', { file: voice.MODEL_FILE }) };
+  if (result.unsupported) return { ok: false, reason: translate('Bu ses biçimi okunamıyor: {format}', { format: result.unsupported }) };
+  return { ok: false, reason: translate('Ses yazıya dökülemedi: {error}', { error: result.error }) };
+}
+
 // A new token: every paired phone has to pair again.
 async function resetPhoneToken() {
   fs.rmSync(PHONE_TOKEN_FILE, { force: true });
@@ -817,6 +829,7 @@ const calls = {
     return { ok: true };
   },
   phoneInfo: () => phoneInfo(),
+  transcribe: (base64Audio, mimeType) => transcribeVoice(base64Audio, mimeType),
   copyPhoneLink: () => copyPhoneLink(),
   resetPhoneToken: () => resetPhoneToken(),
   // The conversation as the phone shows it (chatLog.js).
