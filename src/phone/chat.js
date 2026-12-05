@@ -6,8 +6,12 @@
 // closeSheet from sheet.js and openQueue / queueOnState / closeQueue from queue.js.
 
 const CHAT_REFRESH_MS = 3000; // how often the chat is read again while Claude works
+const FIRST_ITEMS = 80; // what a chat opens with; "Older messages" asks for OLDER_STEP more each time
+const OLDER_STEP = 120;
 const chat = {
   items: [],
+  limit: FIRST_ITEMS,
+  drawnKey: '', // the items drawn last, so a read that brings nothing new leaves the screen (and its scroll) alone
   seenAt: null, // the session's lastAt and state when the chat was last read, to skip needless reads
   timer: null,
   loading: false,
@@ -49,6 +53,8 @@ function openChat(id) {
   if (app.openId !== id) {
     app.openId = id;
     chat.items = [];
+    chat.limit = FIRST_ITEMS;
+    chat.drawnKey = '';
     chat.seenAt = null;
     renderChat();
   }
@@ -97,10 +103,27 @@ async function loadChat() {
   chat.loading = true;
   chat.seenAt = seenKey(s);
   try {
-    chat.items = await call('chat', s.id);
-    renderMessages();
+    const items = await call('chat', s.id, chat.limit);
+    const key = JSON.stringify(items);
+    if (key !== chat.drawnKey) {
+      chat.items = items;
+      chat.drawnKey = key;
+      renderMessages();
+    }
   } catch {} // the next change or tick tries again
   chat.loading = false;
+}
+
+async function loadOlder(button) {
+  button.disabled = true;
+  button.textContent = translate('Yükleniyor…');
+  chat.limit += OLDER_STEP;
+  await loadChat();
+  if (!button.isConnected) return; // drawn again with the older messages
+  // Nothing new came, so the list was not drawn again: there is nothing older to show.
+  if (chat.items.length < chat.limit) button.remove();
+  button.disabled = false;
+  button.textContent = translate('Daha eski mesajlar');
 }
 
 // ---------------------------------------------------------------- drawing
@@ -188,21 +211,60 @@ function modelText(s) {
   return s.effort ? `${name} · ${s.effort}` : name;
 }
 
+// Drawn again only when the messages changed. Someone at the bottom stays at the bottom; someone reading further
+// up keeps the same message in the same place, though new ones came below or older ones above.
 function renderMessages() {
   const box = $('#messages');
   if (!box) return;
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const anchor = nearBottom ? null : visibleAnchor(box);
   box.textContent = '';
+  if (chat.items.length >= chat.limit) box.appendChild(olderButton());
   if (!chat.items.length) box.appendChild(el('div', 'empty', translate('Henüz mesaj yok.')));
   for (const item of chat.items) box.appendChild(messageElement(item));
   box.appendChild(el('div', 'live-end'));
   const s = sessionById(app.openId);
   if (s) renderLiveEnd(s);
-  if (nearBottom || !box.dataset.scrolled) box.scrollTop = box.scrollHeight;
+  if (anchor && box.dataset.scrolled) restoreAnchor(box, anchor);
+  else box.scrollTop = box.scrollHeight;
   box.dataset.scrolled = '1';
 }
 
+// The first message showing at the top of the box, and how far below the box's top it sits.
+function visibleAnchor(box) {
+  const top = box.getBoundingClientRect().top;
+  for (const child of box.children) {
+    if (!child.dataset.key) continue;
+    const rect = child.getBoundingClientRect();
+    if (rect.bottom > top) return { key: child.dataset.key, offset: rect.top - top };
+  }
+  return null;
+}
+
+function restoreAnchor(box, anchor) {
+  const same = [...box.children].find((child) => child.dataset.key === anchor.key);
+  if (!same) return;
+  box.scrollTop += same.getBoundingClientRect().top - box.getBoundingClientRect().top - anchor.offset;
+}
+
+function olderButton() {
+  const button = el('button', 'older', translate('Daha eski mesajlar'));
+  button.onclick = () => loadOlder(button);
+  return button;
+}
+
+// Which message an element shows, the same across reads: its time, kind and the start of its text.
+function itemKey(item) {
+  return `${item.at}|${item.kind}|${item.text.slice(0, 40)}`;
+}
+
 function messageElement(item) {
+  const element = messageView(item);
+  element.dataset.key = itemKey(item);
+  return element;
+}
+
+function messageView(item) {
   if (item.kind === 'tool') return el('div', 'tool-line', item.text);
   if (item.kind !== 'claude') return el('div', `bubble ${item.kind}`, item.text);
   const bubble = el('div', 'bubble claude rich');

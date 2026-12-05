@@ -61,7 +61,9 @@ button { cursor: pointer; }
 .chat-state.state-ask { color: var(--orange); }
 .chat-state.state-done { color: var(--green); }
 
-.messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 12px; -webkit-overflow-scrolling: touch; }
+.messages { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 12px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.older { align-self: center; padding: 7px 14px; border: 1px solid var(--line); border-radius: 15px; background: transparent; color: var(--text-2); font-size: 13px; }
+.older:disabled { opacity: .5; }
 .bubble { max-width: 84%; padding: 9px 13px; font-size: 15px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .bubble.user { align-self: flex-end; border-radius: 18px 18px 5px 18px; background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
 .bubble.claude { align-self: flex-start; border-radius: 18px 18px 18px 5px; background: var(--panel-2); }

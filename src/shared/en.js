@@ -686,6 +686,8 @@ const I18N_EN = {
   'Duraklat': 'Pause',
   'Kuyruk': 'Queue',
   'Kuyruğa ekle': 'Add to queue',
+  'Daha eski mesajlar': 'Older messages',
+  'Yükleniyor…': 'Loading…',
   'Sesli mesaj': 'Voice message',
   'Kaydediliyor · tekrar bas: yazıya dök · Esc: vazgeç': 'Recording · press again: write it out · Esc: drop it',
   'Sesli mesaj · ⌘⇧R\nKonuş, tekrar bas: yazı prompt kutusuna gelir, Enter sende.': 'Voice message · ⌘⇧R\nSpeak, press again: the text lands in the prompt box, Enter is yours.',
