@@ -227,3 +227,29 @@ button { cursor: pointer; }
 .head-right { display: flex; align-items: center; gap: 10px; }
 .bell { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--panel-2); color: var(--muted); font-size: 17px; }
 .bell.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
+
+/* ---------------------------------------------------------------- Claude's Markdown (markdown.js) */
+
+.bubble.rich { white-space: normal; max-width: 92%; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md-p { margin: 0 0 9px; }
+.md-h1, .md-h2, .md-h3 { margin: 14px 0 6px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.md-h1 { font-size: 18px; }
+.md-h2 { font-size: 16.5px; }
+.md-h3 { font-size: 15px; color: var(--text-2); }
+.md strong { font-weight: 700; color: var(--text); }
+.md em { font-style: italic; }
+.md-inline-code { padding: 1px 5px; border-radius: 5px; background: var(--term-bg); font: 13px var(--mono); }
+.md-code { margin: 6px 0 10px; padding: 9px 11px; border-radius: 9px; background: var(--term-bg); overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.md-code code { font: 12.5px/1.45 var(--mono); white-space: pre; }
+.md-list { margin: 0 0 9px; padding-left: 20px; }
+.md-list li { margin: 3px 0; }
+.md-list .md-list { margin: 3px 0 0; }
+.md-quote { margin: 0 0 9px; padding: 2px 0 2px 11px; border-left: 3px solid var(--line-strong); color: var(--text-2); }
+.md hr { margin: 12px 0; border: 0; border-top: 1px solid var(--line-strong); }
+.md-link { text-decoration: underline; text-decoration-color: var(--line-strong); }
+.md-table-wrap { margin: 4px 0 10px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.md-table { border-collapse: collapse; font-size: 13.5px; }
+.md-table th, .md-table td { padding: 5px 9px; border: 1px solid var(--line-strong); text-align: left; vertical-align: top; }
+.md-table th { background: var(--panel); font-weight: 600; }

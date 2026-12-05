@@ -204,7 +204,10 @@ function renderMessages() {
 
 function messageElement(item) {
   if (item.kind === 'tool') return el('div', 'tool-line', item.text);
-  return el('div', `bubble ${item.kind}`, item.text);
+  if (item.kind !== 'claude') return el('div', `bubble ${item.kind}`, item.text);
+  const bubble = el('div', 'bubble claude rich');
+  bubble.appendChild(markdownElement(item.text)); // markdown.js
+  return bubble;
 }
 
 // The end of the chat: a "working" bubble, the question Claude waits on, and how many prompts are queued.
