@@ -81,7 +81,7 @@ button { cursor: pointer; }
 .queued { align-self: center; font-size: 12.5px; color: var(--muted); }
 
 .composer { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
-.composer-input { flex: 1; min-width: 0; min-height: 42px; max-height: 150px; padding: 10px 15px; border: 1px solid var(--line-strong); border-radius: 21px; outline: 0; resize: none; background: var(--term-bg); font-size: 16px; line-height: 1.3; }
+.composer-input { flex: 1; min-width: 0; min-height: 42px; max-height: 150px; padding: 10px 15px; border: 1px solid var(--line-strong); border-radius: 21px; outline: 0; resize: none; background: var(--term-bg); font-size: 16px; line-height: 1.3; scrollbar-width: none; }
 .composer-input:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong)); }
 .send-button { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 20px; }
 .send-button .icon { stroke-width: 2.4; }
@@ -123,3 +123,21 @@ button { cursor: pointer; }
 .queue-number { flex: none; font: 13px var(--mono); color: var(--faint); padding-top: 1px; }
 .queue-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .queue-remove { flex: none; width: 30px; height: 30px; margin-top: -5px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muted); font-size: 16px; }
+
+/* ---------------------------------------------------------------- voice messages (recorder.js) */
+
+.mic-button { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 20px; }
+.mic-button .icon { stroke-width: 2.2; }
+.composer-input:disabled { color: var(--muted); }
+.recording-strip { display: none; flex: 1; align-items: center; gap: 10px; height: 42px; }
+.composer.recording .recording-strip { display: flex; }
+.composer.recording .composer-input,
+.composer.recording .mic-button,
+.composer.recording .send-button { display: none; }
+.rec-cancel { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--panel-2); color: var(--text-2); font-size: 18px; }
+/* The recording dot is the accent, not red: red means something failed. */
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulse 1.1s ease-in-out infinite; }
+.rec-time { font: 15px var(--mono); color: var(--text); }
+.rec-label { flex: 1; font-size: 14px; color: var(--muted); }
+.rec-done { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 20px; }
+.rec-done .icon { stroke-width: 2.6; }

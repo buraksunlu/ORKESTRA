@@ -32,6 +32,7 @@ function closeChat() {
   if (app.openId) drafts.set(app.openId, composerText());
   app.openId = null;
   closeSheet();
+  stopRecording(true);
   clearInterval(chat.timer);
   chat.timer = null;
 }
@@ -178,6 +179,8 @@ function checkAnswered(id) {
 
 // ---------------------------------------------------------------- the box at the bottom
 
+// The box, with the mic while it is empty and the send button once it holds text, as in messaging apps.
+// recorder.js's strip takes the box's place while a voice message is recorded.
 function composer() {
   const bar = el('form', 'composer');
   const input = el('textarea', 'composer-input');
@@ -185,16 +188,34 @@ function composer() {
   input.rows = 1;
   input.placeholder = translate('Prompt yaz…');
   input.value = drafts.get(app.openId) || '';
-  input.oninput = () => growInput(input);
+  input.oninput = () => {
+    growInput(input);
+    updateComposerButtons();
+  };
+  const mic = setIcon(el('button', 'mic-button'), 'mic');
+  mic.id = 'mic-button';
+  mic.type = 'button';
+  mic.setAttribute('aria-label', translate('Sesli mesaj'));
+  mic.onclick = startRecording; // recorder.js
   const send = setIcon(el('button', 'send-button'), 'send');
+  send.id = 'send-button';
   send.type = 'submit';
   send.setAttribute('aria-label', translate('Gönder'));
   bar.onsubmit = (event) => {
     event.preventDefault();
     sendPrompt();
   };
-  bar.append(input, send);
+  bar.append(input, mic, send, recordingStrip());
+  setTimeout(updateComposerButtons); // once the bar is on the page
   return bar;
+}
+
+function updateComposerButtons() {
+  const hasText = composerText().trim() !== '';
+  const mic = $('#mic-button');
+  const send = $('#send-button');
+  if (mic) mic.hidden = hasText;
+  if (send) send.hidden = !hasText;
 }
 
 function composerText() {
@@ -214,6 +235,7 @@ async function sendPrompt() {
   if (!text || !app.openId) return;
   input.value = '';
   growInput(input);
+  updateComposerButtons();
   drafts.delete(app.openId);
   try {
     const result = await call('sendOrQueue', app.openId, text, false);
@@ -222,6 +244,7 @@ async function sendPrompt() {
     loadChat();
   } catch (error) {
     input.value = text; // nothing is lost when sending fails
+    updateComposerButtons();
     showToast(error.message);
   }
 }
