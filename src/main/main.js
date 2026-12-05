@@ -762,8 +762,12 @@ const TAILSCALE_PATHS = ['/Applications/Tailscale.app/Contents/MacOS/Tailscale',
 
 // The phone's address on the user's tailnet (https://<this-mac>.<tailnet>.ts.net), or null when Tailscale is not
 // installed or not signed in. `tailscale serve --bg 7457` makes that address lead to the phone server.
+function tailscaleCli() {
+  return TAILSCALE_PATHS.find((candidate) => fs.existsSync(candidate)) || null;
+}
+
 function tailscaleAddress() {
-  const cli = TAILSCALE_PATHS.find((candidate) => fs.existsSync(candidate));
+  const cli = tailscaleCli();
   if (!cli) return Promise.resolve(null);
   return new Promise((resolve) => {
     execFile(cli, ['status', '--json'], { timeout: 4000 }, (error, stdout) => {
@@ -779,7 +783,10 @@ function tailscaleAddress() {
 }
 
 async function phoneInfo() {
-  return { running: !!phone, port: PHONE_PORT, address: await tailscaleAddress(), serveCommand: `tailscale serve --bg ${PHONE_PORT}` };
+  // The App Store app puts no `tailscale` on the PATH, so the command names the program it found.
+  const cli = tailscaleCli() || 'tailscale';
+  const serveCommand = `${cli.includes(' ') ? `'${cli}'` : cli} serve --bg ${PHONE_PORT}`;
+  return { running: !!phone, port: PHONE_PORT, address: await tailscaleAddress(), serveCommand };
 }
 
 // Puts the pairing link on the clipboard; with the same Apple account it reaches the iPhone's clipboard too.
