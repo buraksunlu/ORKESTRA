@@ -26,6 +26,10 @@ const SHORTEST_SECONDS = 0.4;
 const MADE_UP_TEXTS = ['thank you', 'thanks for watching', 'altyazı mk', 'izlediğiniz için teşekkürler'];
 // What the phone's browser records (iPhone: audio/mp4) and the file name afconvert needs to read it.
 const AUDIO_EXTENSIONS = { 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.aac', 'audio/mpeg': '.mp3', 'audio/wav': '.wav' };
+// Words said to Claude in Turkish speech that whisper would otherwise spell as Turkish ("komit", "puş"). Given to
+// whisper as the text that came before, they make it write them as they are written in code.
+const VOCABULARY = ['Claude', 'Orkestra', 'commit', 'push', 'pull', 'branch', 'merge', 'deploy', 'test', 'bug', 'fix', 'terminal', 'prompt', 'session', 'README'];
+const MOST_NAMES = 20;
 
 function whisperCli() {
   return WHISPER_PATHS.find((candidate) => fs.existsSync(candidate)) || null;
@@ -68,6 +72,14 @@ function isMadeUp(text) {
   if (!plain) return true;
   if (plain.split(' ').every((word) => word === 'you')) return true;
   return MADE_UP_TEXTS.includes(plain);
+}
+
+// The text is only words of the prompt: on a recording with little in it, whisper may write its prompt back.
+function echoesPrompt(text, prompt) {
+  const wordsOf = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(Boolean);
+  const promptWords = new Set(wordsOf(prompt));
+  const words = wordsOf(text);
+  return words.length > 0 && words.every((word) => promptWords.has(word));
 }
 
 // The length in seconds and the loudest sample (0..1) of a 16-bit mono WAV, as afconvert writes it.
@@ -129,10 +141,20 @@ function run(program, args, timeout) {
   });
 }
 
+// whisper's starting prompt: the vocabulary, then the sessions' names (projects), each once.
+function vocabularyPrompt(names = []) {
+  const words = [...VOCABULARY];
+  for (const name of names) {
+    const plain = String(name || '').trim();
+    if (plain && !words.includes(plain) && words.length < VOCABULARY.length + MOST_NAMES) words.push(plain);
+  }
+  return `${words.join(', ')}.`;
+}
+
 // { ok: true, text } or { ok: false, missing } / { ok: false, unsupported } / { ok: false, silent, seconds, peak }
 // / { ok: false, error }.
-// language: a Whisper language code, or 'auto' to let it tell.
-async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
+// language: a Whisper language code, or 'auto' to let it tell. names: the open sessions' names, for the prompt.
+async function transcribe({ dataDir, audio, mimeType, language = 'auto', names = [] }) {
   const missing = voiceMissing(dataDir);
   if (missing) return { ok: false, missing };
   const extension = extensionFor(mimeType);
@@ -148,9 +170,11 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
     const sound = measureWav(fs.readFileSync(wav));
     if (sound.seconds < SHORTEST_SECONDS || sound.peak < SILENT_PEAK) return keepSilent(dataDir, input, sound);
     // -nt: no timestamps, -np: nothing but the text on stdout.
-    const output = await run(whisperCli(), ['-m', modelPath(dataDir), '-f', wav, '-l', language, '-nt', '-np'], WHISPER_TIMEOUT_MS);
+    const prompt = vocabularyPrompt(names);
+    const args = ['-m', modelPath(dataDir), '-f', wav, '-l', language, '-nt', '-np', '--prompt', prompt];
+    const output = await run(whisperCli(), args, WHISPER_TIMEOUT_MS);
     const text = cleanTranscript(output);
-    if (isMadeUp(text)) return keepSilent(dataDir, input, sound);
+    if (isMadeUp(text) || echoesPrompt(text, prompt)) return keepSilent(dataDir, input, sound);
     return { ok: true, text };
   } catch (error) {
     return { ok: false, error: error.message };
@@ -159,4 +183,4 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto' }) {
   }
 }
 
-module.exports = { transcribe, voiceMissing, extensionFor, cleanTranscript, isMadeUp, measureWav, MODEL_FILE, LANGUAGES };
+module.exports = { transcribe, voiceMissing, extensionFor, cleanTranscript, isMadeUp, measureWav, vocabularyPrompt, echoesPrompt, MODEL_FILE, LANGUAGES };

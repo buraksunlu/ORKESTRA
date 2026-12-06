@@ -53,7 +53,8 @@ function queueCalls(sessions) {
 // The audio comes as base64 inside the call's JSON, so the phone server needs no route of its own for it.
 async function transcribe(deps, base64Audio, mimeType) {
   const language = voice.LANGUAGES.includes(deps.voiceLanguage()) ? deps.voiceLanguage() : 'auto';
-  const result = await voice.transcribe({ dataDir: deps.dataDir, audio: Buffer.from(String(base64Audio || ''), 'base64'), mimeType, language });
+  const names = deps.sessions().list().map((s) => s.name); // project names, written as they are spelled
+  const result = await voice.transcribe({ dataDir: deps.dataDir, audio: Buffer.from(String(base64Audio || ''), 'base64'), mimeType, language, names });
   if (result.ok) return result;
   if (result.missing === 'whisper') return { ok: false, reason: translate('Sesli mesaj için Mac’e whisper-cpp kurulmalı: brew install whisper-cpp') };
   if (result.missing === 'model') return { ok: false, reason: translate('Sesli mesaj modeli yok: {file} dosyası Orkestra’nın whisper klasörüne konmalı.', { file: voice.MODEL_FILE }) };

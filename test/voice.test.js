@@ -81,3 +81,21 @@ test('the small model is used only when the large one is missing', () => {
   assert.equal(missingBefore, 'model');
   assert.equal(missingAfter, null);
 });
+
+test('the prompt holds the vocabulary and each session name once', () => {
+  const { vocabularyPrompt } = require('../src/main/voice');
+  const prompt = vocabularyPrompt(['Weekboard', 'Weekboard', 'Orkestra', '', 'Crown-The-Pawn']);
+  assert.match(prompt, /^Claude, Orkestra, commit/);
+  assert.equal(prompt.split('Weekboard').length, 2);
+  assert.equal(prompt.split('Orkestra').length, 2);
+  assert.match(prompt, /Crown-The-Pawn\.$/);
+});
+
+test('a text made of prompt words only is taken for an echo of the prompt', () => {
+  const { echoesPrompt, vocabularyPrompt } = require('../src/main/voice');
+  const prompt = vocabularyPrompt(['Weekboard']);
+  assert.equal(echoesPrompt('Claude, Orkestra, commit.', prompt), true);
+  assert.equal(echoesPrompt('Weekboard', prompt), true);
+  assert.equal(echoesPrompt('Weekboard’a commit at ve pushla.', prompt), false);
+  assert.equal(echoesPrompt('', prompt), false);
+});
