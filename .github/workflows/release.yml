@@ -1,0 +1,68 @@
+# Builds, signs and publishes Orkestra when a version tag (v0.2.0) is pushed: the app as a zip on GitHub Releases,
+# with its SHA-256 next to it, which the Homebrew cask (homebrew-orkestra) points at. build/release.js pushes the
+# tag and then updates the cask. The signing certificate is Orkestra's own (self-signed, no personal details),
+# kept in the repository's secrets; the same one every release, so macOS keeps the app's privacy grants.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14 # Apple Silicon, like the app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: The tag matches package.json
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then echo "tag $GITHUB_REF_NAME but package.json says $VERSION"; exit 1; fi
+
+      - run: npm ci
+
+      - run: npm test
+
+      # A keychain of its own for this run, holding only the signing certificate; macOS does not trust the
+      # certificate, which codesign does not need.
+      - name: Signing keychain
+        env:
+          SIGNING_P12: ${{ secrets.ORKESTRA_SIGNING_P12 }}
+          SIGNING_PASSWORD: ${{ secrets.ORKESTRA_SIGNING_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "$SIGNING_P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/signing.p12" -k "$KEYCHAIN" -P "$SIGNING_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/signing.p12"
+          IDENTITY="$(security find-identity "$KEYCHAIN" | awk '/"Orkestra Code Signing"/ { print $2; exit }')"
+          echo "ORKESTRA_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Build and sign
+        env:
+          ORKESTRA_RELEASE: '1'
+        run: npm run dist
+
+      - name: Zip
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ditto -c -k --keepParent dist/mac-arm64/Orkestra.app "Orkestra-$VERSION-arm64.zip"
+          shasum -a 256 "Orkestra-$VERSION-arm64.zip" | cut -d ' ' -f 1 > "Orkestra-$VERSION-arm64.zip.sha256"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Orkestra-*-arm64.zip Orkestra-*-arm64.zip.sha256 --title "Orkestra $GITHUB_REF_NAME" --generate-notes --verify-tag
