@@ -2,7 +2,7 @@
   "name": "orkestra",
   "productName": "Orkestra",
   "version": "0.1.0",
-  "description": "Several Claude Code sessions in one window, with one shared status bar",
+  "description": "Run and watch several Claude Code sessions side by side, from the Mac or the phone.",
   "main": "src/main/main.js",
   "private": true,
   "scripts": {
@@ -12,7 +12,8 @@
     "dist": "node build/write-build-info.js && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --dir && node build/sign-app.js",
     "install-app": "npm run dist && rm -rf /Applications/Orkestra.app && cp -R dist/mac-arm64/Orkestra.app /Applications/",
     "e2e": "ELECTRON_RUN_AS_NODE=1 electron test/e2e/pty-e2e.js",
-    "icon": "electron build/make-icon.js && sh build/make-icns.sh"
+    "icon": "electron build/make-icon.js && sh build/make-icns.sh",
+    "release": "node build/release.js"
   },
   "build": {
     "appId": "local.orkestra.app",
@@ -42,5 +43,9 @@
   "devDependencies": {
     "electron": "^45.5.0",
     "electron-builder": "^26.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/buraksunlu/ORKESTRA"
   }
 }
