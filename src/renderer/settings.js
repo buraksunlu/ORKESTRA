@@ -79,7 +79,7 @@ const SETTINGS = [
   {
     section: 'update',
     label: () => translate('Orkestra güncellemesi'),
-    help: () => translate('Kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, app\'i oradan yeniden kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.'),
+    help: () => translate('Yeni sürüm çıkınca (Homebrew ile kurulduysa) ya da kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, yenisini kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.'),
     kind: 'update',
   },
   {
@@ -357,10 +357,11 @@ function updateControl() {
   const wrap = el('div', 'st-setup');
   const update = S.appUpdate;
   if (!update) {
-    wrap.appendChild(el('span', 'muted', translate('Yalnız npm run install-app ile kurulan app güncellenebilir.')));
+    wrap.appendChild(el('span', 'muted', translate('Yalnız Homebrew ya da npm run install-app ile kurulan app güncellenebilir.')));
     return wrap;
   }
-  wrap.appendChild(el('span', 'muted', translate('Kurulu: {commit}', { commit: update.installed })));
+  const installed = update.kind === 'release' ? `v${update.installed}` : update.installed;
+  wrap.appendChild(el('span', 'muted', translate('Kurulu: {commit}', { commit: installed })));
   if (update.state === 'current') {
     wrap.appendChild(el('span', 'muted', updateLabel(update)));
     return wrap;

@@ -1314,8 +1314,10 @@ async function closeSession(id) {
 
 // ------------------------------------------------------------------ updating the app
 
-// The installed app against its source folder (main.js, appUpdate.js), as the bar and Settings say it.
+// The installed app against its source folder (appUpdate.js) or the latest release (releaseUpdate.js), as the
+// bar and Settings say it.
 function updateLabel(update) {
+  if (update.state === 'available' && update.kind === 'release') return translate('⬆ Yeni sürüm: v{version}', { version: update.version });
   if (update.state === 'available') return translate('⬆ Yeni sürüm var ({count} commit)', { count: update.newCommits });
   if (update.state === 'building') return translate('⬆ Güncelleniyor…');
   if (update.state === 'ready') return translate('⬆ Güncelleme hazır: oturumlar boşalınca yeniden başlar');
@@ -1333,8 +1335,18 @@ function updateAction() {
 }
 
 function confirmAndInstallUpdate(update) {
+  if (update.kind === 'release') return confirmReleaseUpdate(update);
   let question = translate('Orkestra kaynak klasörden yeniden kurulsun mu? Kurulum arka planda sürer. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.');
   if (update.uncommitted) question += '\n\n' + translate('Dikkat: kaynakta commit\'lenmemiş {count} dosya var; onlar da kuruluma girer.', { count: update.uncommitted });
+  if (window.confirm(question)) ork.call('installAppUpdate');
+}
+
+function confirmReleaseUpdate(update) {
+  if (!update.brew) {
+    if (window.confirm(translate('Bu kopya Homebrew ile kurulmamış. v{version} sürüm sayfası açılsın mı?', { version: update.version }))) ork.call('installAppUpdate');
+    return;
+  }
+  const question = translate('Orkestra v{version} kurulsun mu? Homebrew ile arka planda iner. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.', { version: update.version });
   if (window.confirm(question)) ork.call('installAppUpdate');
 }
 

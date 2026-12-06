@@ -34,6 +34,7 @@ const { createPhonePush } = require('./phonePush');
 const serverTranscripts = require('./serverTranscripts');
 const macPermissions = require('./macPermissions');
 const projects = require('./projects');
+const releaseUpdate = require('./releaseUpdate');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
@@ -220,9 +221,12 @@ app.on('will-quit', () => {
 // ---------------------------------------------------------------- updating the app (appUpdate.js)
 
 const UPDATE_CHECK_MS = 2 * 60 * 1000;
+const RELEASE_CHECK_MS = 6 * 60 * 60 * 1000; // GitHub, for a release build: a few times a day is plenty
 const UPDATE_LOG_FILE = path.join(DATA, 'update.log');
 // What the bar and Settings show; null when this app cannot update itself (run from the source folder, or
-// built without build info). state: 'current' | 'available' | 'building' | 'ready' | 'failed'.
+// built without build info). state: 'current' | 'available' | 'building' | 'ready' | 'failed'. kind 'release'
+// (a Homebrew install, releaseUpdate.js) carries version, installed, brew and page; a source build (appUpdate.js)
+// carries installed (its commit), newCommits and uncommitted.
 let appUpdateStatus = null;
 // When this copy of the app was built: an open phone app reloads its files when it changes (phone.js onState).
 const installedBuild = (appUpdate.readBuildInfo() || {}).builtAt || null;
@@ -248,18 +252,38 @@ function startUpdateChecks() {
   if (!app.isPackaged) return;
   const info = appUpdate.readBuildInfo();
   if (!info) return;
+  if (info.channel === 'release') return startReleaseChecks();
   checkAppUpdate(info);
   setInterval(() => checkAppUpdate(info), UPDATE_CHECK_MS);
 }
 
-// Builds the app from its source folder into /Applications. This app keeps running meanwhile, and once the
-// new one is in place it restarts as soon as no session is working or asking.
+function startReleaseChecks() {
+  const repository = releaseUpdate.repositoryOf(require('../../package.json'));
+  if (!repository) return;
+  checkRelease(repository);
+  setInterval(() => checkRelease(repository), RELEASE_CHECK_MS);
+}
+
+async function checkRelease(repository) {
+  if (appUpdateStatus && appUpdateStatus.state !== 'current' && appUpdateStatus.state !== 'available') return;
+  const latest = await releaseUpdate.latestRelease(repository);
+  if (!latest) return;
+  const state = releaseUpdate.isNewer(latest.version, app.getVersion()) ? 'available' : 'current';
+  if (appUpdateStatus && appUpdateStatus.state === state && appUpdateStatus.version === latest.version) return;
+  setUpdateStatus({ kind: 'release', state, version: latest.version, installed: app.getVersion(), brew: releaseUpdate.installedWithBrew(), page: latest.page });
+}
+
+// Builds the app from its source folder into /Applications, or for a Homebrew install has brew put the latest
+// release there. This app keeps running meanwhile, and once the new one is in place it restarts as soon as no
+// session is working or asking.
 async function installAppUpdate() {
   const info = appUpdate.readBuildInfo();
   if (!info || !appUpdateStatus) return;
   if (appUpdateStatus.state !== 'available' && appUpdateStatus.state !== 'failed') return;
+  const fromRelease = appUpdateStatus.kind === 'release';
+  if (fromRelease && !appUpdateStatus.brew) return shell.openExternal(appUpdateStatus.page); // not a Homebrew install
   setUpdateStatus({ ...appUpdateStatus, state: 'building' });
-  const result = await appUpdate.installFromSource(info.sourceDir, mgr.ctx.PATH);
+  const result = fromRelease ? await releaseUpdate.upgradeWithBrew() : await appUpdate.installFromSource(info.sourceDir, mgr.ctx.PATH);
   fs.writeFile(UPDATE_LOG_FILE, result.output, () => {});
   if (!result.ok) {
     setUpdateStatus({ ...appUpdateStatus, state: 'failed' });

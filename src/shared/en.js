@@ -654,8 +654,8 @@ const I18N_EN = {
   'Orkestra yeni sürümle şimdi yeniden başlatılsın mı?': 'Restart Orkestra with the new version now?',
   'Kurulum başarısız oldu; çıktısı açıldı. Yeniden denensin mi?': 'The build failed; its output is open. Try again?',
   'Orkestra güncellemesi': 'Orkestra update',
-  'Kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, app\'i oradan yeniden kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.': 'Says so in the bottom bar when the source folder has new commits. Update rebuilds the app from there and restarts it once no session is working.',
-  'Yalnız npm run install-app ile kurulan app güncellenebilir.': 'Only an app installed with npm run install-app can update itself.',
+  'Yeni sürüm çıkınca (Homebrew ile kurulduysa) ya da kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, yenisini kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.': 'Says so in the bottom bar when a new version is out (for a Homebrew install) or the source folder has new commits. Update installs it and restarts once no session is working.',
+  'Yalnız Homebrew ya da npm run install-app ile kurulan app güncellenebilir.': 'Only an app installed with Homebrew or npm run install-app can update itself.',
   'Kurulu: {commit}': 'Installed: {commit}',
   'Kapat (Esc)': 'Close (Esc)',
   'Telefon bağlantısı açılamadı': 'The phone connection could not open',
@@ -799,6 +799,9 @@ const I18N_EN = {
   'Sistem Ayarları’nda aç': 'Open in System Settings',
   'Henüz sorulmadı': 'Not asked yet',
   'İzin iste': 'Ask for it',
+  '⬆ Yeni sürüm: v{version}': '⬆ New version: v{version}',
+  'Bu kopya Homebrew ile kurulmamış. v{version} sürüm sayfası açılsın mı?': 'This copy was not installed with Homebrew. Open the v{version} release page?',
+  'Orkestra v{version} kurulsun mu? Homebrew ile arka planda iner. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.': 'Install Orkestra v{version}? Homebrew downloads it in the background. Once it is done and no session is working, the app restarts; conversations pick up where they left off.',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;
