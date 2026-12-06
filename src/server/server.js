@@ -72,6 +72,7 @@ function snapshot(server) {
   snap.categories = [];
   snap.spaces = [];
   snap.projectsFolder = PROJECTS_ROOT.replace(os.homedir(), '~'); // the phone shows its Projects page when this is set
+  snap.host = 'server';
   return snap;
 }
 

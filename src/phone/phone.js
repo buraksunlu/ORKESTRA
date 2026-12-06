@@ -24,6 +24,7 @@ const app = {
   connected: false,
   paired: true,
   projectsFolder: null, // a server's projects folder; set, the list offers its Projects page (projects.js)
+  host: 'mac', // 'server' when the app talks to a server without a window
 };
 
 // The list's filter chips: id, label and which states each one keeps.
@@ -119,12 +120,18 @@ async function checkPairing() {
   } catch {} // the Mac is out of reach; the next try will tell
 }
 
+// "Mac bağlı", or "Sunucu bağlı" on a server without a window (src/server).
+function connectionText() {
+  if (!app.connected) return translate('Bağlantı yok');
+  return app.host === 'server' ? translate('Sunucu bağlı') : translate('Mac bağlı');
+}
+
 function setConnected(connected) {
   app.connected = connected;
   const status = $('#connection');
   if (!status) return;
   status.classList.toggle('off', !connected);
-  status.lastChild.textContent = connected ? translate('Mac bağlı') : translate('Bağlantı yok');
+  status.lastChild.textContent = connectionText();
 }
 
 function onState(snapshot) {
@@ -135,6 +142,7 @@ function onState(snapshot) {
   app.sessions = snapshot.sessions || [];
   app.limits = snapshot.limits || null;
   app.projectsFolder = snapshot.projectsFolder || null;
+  app.host = snapshot.host || 'mac';
   if (snapshot.prefs && typeof snapshot.prefs.warnCtx === 'number') app.warnCtx = snapshot.prefs.warnCtx;
   renderList();
   if (app.openId) chatOnState();
@@ -190,7 +198,7 @@ function listHeader() {
   const header = el('header', 'list-head');
   const status = el('span', `connection${app.connected ? '' : ' off'}`);
   status.id = 'connection';
-  status.append(el('span', 'connection-dot'), el('span', '', app.connected ? translate('Mac bağlı') : translate('Bağlantı yok')));
+  status.append(el('span', 'connection-dot'), el('span', '', connectionText()));
   const right = el('div', 'head-right');
   right.append(status, bellButton()); // notify.js
   if (app.projectsFolder) right.append(projectsButton()); // projects.js

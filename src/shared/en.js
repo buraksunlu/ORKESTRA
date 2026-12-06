@@ -671,6 +671,7 @@ const I18N_EN = {
   'Çalışan': 'Working',
   'Biten': 'Done',
   'Mac bağlı': 'Mac connected',
+  'Sunucu bağlı': 'Server connected',
   'Bağlantı yok': 'Not connected',
   'Bu telefon eşleşmemiş': 'This phone is not paired',
   "Mac'te Orkestra → Ayarlar → Telefon'daki QR kodunu bu telefonun kamerasıyla okut.": "On the Mac, open Orkestra → Settings → Phone and scan the QR code with this phone's camera.",
