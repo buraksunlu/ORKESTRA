@@ -10,6 +10,7 @@ const SETTING_SECTIONS = [
   { id: 'general', title: () => translate('Genel'), icon: 'settings' },
   { id: 'brain', title: () => translate('İkinci beyin'), icon: 'saveDay' },
   { id: 'phone', title: () => translate('Telefon'), icon: 'remote' },
+  { id: 'permissions', title: () => translate('İzinler'), icon: 'lock' },
   { id: 'update', title: () => translate('Güncelleme'), icon: 'refresh' },
 ];
 
@@ -60,6 +61,20 @@ const SETTINGS = [
     label: () => translate('Eşlemeyi sıfırla'),
     help: () => translate('Yeni bir eşleme kodu üretir. Eşlenmiş telefonlar bağlanamaz, yeniden eşlenmeleri gerekir.'),
     kind: 'phoneReset',
+  },
+  {
+    section: 'permissions',
+    label: () => translate('Tam Disk Erişimi'),
+    help: () => translate('Claude oturumları Orkestra’nın içinde çalıştığı için macOS, bir oturum Masaüstü, Belgeler ya da Fotoğraflar’a her dokunduğunda Orkestra adına sorar. Tam Disk Erişimi açıkken bu sorular hiç gelmez. macOS bunu yalnız Sistem Ayarları’ndan açtırır: listede Orkestra’yı aç, sorarsa Orkestra’yı yeniden başlat.'),
+    kind: 'permission',
+    permission: 'fullDisk',
+  },
+  {
+    section: 'permissions',
+    label: () => translate('Mikrofon'),
+    help: () => translate('Masaüstündeki sesli mesaj için. Kapalıysa kayıt sessiz kalır.'),
+    kind: 'permission',
+    permission: 'microphone',
   },
   {
     section: 'update',
@@ -252,6 +267,7 @@ function settingControl(setting) {
   if (setting.kind === 'update') return updateControl();
   if (setting.kind === 'phoneLink') return phoneLinkControl();
   if (setting.kind === 'phoneReset') return phoneResetControl();
+  if (setting.kind === 'permission') return permissionControl(setting.permission);
   return choiceControl(setting);
 }
 
@@ -391,6 +407,44 @@ function phoneResetControl() {
     toast(translate('Yeni eşleme kodu hazır.'));
   };
   return button;
+}
+
+// A permission's state and the button that leads to it. Asked again whenever the section is drawn, and when the
+// window comes back to the front (refreshPermissionsOnFocus: the user may have just turned it on).
+function permissionControl(which) {
+  const wrap = el('div', 'st-setup');
+  ork.call('permissionInfo').then((info) => fillPermission(wrap, which, info));
+  return wrap;
+}
+
+function fillPermission(wrap, which, info) {
+  const state = which === 'fullDisk' ? fullDiskState(info.fullDisk) : microphoneState(info.microphone);
+  wrap.appendChild(el('span', state.on ? 'st-permission on' : 'st-permission', state.text));
+  if (state.on) return;
+  const button = el('button', 'btn primary', state.button);
+  button.onclick = async () => {
+    if (which === 'microphone' && info.microphone === 'not-determined') await ork.call('askMicrophone');
+    else await ork.call('openPermissionPane', which);
+    modalSettings.render();
+  };
+  wrap.appendChild(button);
+}
+
+function fullDiskState(fullDisk) {
+  if (fullDisk === true) return { on: true, text: translate('✓ Açık') };
+  if (fullDisk === false) return { on: false, text: translate('Kapalı'), button: translate('Sistem Ayarları’nda aç') };
+  return { on: false, text: translate('Okunamadı'), button: translate('Sistem Ayarları’nda aç') };
+}
+
+function microphoneState(microphone) {
+  if (microphone === 'granted') return { on: true, text: translate('✓ Açık') };
+  if (microphone === 'not-determined') return { on: false, text: translate('Henüz sorulmadı'), button: translate('İzin iste') };
+  return { on: false, text: translate('Kapalı'), button: translate('Sistem Ayarları’nda aç') };
+}
+
+// Re-reads the permissions when the window comes back to the front (from System Settings). Called by app.js.
+function refreshPermissionsOnFocus() {
+  if (modalSettings.open && modalSettings.section === 'permissions') modalSettings.render();
 }
 
 async function setupVault(linkToClaude) {

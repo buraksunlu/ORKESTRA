@@ -786,6 +786,17 @@ const I18N_EN = {
   'Bu adda bir proje zaten var: {name}': 'A project with this name already exists: {name}',
   'Proje bulunamadı: {name}': 'Project not found: {name}',
   'repo bulunamadı ya da private (sunucunun GitHub yetkisi yok)': 'repository not found, or private (the server has no GitHub access)',
+  'İzinler': 'Permissions',
+  'Tam Disk Erişimi': 'Full Disk Access',
+  'Claude oturumları Orkestra’nın içinde çalıştığı için macOS, bir oturum Masaüstü, Belgeler ya da Fotoğraflar’a her dokunduğunda Orkestra adına sorar. Tam Disk Erişimi açıkken bu sorular hiç gelmez. macOS bunu yalnız Sistem Ayarları’ndan açtırır: listede Orkestra’yı aç, sorarsa Orkestra’yı yeniden başlat.': 'Claude sessions run inside Orkestra, so macOS asks on Orkestra\'s behalf whenever a session touches the Desktop, Documents or Photos. With Full Disk Access on, these questions never come. macOS lets you turn it on only in System Settings: switch Orkestra on in the list, and restart Orkestra if asked.',
+  'Mikrofon': 'Microphone',
+  'Masaüstündeki sesli mesaj için. Kapalıysa kayıt sessiz kalır.': 'For voice messages on the desktop. When it is off, recordings stay silent.',
+  '✓ Açık': '✓ On',
+  'Kapalı': 'Off',
+  'Okunamadı': 'Could not tell',
+  'Sistem Ayarları’nda aç': 'Open in System Settings',
+  'Henüz sorulmadı': 'Not asked yet',
+  'İzin iste': 'Ask for it',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

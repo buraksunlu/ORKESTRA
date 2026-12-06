@@ -72,6 +72,8 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 .st-path-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11.5px var(--mono); }
 .st-setup { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
 .st-setup .btn { white-space: nowrap; }
+.st-permission { font-size: 12.5px; color: var(--orange); white-space: nowrap; }
+.st-permission.on { color: var(--green); }
 .st-setup-link { display: flex; align-items: center; gap: 5px; font-size: 11.5px; white-space: nowrap; cursor: pointer; }
 
 .row { position: relative; padding: var(--row-pad) 8px var(--row-pad) 26px; border-radius: var(--r-row); margin-bottom: 2px; cursor: pointer; }

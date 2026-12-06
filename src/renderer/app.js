@@ -544,6 +544,9 @@ async function dropFiles(id, dt) {
 }
 
 // Dropping a file anywhere else must not make the window open it.
+// Back from System Settings: Settings → Permissions shows what was just turned on (settings.js).
+window.addEventListener('focus', () => refreshPermissionsOnFocus());
+
 window.addEventListener('dragover', (e) => {
   if (isFileDrag(e)) e.preventDefault();
 });

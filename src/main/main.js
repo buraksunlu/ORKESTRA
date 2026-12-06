@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, Menu, Notification, dialog, clipboard, shell, Tray, nativeImage, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Notification, dialog, clipboard, shell, Tray, nativeImage, powerSaveBlocker, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -32,6 +32,7 @@ const { createPhoneCalls } = require('./phoneCalls');
 const { waitingNotice, limitNotice } = require('./phoneNotice');
 const { createPhonePush } = require('./phonePush');
 const serverTranscripts = require('./serverTranscripts');
+const macPermissions = require('./macPermissions');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
@@ -872,6 +873,10 @@ const calls = {
   installAppUpdate: () => installAppUpdate(),
   restartForUpdate: () => restartForUpdate(),
   openUpdateLog: () => shell.openPath(UPDATE_LOG_FILE),
+  // Settings → Permissions (macPermissions.js): read only; the user turns them on in System Settings.
+  permissionInfo: () => macPermissions.permissionInfo(systemPreferences),
+  openPermissionPane: (which) => macPermissions.openPane(shell, which),
+  askMicrophone: () => systemPreferences.askForMediaAccess('microphone'),
   initial: () => ({ ui: ws.ui, home: os.homedir(), savedCount: ws.sessions.length, lang: I18n.language() }),
   folders: () => folderList(),
   addCategory: (name) => {
