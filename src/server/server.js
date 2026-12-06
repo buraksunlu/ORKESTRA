@@ -22,11 +22,13 @@ const { waitingNotice, limitNotice } = require('../main/phoneNotice');
 const { createScreenWatch } = require('./screenWatch');
 const { startQueueRunner } = require('./queueRunner');
 const projects = require('./projects');
+const transcripts = require('./transcripts');
 
 const PHONE_PORT = Number(process.env.ORKESTRA_PORT) || 7457;
 // The folder the projects are cloned into. Claude Code's "do you trust this folder?" is answered yes only inside it:
 // what is there was put there on purpose. Anywhere else the question waits, as on the Mac.
 const PROJECTS_ROOT = process.env.ORKESTRA_PROJECTS || path.join(os.homedir(), 'projects');
+const TRANSCRIPTS_ROOT = path.join(os.homedir(), '.claude', 'projects'); // where Claude Code keeps conversations
 // Only what the phone reads (theme, context warning, voice language); the rest of the window's preferences
 // (vault, keep awake, Mac notifications...) mean nothing here.
 const PREF_DEFAULTS = { theme: 'orkestra', warnCtx: 50, autoResume: true, voiceLanguage: 'auto', language: 'tr' };
@@ -156,6 +158,15 @@ function projectCalls(server) {
   };
 }
 
+// For the Mac's second brain (src/main/serverTranscripts.js): the conversation records, read only. The phone's
+// token already lets its holder drive Claude here, so these let it see nothing it could not see before.
+function transcriptCalls() {
+  return {
+    transcripts: () => transcripts.listTranscripts(TRANSCRIPTS_ROOT),
+    transcriptPart: (file, offset) => transcripts.readTranscriptPart(TRANSCRIPTS_ROOT, file, offset),
+  };
+}
+
 // A new session in one of the projects; Claude Code's trust question there is answered by trustIfAsked.
 function openProject(server, name) {
   const folder = projects.projectFolder(PROJECTS_ROOT, name);
@@ -180,7 +191,7 @@ async function startPhone(server) {
     answerPermission: (id, allow) => answerPermission(server, id, allow),
     voiceLanguage: () => server.pref('voiceLanguage'),
   });
-  const calls = { ...phoneCalls, ...projectCalls(server) };
+  const calls = { ...phoneCalls, ...projectCalls(server), ...transcriptCalls() };
   const phone = phoneServer.createPhoneServer({
     token: phoneServer.loadOrCreateToken(path.join(server.dataDir, 'phone-token')),
     calls,
