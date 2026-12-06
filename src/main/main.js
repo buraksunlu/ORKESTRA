@@ -31,6 +31,7 @@ const phoneServer = require('./phoneServer');
 const { createPhoneCalls } = require('./phoneCalls');
 const { waitingNotice, limitNotice } = require('./phoneNotice');
 const { createPhonePush } = require('./phonePush');
+const serverTranscripts = require('./serverTranscripts');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
@@ -303,20 +304,45 @@ function writeBrainState(progress) {
   fs.writeFileSync(BRAIN_STATE_FILE, JSON.stringify(progress));
 }
 
-// Writes Claude Code work not yet in a note into the vault's inbox, after any save already running.
-// onlyFiles: just these conversation records (one session's).
+// Where the conversation records of an Orkestra server (a VPS) are copied, to be saved into notes like the Mac's own.
+const SERVER_TRANSCRIPTS = path.join(DATA, 'server-transcripts');
+const SERVER_SAVE_EVERY_MS = 2 * 60 * 60 * 1000;
+
+// Copies what is new on the server, when <data>/server.json names one. Never fails: an unreachable server
+// (switched off, no Tailscale) only means its work waits for the next save. Resolves with the copies that grew.
+async function syncServerWork() {
+  const settings = serverTranscripts.readServerSettings(DATA);
+  if (!settings) return [];
+  const result = await serverTranscripts.syncServerTranscripts(settings, SERVER_TRANSCRIPTS);
+  if (result.error) console.log('[orkestra] server records not copied:', result.error);
+  return result.changed;
+}
+
+// Every two hours the server's new work goes into notes, as the Mac's own sessions do when they finish work.
+function startServerSaves() {
+  setInterval(async () => {
+    if (!pref('brainInbox')) return;
+    const changed = await syncServerWork();
+    if (changed.length) saveDayToBrain({ onlyFiles: changed, fromServer: true }).then(reportBackgroundSave);
+  }, SERVER_SAVE_EVERY_MS);
+}
+
+// Writes Claude Code work not yet in a note into the vault's inbox, after any save already running. A whole-day
+// save first copies the server's new work (syncServerWork).
+// onlyFiles: just these conversation records (one session's). fromServer: they were copied just now.
 // onProgress: told how many note calls are done, out of how many (the quit window's bar).
-function saveDayToBrain({ onlyFiles = null, onProgress = null } = {}) {
+function saveDayToBrain({ onlyFiles = null, onProgress = null, fromServer = false } = {}) {
   const settings = { vault: pref('brainVault'), inbox: pref('brainInbox'), rulesFile: pref('brainRules'), language: currentLanguage(), model: pref('brainModel') };
   const tools = {
     claude: mgr.ctx.claude,
     PATH: mgr.ctx.PATH,
     env: process.env,
     tmpDir: os.tmpdir(),
-    transcripts: allTranscripts.bind(null, path.join(os.homedir(), '.claude', 'projects')),
+    transcripts: () => [...allTranscripts(path.join(os.homedir(), '.claude', 'projects')), ...allTranscripts(SERVER_TRANSCRIPTS)],
     saveProgress: writeBrainState,
   };
-  const save = () => brainExport.saveDay(settings, tools, { progress: readBrainState(), onlyFiles, signal: brainStopper.signal, onProgress }).catch((error) => ({ error: error.message }));
+  const copyServerWork = onlyFiles || fromServer ? Promise.resolve() : syncServerWork();
+  const save = () => copyServerWork.then(() => brainExport.saveDay(settings, tools, { progress: readBrainState(), onlyFiles, signal: brainStopper.signal, onProgress })).catch((error) => ({ error: error.message }));
   const result = brainQueue.then(save);
   brainQueue = result;
   return result;
@@ -1286,6 +1312,7 @@ app.whenReady().then(() => {
   setInterval(updateTray, 30000); // a 5h window that has reset drops its number
   // The vault's evening round, when its own scheduled task missed it (eveningRound.js decides with the vault).
   startUpdateChecks();
+  startServerSaves();
   eveningRound.startRoundChecks({
     vault: () => pref('brainVault'),
     limits: () => mgr.limits,
