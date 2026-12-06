@@ -104,6 +104,70 @@ A copy built this way updates from its source folder: when the folder has new co
 
 ---
 
+## 📱 Your sessions, everywhere
+
+<p align="center">
+  <img src="docs/images/everywhere.svg" width="100%" alt="How the parts fit: Orkestra on the Mac and an optional Orkestra server both run Claude Code sessions; the phone app reaches either one over a private Tailscale network; the work of both ends up as notes in a second-brain vault on the Mac">
+</p>
+
+ORKESTRA is three pieces that work alone or together:
+
+- **The Mac app** runs your sessions and is where focused work happens.
+- **The phone app** is a web app you add to your Home Screen. It shows the sessions of your Mac, or of your server, as chats. Nothing to install from a store.
+- **The server** (optional) is the same ORKESTRA without a window, for a small Linux VPS. Sessions, queues and limit waits keep going there while your Mac is closed, and their work still reaches your notes.
+
+<p align="center">
+  <img src="docs/images/phone-app.svg" width="100%" alt="Three phone screens: the session list with one session done, one waiting for a permission with Allow and Deny, and one working; a session's chat with a permission card, queued jobs and a voice message being recorded; and cloning a GitHub repository to open a new session in it">
+</p>
+<p align="center"><sub>Illustration with sample sessions.</sub></p>
+
+| On the phone | |
+|:---:|---|
+| 👀 **Follow** | Every session as a chat: Claude's replies in Markdown, one quiet line per tool, live state, model and context %. |
+| ✅ **Answer** | Permission prompts with **Allow / Deny**, pressed only after checking the dialog is really on the session's screen. |
+| ✍️ **Send** | A prompt goes out at once, or into the queue when Claude is busy. Switch model and effort, `/clear` or `/compact`. |
+| ≡ **Queue** | The desktop's queue in full: reorder, edit, wait for a time or the limit reset, switch the model first, pause. |
+| 🎙 **Speak** | Record a voice message; whisper.cpp writes it out on your own Mac or server, you correct it and send. The audio never leaves your machines. |
+| ＋ **Start** | A new session in any project, with its branch and last commit. On a server, paste a GitHub link to clone a repo and open a session in it. |
+| 🔔 **Get notified** | On the lock screen when a session is done or needs you (iPhone: iOS 16.4+, from the Home Screen app). |
+
+<details>
+<summary><b>📲 Pair your phone with the Mac</b></summary>
+
+<br>
+
+1. Install [Tailscale](https://tailscale.com) on the Mac and on the phone, signed in to the same account. It is a private network between your own devices; ORKESTRA listens only inside it.
+2. In **⚙ Settings → Phone**, turn on **Control from the phone**, copy the command shown and run it once in Terminal (`tailscale serve`, so the phone gets an `https://<your-mac>.<tailnet>.ts.net` address).
+3. Copy the pairing link and open it on the phone. On an iPhone with the same Apple account, the clipboard carries over: paste it into Safari.
+4. **Share → Add to Home Screen**, open it from there and tap 🔔 to allow notifications.
+
+The Mac has to be on and awake for its sessions to answer; the server does not have this limit. **Reset pairing** in Settings makes a new code and signs every paired phone out.
+
+</details>
+
+<details>
+<summary><b>☁️ Run an ORKESTRA server</b></summary>
+
+<br>
+
+Any small Linux machine works; two cores and 2 GB of memory carry a few sessions. It needs Node.js 22, git, the `claude` command logged in, and Tailscale on the same account as your phone.
+
+```bash
+git clone https://github.com/buraksunlu/ORKESTRA.git ~/orkestra
+cd ~/orkestra && npm install
+node src/server/server.js        # better: a systemd service, so it starts with the machine
+tailscale serve --bg 7457        # the phone app at https://<server>.<tailnet>.ts.net
+```
+
+- **Pair the phone** with `https://<server>.<tailnet>.ts.net/pair?token=<token>`; the token is in `~/.local/share/orkestra/phone-token` (or `$ORKESTRA_DATA`).
+- **Projects** live in `~/projects`. The phone lists them and can clone a GitHub repo there; for private repos, log the server in once with `gh auth login`.
+- **Notes from the server's work.** Put `{ "url": "https://<server>.<tailnet>.ts.net", "token": "<token>" }` into `~/Library/Application Support/Orkestra/server.json` on the Mac. Every two hours, and whenever you save the day 🧠, the Mac copies only the new part of the server's conversations, so the second brain covers both.
+- **Update** with `git pull` and a restart of the service.
+
+</details>
+
+---
+
 ## ✨ Features
 
 <table>
