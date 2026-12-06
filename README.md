@@ -20,7 +20,7 @@ even while your Mac sleeps and a small server of your own keeps the work going.
 [Install](#-install) · [Quick start](#-quick-start) · [Everywhere](#-your-sessions-everywhere) · [Features](#-features) · [Shortcuts](#%EF%B8%8F-shortcuts) · [How it works](#%EF%B8%8F-how-it-works)
 
 ```bash
-brew install --cask buraksunlu/orkestra/orkestra
+brew tap buraksunlu/orkestra && brew trust buraksunlu/orkestra && brew install --cask orkestra
 ```
 
 </div>
@@ -65,7 +65,9 @@ It runs on your own machines with your own `claude` install. It never touches `~
 **You need:** a Mac with Apple Silicon · [Homebrew](https://brew.sh) · the `claude` command, installed and logged in.
 
 ```bash
-brew install --cask buraksunlu/orkestra/orkestra
+brew tap buraksunlu/orkestra      # add ORKESTRA's own Homebrew tap
+brew trust buraksunlu/orkestra    # Homebrew loads a tap from outside its own list only once you trust it
+brew install --cask orkestra
 ```
 
 - **First launch.** ORKESTRA is signed with its own certificate but not notarized by Apple, so the first time macOS says it cannot check the app. Open **System Settings → Privacy & Security** and click **Open Anyway**. Once.
