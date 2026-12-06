@@ -170,11 +170,18 @@ function askClaude({ claude, PATH, env, prompt, cwd, model, signal }) {
     let err = '';
     const stop = () => child.kill();
     const timer = setTimeout(stop, CALL_TIMEOUT_MS);
-    if (signal) signal.addEventListener('abort', stop, { once: true });
     const finish = () => {
       clearTimeout(timer);
-      if (signal) signal.removeEventListener('abort', stop);
+      if (signal) signal.removeEventListener('abort', stopForQuit);
     };
+    // Quitting does not wait for the call to wind down: a process that lingers after the kill, or leaves a child
+    // holding its output open, would hold up the quit until it ends on its own.
+    const stopForQuit = () => {
+      stop();
+      finish();
+      reject(new Error('stopped'));
+    };
+    if (signal) signal.addEventListener('abort', stopForQuit, { once: true });
     child.stdout.on('data', (data) => (out += data));
     child.stderr.on('data', (data) => (err += data));
     child.on('error', (error) => {
