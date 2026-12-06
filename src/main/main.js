@@ -33,6 +33,7 @@ const { waitingNotice, limitNotice } = require('./phoneNotice');
 const { createPhonePush } = require('./phonePush');
 const serverTranscripts = require('./serverTranscripts');
 const macPermissions = require('./macPermissions');
+const projects = require('./projects');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
@@ -54,6 +55,8 @@ if (process.env.ORKESTRA_SNAPSHOT) {
 const DATA = process.env.ORKESTRA_DATA || app.getPath('userData');
 const WS_FILE = path.join(DATA, 'workspace.json');
 const PROJECTS_DIR = path.join(os.homedir(), 'Projects');
+// The window's calls the phone may run besides phoneCalls.js: its Projects page (list, new session).
+const PHONE_PROJECT_CALLS = ['projects', 'openProject'];
 
 let win = null;
 let mgr = null;
@@ -714,6 +717,7 @@ function stateSnapshot() {
   snap.lang = I18n.language();
   snap.appUpdate = appUpdateStatus;
   snap.build = installedBuild;
+  snap.projectsFolder = PROJECTS_DIR.replace(os.homedir(), '~'); // the phone's Projects page (projects.js)
   return snap;
 }
 
@@ -769,7 +773,7 @@ async function startPhone() {
   const server = phoneServer.createPhoneServer({
     token: phoneServer.loadOrCreateToken(PHONE_TOKEN_FILE),
     calls,
-    allowedCalls: new Set(Object.keys(phoneCalls)), // what the phone may run (phoneCalls.js)
+    allowedCalls: new Set([...Object.keys(phoneCalls), ...PHONE_PROJECT_CALLS]), // what the phone may run (phoneCalls.js)
     // The window's icons.js is shared too; all of these are the app's open source, no data in them.
     staticFolders: { '/shared/': path.join(__dirname, '../shared'), '/renderer/': path.join(__dirname, '../renderer'), '/': path.join(__dirname, '../phone') },
     snapshot: () => stateSnapshot(),
@@ -873,6 +877,14 @@ const calls = {
   installAppUpdate: () => installAppUpdate(),
   restartForUpdate: () => restartForUpdate(),
   openUpdateLog: () => shell.openPath(UPDATE_LOG_FILE),
+  // The phone's Projects page: the folders in ~/Projects, and a new session in one. No cloning here: Claude Code
+  // asks whether to trust a new folder in the window, where the phone cannot answer.
+  projects: () => projects.listProjects(PROJECTS_DIR, mgr.list()),
+  openProject: (name) => {
+    const folder = projects.projectFolder(PROJECTS_DIR, name);
+    if (!folder) return { ok: false, reason: translate('Proje bulunamadı: {name}', { name }) };
+    return { ok: true, id: calls.newSession({ cwd: folder }) };
+  },
   // Settings → Permissions (macPermissions.js): read only; the user turns them on in System Settings.
   permissionInfo: () => macPermissions.permissionInfo(systemPreferences),
   openPermissionPane: (which) => macPermissions.openPane(shell, which),

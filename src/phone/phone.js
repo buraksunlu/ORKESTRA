@@ -23,8 +23,9 @@ const app = {
   openId: null, // the session whose chat is on screen
   connected: false,
   paired: true,
-  projectsFolder: null, // a server's projects folder; set, the list offers its Projects page (projects.js)
+  projectsFolder: null, // the host's projects folder; set, the list offers its Projects page (projects.js)
   host: 'mac', // 'server' when the app talks to a server without a window
+  canClone: false, // the server clones GitHub repositories from the Projects page; the Mac does not
 };
 
 // The list's filter chips: id, label and which states each one keeps.
@@ -143,6 +144,7 @@ function onState(snapshot) {
   app.limits = snapshot.limits || null;
   app.projectsFolder = snapshot.projectsFolder || null;
   app.host = snapshot.host || 'mac';
+  app.canClone = !!snapshot.canClone;
   if (snapshot.prefs && typeof snapshot.prefs.warnCtx === 'number') app.warnCtx = snapshot.prefs.warnCtx;
   renderList();
   if (app.openId) chatOnState();

@@ -1,7 +1,8 @@
 'use strict';
-// The projects folder of a server without a window (~/projects): what is in it, cloning a GitHub repository into it,
-// and opening a session in one of its projects. The phone's Projects page (src/phone/projects.js) uses these. Only
-// github.com links over https are cloned, and only straight into the folder, so a link can never write elsewhere.
+// A projects folder (the Mac's ~/Projects, a server's ~/projects): what is in it, finding a project by name, and
+// cloning a GitHub repository into it (the server only). The phone's Projects page (src/phone/projects.js) uses
+// these. Only github.com links over https are cloned, and only straight into the folder, so a link can never write
+// elsewhere. Plain Node, no Electron.
 const fs = require('fs');
 const path = require('path');
 const { execFile, spawn } = require('child_process');

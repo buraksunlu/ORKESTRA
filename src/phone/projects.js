@@ -1,8 +1,8 @@
 'use strict';
-// The Projects pages, shown only when the phone talks to a server without a window (src/server/projects.js):
-// #/projects lists the projects in the server's projects folder, each with its branch, open sessions and last
-// commit, and opens a new session in one; #/clone clones a GitHub repository into the folder, showing git's
-// output as it comes, then opens a session in it. Loaded last; uses app, el, $, call, showToast and shortAgo from
+// The Projects pages, the phone's way to a new session (src/main/projects.js): the list header's + opens
+// #/projects, the projects in the Mac's ~/Projects or a server's ~/projects, each with its branch, open sessions
+// and last commit, and opens a new session in one. On a server, #/clone also clones a GitHub repository into the
+// folder, showing git's output as it comes, then opens a session in it. Loaded last; uses app, el, $, call, showToast and shortAgo from
 // phone.js and setIcon from icons.js.
 
 Object.assign(ICON_PATHS, {
@@ -19,10 +19,10 @@ const projectsState = {
   pollTimer: null,
 };
 
-// The list header's button to the Projects page.
+// The list header's + : a new session, through the Projects page.
 function projectsButton() {
-  const button = setIcon(el('button', 'bell'), 'folder');
-  button.setAttribute('aria-label', translate('Projeler'));
+  const button = setIcon(el('button', 'bell'), 'plus');
+  button.setAttribute('aria-label', translate('Yeni oturum'));
   button.onclick = () => (location.hash = '#/projects');
   return button;
 }
@@ -50,9 +50,12 @@ function renderProjectsPage() {
   const screen = $('#projects-screen');
   screen.textContent = '';
   const top = el('div', 'page-top');
-  const clone = setIcon(el('button', 'page-action'), 'download', translate('Klonla'));
-  clone.onclick = () => (location.hash = '#/clone');
-  top.append(pageBack(translate('Oturumlar'), ''), clone);
+  top.appendChild(pageBack(translate('Oturumlar'), ''));
+  if (app.canClone) {
+    const clone = setIcon(el('button', 'page-action'), 'download', translate('Klonla'));
+    clone.onclick = () => (location.hash = '#/clone');
+    top.appendChild(clone);
+  }
   const rows = el('div', 'rows');
   rows.id = 'project-rows';
   screen.append(top, el('h1', 'page-title', translate('Projeler')), projectSearch(), rows);
@@ -90,7 +93,7 @@ function fillProjectRows() {
   if (!projectsState.list) return;
   const wanted = projectsState.search.trim().toLowerCase();
   const shown = projectsState.list.filter((project) => project.name.toLowerCase().includes(wanted));
-  if (!projectsState.list.length) rows.appendChild(el('div', 'empty', translate('Henüz proje yok. Klonla ile GitHub’dan bir repo ekle.')));
+  if (!projectsState.list.length) rows.appendChild(el('div', 'empty', app.canClone ? translate('Henüz proje yok. Klonla ile GitHub’dan bir repo ekle.') : translate('Bu klasörde proje yok.')));
   for (const project of shown) rows.appendChild(projectRow(project));
   rows.appendChild(el('div', 'project-foot', translate('{folder} klasöründekiler', { folder: app.projectsFolder })));
 }

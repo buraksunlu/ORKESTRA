@@ -21,7 +21,7 @@ const { createPhonePush } = require('../main/phonePush');
 const { waitingNotice, limitNotice } = require('../main/phoneNotice');
 const { createScreenWatch } = require('./screenWatch');
 const { startQueueRunner } = require('./queueRunner');
-const projects = require('./projects');
+const projects = require('../main/projects');
 const transcripts = require('./transcripts');
 
 const PHONE_PORT = Number(process.env.ORKESTRA_PORT) || 7457;
@@ -73,6 +73,7 @@ function snapshot(server) {
   snap.spaces = [];
   snap.projectsFolder = PROJECTS_ROOT.replace(os.homedir(), '~'); // the phone shows its Projects page when this is set
   snap.host = 'server';
+  snap.canClone = true;
   return snap;
 }
 

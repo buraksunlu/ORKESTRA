@@ -1,12 +1,12 @@
 'use strict';
-// The server's projects folder (src/server/projects.js): which links may be cloned, git's progress output as the
+// A projects folder (src/main/projects.js): which links may be cloned, git's progress output as the
 // phone shows it, and that a project is named, never given as a path.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { parseGithubLink, outputLines, projectFolder, createCloner, listProjects } = require('../src/server/projects');
+const { parseGithubLink, outputLines, projectFolder, createCloner, listProjects } = require('../src/main/projects');
 
 test('github links in their usual forms become an https clone url', () => {
   const expected = { url: 'https://github.com/someone/weekboard.git', name: 'weekboard' };
