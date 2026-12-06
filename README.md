@@ -251,6 +251,26 @@ The whole interface, menus and notifications in both languages, following your m
 
 </td>
 </tr>
+<tr>
+<td valign="top">
+
+### 📱 Phone app
+Every session as a chat on your phone: answer permissions, send prompts, queue jobs, start new sessions. [More ↑](#-your-sessions-everywhere)
+
+</td>
+<td valign="top">
+
+### 🎙 Voice
+Press <kbd>⌘⇧R</kbd> and talk; whisper.cpp types it into the prompt, on your own Mac. A level meter shows the mic hears you.
+
+</td>
+<td valign="top">
+
+### 🧠 Second brain
+Your work becomes one note per project per day in your vault, and new sessions start knowing the project.
+
+</td>
+</tr>
 </table>
 
 ### All features in detail
@@ -342,6 +362,17 @@ Run several agents on one project, each in its own git worktree and branch.
 
 </details>
 
+<details>
+<summary><b>🎙 Voice, permissions and updates</b></summary>
+
+<br>
+
+- **Voice input.** The mic button on a pane's bar, or <kbd>⌘⇧R</kbd> for the focused pane, records; press again and the text is typed into that session's prompt without Enter, so you can read and correct it first. <kbd>Esc</kbd> drops the recording. While recording, four bars on the button show how loud the mic hears you, its tooltip names the mic in use, and a mic that hears nothing at all is reported. It needs `brew install whisper-cpp` and a whisper model in `~/Library/Application Support/Orkestra/whisper/`. The model is told the names of your sessions and words like *commit*, *push* or *deploy*, so they come out right. The audio never leaves the Mac.
+- **Permissions (⚙ Settings → Permissions).** Shows whether ORKESTRA has Full Disk Access and the microphone, and opens the right System Settings pane. Claude sessions run inside ORKESTRA, so with Full Disk Access macOS stops asking about the Desktop, Documents and Photos every time a session looks there.
+- **Updates (⚙ Settings → Update).** A Homebrew install checks GitHub Releases a few times a day; a build from source watches its source folder. Either way the bottom bar says when there is something new, and **Update** installs it in the background and restarts once no session is working or asking. Every release is signed with the same certificate, so macOS keeps the permissions you gave.
+
+</details>
+
 ---
 
 ## ⌨️ Shortcuts
@@ -374,6 +405,7 @@ Run several agents on one project, each in its own git worktree and branch.
 | <kbd>⌘⇧D</kbd> | Changes (diff) |
 | <kbd>⌘⇧M</kbd> | Model and effort |
 | <kbd>⌘⇧B</kbd> | Bulk message |
+| <kbd>⌘⇧R</kbd> | Voice input (again: to text) |
 | <kbd>⌘+</kbd> <kbd>⌘-</kbd> <kbd>⌘0</kbd> | Font size of the pane |
 | <kbd>⇧Enter</kbd> | New line in Claude |
 
@@ -403,15 +435,21 @@ flowchart LR
     PTY["claude --session-id …<br/>--settings …<br/>one per pane"]
     HOOK["hook.sh<br/>hooks + status line"]
     INBOX[("inbox/<br/>one JSON per event")]
+    PHONE["📱 phone app<br/>(web app, Home Screen)"]
+    VAULT[("🧠 vault<br/>notes per project")]
     UI <-->|node-pty| PTY
     PTY -->|events| HOOK
     HOOK --> INBOX
     INBOX -->|state, context %, limits| UI
+    UI <-->|"https over Tailscale<br/>live state, calls, Web Push"| PHONE
+    PTY -.->|"conversation records<br/>claude -p, Haiku"| VAULT
 ```
 
 - Each pane is a real `claude --session-id <id> --settings <own settings>` process driven through `node-pty` and rendered with `xterm.js`, so Claude Code's full-screen UI works as-is.
 - State (done, waiting for permission, background work running, context %, limits) is read from Claude Code's hooks and status line output, which a small script writes into an inbox under `~/Library/Application Support/Orkestra/`.
 - Pane layout, workspaces, queues and categories are saved to disk, so you pick up where you left off after a restart.
+- The phone app is plain HTML and JavaScript served by ORKESTRA itself on `127.0.0.1:7457`; `tailscale serve` makes it reachable, over https, from your own devices only. A pairing token kept in a cookie lets a phone in; the list stays live through Server-Sent Events, and notifications go out with Web Push.
+- The server (`src/server`) is the same session manager, hooks and phone app without Electron, plus the two jobs the window does there: sending queued jobs and reading the terminal to check a permission dialog before Allow / Deny.
 
 ## 🛠 Development
 
@@ -421,9 +459,12 @@ npm start            # run in development mode
 npm test             # unit tests
 npm run e2e          # hook / status line / resume / bulk message test with a real claude (haiku, a few cents)
 ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron test/e2e/remote-e2e.js   # Remote Control on/off test
-npm run install-app  # package, ad-hoc sign, copy to /Applications/Orkestra.app
+npm run install-app  # package, sign, copy to /Applications/Orkestra.app
 npm run icon         # build the app icon and menu bar icon from build/logo-source.jpg
+npm run release -- 0.3.0   # tag a version; CI builds, signs and publishes it, then the Homebrew cask follows
 ```
+
+Releases are built by `.github/workflows/release.yml` on a tag, signed with ORKESTRA's own certificate (kept in the repository's secrets) and published on GitHub Releases; the cask lives in [homebrew-orkestra](https://github.com/buraksunlu/homebrew-orkestra). A local build uses the same certificate when it is in the keychain, else another code-signing one, else an ad-hoc signature.
 
 Data lives in `~/Library/Application Support/Orkestra/` (`workspace.json`, `hook.sh`, `claude-settings.json`, `inbox/`). While developing, set `ORKESTRA_DATA=/other/folder` to use a separate data directory.
 
