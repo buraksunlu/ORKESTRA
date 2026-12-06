@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560" role="img" aria-label="How the parts fit: Orkestra on the Mac and an optional Orkestra server both run Claude Code sessions; the phone app reaches either one over a private Tailscale network; the work of both ends up as notes in a second-brain vault on the Mac">
+  <!-- Diagram of Orkestra's parts for the README: Mac, phone, server and second brain. Sample names only. -->
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+      .text { fill: #e2e0ee; }
+      .text2 { fill: #b0abc4; }
+      .muted { fill: #857f9b; }
+      .accent { fill: #a28fff; }
+      .link { fill: none; stroke: #a28fff; stroke-width: 2; stroke-dasharray: 7 7; }
+      .flow { fill: none; stroke: #85df5e; stroke-width: 2; stroke-dasharray: 7 7; }
+    </style>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1630"/>
+      <stop offset="1" stop-color="#0d0c12"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".5"/>
+    </filter>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#85df5e"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="560" rx="18" fill="url(#backdrop)"/>
+
+  <!-- links over the private network: drawn first, under the boxes; the dashes move -->
+  <path class="link" d="M430 170 C 500 170, 520 140, 578 140">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+  <path class="link" d="M850 170 C 780 170, 760 140, 702 140">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+  <rect x="452" y="182" width="96" height="24" rx="12" fill="#2a2440"/>
+  <text x="500" y="198" class="sans accent" font-size="12" font-weight="600" text-anchor="middle">Tailscale</text>
+  <rect x="732" y="182" width="96" height="24" rx="12" fill="#2a2440"/>
+  <text x="780" y="198" class="sans accent" font-size="12" font-weight="600" text-anchor="middle">Tailscale</text>
+
+  <!-- work flowing into the second brain -->
+  <path class="flow" d="M250 380 C 250 430, 330 446, 466 452" marker-end="url(#arrowGreen)">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.4s" repeatCount="indefinite"/>
+  </path>
+  <path class="flow" d="M1030 374 C 1030 430, 950 446, 814 452" marker-end="url(#arrowGreen)">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.4s" repeatCount="indefinite"/>
+  </path>
+  <text x="246" y="482" class="sans muted" font-size="12.5">your conversations</text>
+  <text x="1034" y="482" class="sans muted" font-size="12.5" text-anchor="end">server transcripts, synced</text>
+
+  <!-- ================= the Mac ================= -->
+  <g filter="url(#shadow)">
+    <rect x="70" y="56" width="360" height="232" rx="14" fill="#15141c" stroke="#2f2b3d" stroke-width="2"/>
+    <path d="M40 288 H460 L440 306 H60 Z" fill="#221f2e" stroke="#2f2b3d" stroke-width="2"/>
+  </g>
+  <rect x="84" y="70" width="332" height="204" rx="8" fill="#0d0c12"/>
+  <!-- the window: a sidebar and three panes -->
+  <rect x="92" y="78" width="80" height="188" rx="5" fill="#15141c"/>
+  <rect x="98" y="88" width="68" height="20" rx="4" fill="#1c1a25" stroke="#85df5e"/>
+  <rect x="98" y="114" width="68" height="20" rx="4" fill="#1c1a25" stroke="#f2a86a"/>
+  <rect x="98" y="140" width="68" height="20" rx="4" fill="#1c1a25" stroke="#f1c655" stroke-opacity=".6"/>
+  <rect x="98" y="166" width="68" height="20" rx="4" fill="#1c1a25"/>
+  <rect x="180" y="78" width="118" height="188" rx="5" fill="#15141c" stroke="#85df5e" stroke-opacity=".7"/>
+  <rect x="304" y="78" width="104" height="90" rx="5" fill="#15141c" stroke="#f2a86a" stroke-opacity=".8"/>
+  <rect x="304" y="176" width="104" height="90" rx="5" fill="#15141c"/>
+  <g fill="#38334a">
+    <rect x="190" y="92" width="80" height="5" rx="2.5"/><rect x="190" y="104" width="96" height="5" rx="2.5"/>
+    <rect x="190" y="116" width="60" height="5" rx="2.5"/><rect x="190" y="136" width="88" height="5" rx="2.5"/>
+    <rect x="314" y="92" width="70" height="5" rx="2.5"/><rect x="314" y="104" width="84" height="5" rx="2.5"/>
+    <rect x="314" y="190" width="76" height="5" rx="2.5"/><rect x="314" y="202" width="56" height="5" rx="2.5"/>
+  </g>
+  <text x="250" y="342" class="sans text" font-size="17" font-weight="700" text-anchor="middle">Orkestra on your Mac</text>
+  <text x="250" y="364" class="sans muted" font-size="13" text-anchor="middle">every session side by side, in one window</text>
+
+  <!-- ================= the phone ================= -->
+  <g filter="url(#shadow)">
+    <rect x="580" y="40" width="120" height="236" rx="22" fill="#08070b" stroke="#2f2b3d" stroke-width="2"/>
+  </g>
+  <rect x="586" y="46" width="108" height="224" rx="17" fill="#0d0c12"/>
+  <rect x="622" y="52" width="36" height="9" rx="4.5" fill="#000"/>
+  <text x="598" y="86" class="sans text" font-size="11" font-weight="700">Sessions</text>
+  <circle cx="606" cy="106" r="8" fill="#1c1a25" stroke="#85df5e" stroke-width="1.5"/>
+  <rect x="620" y="102" width="54" height="5" rx="2.5" fill="#38334a"/>
+  <rect x="594" y="122" width="92" height="38" rx="7" fill="#15141c" stroke="#f2a86a"/>
+  <circle cx="606" cy="134" r="8" fill="#1c1a25" stroke="#f2a86a" stroke-width="1.5"/>
+  <rect x="620" y="130" width="50" height="5" rx="2.5" fill="#f2a86a" opacity=".7"/>
+  <rect x="620" y="146" width="26" height="9" rx="4.5" fill="#1f3a1b"/>
+  <rect x="650" y="146" width="26" height="9" rx="4.5" fill="#2e1718"/>
+  <circle cx="606" cy="178" r="8" fill="#1c1a25" stroke="#f1c655" stroke-width="1.5"/>
+  <rect x="620" y="174" width="44" height="5" rx="2.5" fill="#38334a"/>
+  <circle cx="606" cy="204" r="8" fill="#1c1a25" stroke="#38334a" stroke-width="1.5"/>
+  <rect x="620" y="200" width="58" height="5" rx="2.5" fill="#38334a"/>
+  <rect x="594" y="240" width="72" height="16" rx="8" fill="#1c1a25"/>
+  <circle cx="676" cy="248" r="8" fill="#a28fff"/>
+  <text x="640" y="306" class="sans text" font-size="17" font-weight="700" text-anchor="middle">Phone app</text>
+  <text x="640" y="328" class="sans muted" font-size="13" text-anchor="middle">follow, answer, start, speak</text>
+  <text x="640" y="346" class="sans muted" font-size="13" text-anchor="middle">push notifications on the lock screen</text>
+
+  <!-- ================= the server ================= -->
+  <g filter="url(#shadow)">
+    <rect x="850" y="70" width="360" height="226" rx="14" fill="#15141c" stroke="#2f2b3d" stroke-width="2"/>
+  </g>
+  <g>
+    <rect x="870" y="92" width="320" height="52" rx="8" fill="#1c1a25"/>
+    <circle cx="892" cy="118" r="5" fill="#85df5e"/>
+    <text x="908" y="123" class="mono text2" font-size="12.5">landing  · done</text>
+    <rect x="870" y="154" width="320" height="52" rx="8" fill="#1c1a25"/>
+    <circle cx="892" cy="180" r="5" fill="#f1c655">
+      <animate attributeName="opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="908" y="185" class="mono text2" font-size="12.5">app      · queue: 2 jobs</text>
+    <rect x="870" y="216" width="320" height="52" rx="8" fill="#1c1a25"/>
+    <circle cx="892" cy="242" r="5" fill="#a28fff"/>
+    <text x="908" y="247" class="mono text2" font-size="12.5">git clone github.com/…</text>
+  </g>
+  <text x="1030" y="336" class="sans text" font-size="17" font-weight="700" text-anchor="middle">Orkestra server (optional)</text>
+  <text x="1030" y="358" class="sans muted" font-size="13" text-anchor="middle">a small VPS that keeps working while the Mac sleeps</text>
+
+  <!-- ================= the second brain ================= -->
+  <g filter="url(#shadow)">
+    <rect x="470" y="404" width="340" height="122" rx="14" fill="#15141c" stroke="#85df5e" stroke-opacity=".5" stroke-width="2"/>
+  </g>
+  <text x="494" y="440" class="sans text" font-size="17" font-weight="700">🧠 Second brain</text>
+  <text x="494" y="464" class="sans muted" font-size="13">one note per project, per day, in your vault</text>
+  <rect x="494" y="480" width="92" height="28" rx="6" fill="#1c1a25"/>
+  <text x="540" y="499" class="mono text2" font-size="11.5" text-anchor="middle">Atlas.md</text>
+  <rect x="594" y="480" width="92" height="28" rx="6" fill="#1c1a25"/>
+  <text x="640" y="499" class="mono text2" font-size="11.5" text-anchor="middle">Backend.md</text>
+  <rect x="694" y="480" width="92" height="28" rx="6" fill="#1c1a25"/>
+  <text x="740" y="499" class="mono text2" font-size="11.5" text-anchor="middle">Landing.md</text>
+</svg>
