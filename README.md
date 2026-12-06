@@ -4,18 +4,24 @@
 
 # ORKESTRA
 
-**Conduct all your Claude Code sessions from one window.**
+**Conduct all your Claude Code sessions from one window, and from your pocket.**
 
 A macOS app that runs several [Claude Code](https://claude.com/claude-code) sessions side by side,<br>
-shows at a glance which one is done or waiting for you, and keeps queues, workspaces and limits in one place.
+shows at a glance which one is done or waiting for you, and lets you answer them from your phone,<br>
+even while your Mac sleeps and a small server of your own keeps the work going.
 
+![Release](https://img.shields.io/github/v/release/buraksunlu/ORKESTRA?color=a28fff&label=release)
+![Homebrew](https://img.shields.io/badge/brew-install%20--cask-fbb040?logo=homebrew&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-111?logo=apple&logoColor=white)
-![Electron](https://img.shields.io/badge/Electron-45-2b2e3a?logo=electron&logoColor=9feaf9)
-![Node.js](https://img.shields.io/badge/Node.js-22-2f6a31?logo=node.js&logoColor=white)
+![Phone](https://img.shields.io/badge/phone-iPhone%20%7C%20Android-85df5e)
 ![Claude Code](https://img.shields.io/badge/for-Claude%20Code-d97757)
 ![Languages](https://img.shields.io/badge/UI-Türkçe%20%7C%20English-5fb9ff)
 
-[Install](#-install) · [Quick start](#-quick-start) · [Features](#-features) · [Shortcuts](#%EF%B8%8F-shortcuts) · [How it works](#%EF%B8%8F-how-it-works)
+[Install](#-install) · [Quick start](#-quick-start) · [Everywhere](#-your-sessions-everywhere) · [Features](#-features) · [Shortcuts](#%EF%B8%8F-shortcuts) · [How it works](#%EF%B8%8F-how-it-works)
+
+```bash
+brew install --cask buraksunlu/orkestra/orkestra
+```
 
 </div>
 
@@ -30,34 +36,18 @@ shows at a glance which one is done or waiting for you, and keeps queues, worksp
 
 ## 🎼 Why
 
-Once you have 3-4 Claude Code sessions going, each one lives in its own terminal window.
+Claude Code is great at one task. Real work is four of them at once, and you are not always at your desk.
 
-<table>
-<tr>
-<th width="50%">😵 Without ORKESTRA</th>
-<th width="50%">🎼 With ORKESTRA</th>
-</tr>
-<tr>
-<td valign="top">
+| | The problem | What ORKESTRA does |
+|:---:|---|---|
+| 🪟 | **Window juggling.** Every session lives in its own terminal; you hop between them to see which one finished. | One window: every session in a list on the left, up to six real Claude Code terminals side by side on the right. |
+| ⏳ | **Silent waits.** A session sits for an hour on a permission prompt you never saw. | Rows glow green when done and orange when they need you, with Mac and phone notifications. Approve right from the row. |
+| 🚶 | **Away from the desk.** The work stops the moment you leave the Mac. | The phone app shows every session as a chat: answer permissions, send prompts, queue jobs, speak a message. |
+| 🌙 | **The lid closes.** The Mac sleeps and the agents stop. | An optional ORKESTRA server on a small VPS keeps sessions and queues running all night; the phone talks to it the same way. |
+| 🧱 | **Usage limits.** You hit the 5-hour limit at 2 a.m. and nothing goes on. | The session waits and continues by itself a minute after the reset; queued jobs can wait for it too. |
+| 🧠 | **Lost context.** Tomorrow nobody remembers what was decided today. | Your work becomes notes in your own vault every day, and new sessions start with the project's summary. |
 
-- You hop between windows to see which one finished.
-- A session sits for an hour on a permission prompt you never saw.
-- Every window repeats the same status line at the bottom.
-- You check your usage limit somewhere else.
-
-</td>
-<td valign="top">
-
-- **Left:** every session, with project, branch, changed-file count and state.
-- **Right:** the 1-6 sessions you pick, as real Claude Code terminals split side by side and stacked.
-- **Bottom:** one shared bar for account-wide info: 5h / 7d limits, total cost, clock.
-- **Glow and notifications:** you see what needs attention without reading anything.
-
-</td>
-</tr>
-</table>
-
-It runs only on your own Mac, with your own `claude` install. It never touches `~/.claude/settings.json` or your status line script; each session is started with its own `--settings`.
+It runs on your own machines with your own `claude` install. It never touches `~/.claude/settings.json` or your status line script; each session is started with its own `--settings`. The phone reaches your Mac or server only over your private Tailscale network: no cloud service in between, no account with us.
 
 ### Read the room in one look
 
@@ -72,17 +62,34 @@ It runs only on your own Mac, with your own `claude` install. It never touches `
 
 ## 📦 Install
 
-**You need:** macOS (the packaged app targets Apple Silicon) · Node.js 22 and npm · the `claude` command, installed and logged in.
+**You need:** a Mac with Apple Silicon · [Homebrew](https://brew.sh) · the `claude` command, installed and logged in.
 
 ```bash
-git clone https://github.com/buraksunlu/Orkestra.git
-cd Orkestra
-npm install
-npm start              # run in development mode
-npm run install-app    # or build, ad-hoc sign and install to /Applications/Orkestra.app
+brew install --cask buraksunlu/orkestra/orkestra
 ```
 
-`install-app` signs the app ad hoc, so no Apple developer account is needed. To update, quit ORKESTRA and run it again.
+- **First launch.** ORKESTRA is signed with its own certificate but not notarized by Apple, so the first time macOS says it cannot check the app. Open **System Settings → Privacy & Security** and click **Open Anyway**. Once.
+- **Updates, like any app.** When a new version is out, the bottom bar says **⬆ New version: v0.3.0**. Click it: Homebrew installs it in the background, and ORKESTRA restarts as soon as no session is working. Conversations pick up where they left off. (`brew upgrade --cask orkestra` works too.)
+- **One permission worth giving.** Turn on Full Disk Access for ORKESTRA (**⚙ Settings → Permissions** shows the state and opens the right pane). Claude sessions run inside ORKESTRA, so without it macOS keeps asking whenever a session touches your Desktop, Documents or Photos.
+
+<details>
+<summary><b>Build from source instead</b></summary>
+
+<br>
+
+Needs Node.js 22 and npm.
+
+```bash
+git clone https://github.com/buraksunlu/ORKESTRA.git
+cd ORKESTRA
+npm install
+npm start              # run in development mode
+npm run install-app    # or build, sign and install to /Applications/Orkestra.app
+```
+
+A copy built this way updates from its source folder: when the folder has new commits, the bar offers to rebuild and restart.
+
+</details>
 
 ## 🚀 Quick start
 
@@ -93,6 +100,7 @@ npm run install-app    # or build, ad-hoc sign and install to /Applications/Orke
 | **3** | Work on something else. When a session finishes or asks for permission you get a Mac notification and a Dock badge. |
 | **4** | Press <kbd>⌘J</kbd> to jump to the next session waiting for you. Approve or reject permissions right from its row with ✓ / ✕. |
 | **5** | Happy with the layout? Save it as a workspace with <kbd>⌘⇧S</kbd>, bring it back later with <kbd>⌘⌥1-9</kbd>. |
+| **6** | Leaving the desk? **⚙ Settings → Phone**: pair your phone once over Tailscale, add the page to the Home Screen and tap 🔔 for notifications. |
 
 ---
 
