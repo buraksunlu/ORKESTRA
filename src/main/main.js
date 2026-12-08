@@ -932,7 +932,7 @@ const calls = {
   },
   renameCategory: (id, name) => saveCatalog(catalog.renameCategory(ws.catalog, id, name)),
   deleteCategory: (id) => saveCatalog(catalog.deleteCategory(ws.catalog, id)),
-  moveCategory: (id, index) => saveCatalog(catalog.moveCategory(ws.catalog, id, index)),
+  placeCategory: (id, targetId, side) => saveCatalog(catalog.placeCategory(ws.catalog, id, targetId, side)),
   setCategory: (dir, catId) => saveCatalog(catalog.setCategory(ws.catalog, dir, catId)),
   // The sidebar's "make it a category": named after the project as the picker shows it. The home folder holds
   // every project, so a category there would take them all in; it is refused.

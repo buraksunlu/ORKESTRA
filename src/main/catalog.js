@@ -83,6 +83,18 @@ function moveCategory(c0, id, toIndex) {
   return c;
 }
 
+// A dragged category dropped on another one: it goes right before it, or right after it when `side` is 'after'.
+function placeCategory(c0, movedId, targetId, side) {
+  const c = clone(c0);
+  const ids = c.categories.map((category) => category.id);
+  const from = ids.indexOf(movedId);
+  let to = ids.indexOf(targetId);
+  if (from < 0 || to < 0 || movedId === targetId) return c;
+  if (side === 'after') to += 1;
+  if (from < to) to -= 1; // the category's own old place closes up first
+  return moveCategory(c, movedId, to);
+}
+
 // A category the last project has just left is deleted with it: an empty group has no use in the sidebar.
 // A category made empty on purpose (a new one in the picker) is kept, as no project left it.
 function setCategory(c0, p, catId) {
@@ -215,4 +227,4 @@ function categoryOf(c0, dir) {
   return entry ? entry.category : null;
 }
 
-module.exports = { categoryOf, categoryEntry, normalize, addCategory, categorize, renameCategory, deleteCategory, moveCategory, setCategory, addFolder, editItem, hide, sections };
+module.exports = { categoryOf, categoryEntry, normalize, addCategory, categorize, renameCategory, deleteCategory, moveCategory, placeCategory, setCategory, addFolder, editItem, hide, sections };

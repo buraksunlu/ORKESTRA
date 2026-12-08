@@ -44,6 +44,23 @@ test('rename and reorder categories', () => {
   assert.deepEqual(c.categories.map((k) => k.name), ['B', 'Alfa']);
 });
 
+test('a dragged category lands right before or right after another', () => {
+  let catalog = {};
+  const ids = [];
+  for (const name of ['A', 'B', 'C']) {
+    const added = C.addCategory(catalog, name);
+    catalog = added.catalog;
+    ids.push(added.id);
+  }
+  const names = (c) => c.categories.map((k) => k.name).join('');
+  assert.equal(names(C.placeCategory(catalog, ids[0], ids[2], 'after')), 'BCA');
+  assert.equal(names(C.placeCategory(catalog, ids[2], ids[0], 'before')), 'CAB');
+  assert.equal(names(C.placeCategory(catalog, ids[0], ids[1], 'after')), 'BAC');
+  assert.equal(names(C.placeCategory(catalog, ids[2], ids[1], 'before')), 'ACB');
+  assert.equal(names(C.placeCategory(catalog, ids[1], ids[1], 'after')), 'ABC');
+  assert.equal(names(C.placeCategory(catalog, 'gone', ids[0], 'before')), 'ABC');
+});
+
 test('edit a project path: moved folder shows at the new path only, keeps name and category', () => {
   let { catalog, id } = C.addCategory({}, 'İş');
   catalog = C.setCategory(catalog, `${P}/Gamma`, id);
