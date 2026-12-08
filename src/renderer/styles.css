@@ -418,6 +418,9 @@ select.input { appearance: auto; padding: 6px 8px; }
 .cat-toggle { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 20px; font: 10.5px var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: var(--r-control); padding: 0 4px 0 6px; cursor: pointer; }
 .cat-toggle:hover { color: var(--text); background: var(--panel-2); border-color: var(--line-strong); }
 .cat-toggle .icon { width: 12px; height: 12px; }
+.cat-add { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: var(--r-control); padding: 0; cursor: pointer; }
+.cat-add:hover { color: var(--text); background: var(--panel-2); border-color: var(--line-strong); }
+.cat-add .icon { width: 12px; height: 12px; }
 
 /* Header buttons hold a line icon (icons.js) and sometimes a number: centered side by side. */
 .pane-head .icon { width: 13px; height: 13px; }

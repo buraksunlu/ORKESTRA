@@ -3,8 +3,9 @@
 // session), and every session of that folder is listed inside it as a framed card. The card shows one session
 // until its button opens the rest; its header renames on a double or right click and reorders by dragging (onto
 // the top half of another card: before it, the bottom half: after it). A session dragged onto a card joins it, and
-// one dragged out of its card onto the rest of the list leaves it. Uses $, el, S, ork, toast, renderList, sessionRow, closeModelMenu,
-// modelMenu and dragId (app.js).
+// one dragged out of its card onto the rest of the list leaves it. The header's + opens a new session in the
+// category's project. Uses $, el, S, ork, toast, renderList, sessionRow, closeModelMenu, modelMenu, dragId,
+// pendingShow and showNew (app.js).
 
 const expandedCategories = new Set(JSON.parse(localStorage.getItem('expandedCategories') || '[]'));
 let draggedCategoryId = null;
@@ -43,6 +44,7 @@ function categoryHeader(group) {
   head.draggable = true;
   head.appendChild(el('span', 'cat-name', group.title));
   head.appendChild(categorySummary(group.items));
+  head.appendChild(categoryAddButton(group));
   if (group.items.length > 1) head.appendChild(categoryToggle(group));
   head.title = translate('Çift tık: yeniden adlandır · Sürükle: sırasını değiştir');
   head.ondblclick = () => categoryMenu(group, head);
@@ -73,6 +75,57 @@ function categorySummary(items) {
   if (counts.done) summary.appendChild(el('span', 'done', String(counts.done)));
   if (counts.running) summary.appendChild(el('span', 'running', String(counts.running)));
   return summary;
+}
+
+// + : a new session right away in the category's project, without the project picker.
+function categoryAddButton(group) {
+  const button = el('button', 'cat-add');
+  button.insertAdjacentHTML('beforeend', iconMarkup('plus')); // icons.js, static markup
+  button.title = translate('Bu projede yeni oturum');
+  button.onclick = (event) => {
+    event.stopPropagation();
+    openSessionInCategory(group);
+  };
+  button.ondblclick = (event) => event.stopPropagation(); // a double click on the header renames it
+  return button;
+}
+
+async function openSessionInCategory(group) {
+  const folder = categoryProjectFolder(group);
+  const id = folder ? await ork.call('newSession', { cwd: folder }) : null;
+  if (!id) return toast(translate('Klasör bulunamadı.'));
+  pendingShow = id; // app.js shows it once its first state arrives
+  if (S.byId.has(id)) {
+    pendingShow = null;
+    showNew(id);
+  }
+}
+
+// The project a category stands for: the one it is named after ("Kategori yap" names it after its project),
+// else the folder most of its sessions run in.
+function categoryProjectFolder(group) {
+  const wanted = group.title.trim().toLocaleLowerCase('tr');
+  const named = group.items.find((s) => folderName(s.cwd) === wanted);
+  if (named) return named.cwd;
+  return mostCommonFolder(group.items);
+}
+
+function folderName(folder) {
+  return folder.split('/').filter(Boolean).pop().toLocaleLowerCase('tr');
+}
+
+function mostCommonFolder(sessions) {
+  const counts = new Map();
+  for (const s of sessions) counts.set(s.cwd, (counts.get(s.cwd) || 0) + 1);
+  let best = null;
+  let bestCount = 0;
+  for (const [folder, count] of counts) {
+    if (count > bestCount) {
+      best = folder;
+      bestCount = count;
+    }
+  }
+  return best;
 }
 
 // "+2" with a down chevron opens the other sessions; an up chevron shows one again.
