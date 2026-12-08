@@ -18,8 +18,10 @@ function canPush() {
 }
 
 async function startNotifications() {
-  if (!canPush()) return;
+  if (!('serviceWorker' in navigator)) return;
+  // Registered even where notifications are not offered: it also keeps the "no connection" page (sw.js).
   const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  if (!canPush()) return;
   navigator.serviceWorker.addEventListener('message', (event) => {
     if (event.data && event.data.open) location.hash = event.data.open; // a tapped notification
   });

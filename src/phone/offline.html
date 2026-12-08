@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!-- What the phone app shows instead of a white page when Orkestra cannot be reached: the service worker (sw.js)
+     keeps this page and serves it when opening the app fails. Self-contained, as nothing else may load. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0c12">
+  <title>Orkestra</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d0c12; color: #e2e0ee; font: 15px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 28px calc(32px + env(safe-area-inset-bottom)); text-align: center; }
+    .mark { width: 76px; height: 76px; border-radius: 22px; display: grid; place-items: center; background: #1c1a25; box-shadow: inset 0 0 0 1px #2f2b3d; }
+    h1 { margin: 22px 0 6px; font-size: 22px; font-weight: 700; }
+    .lead { margin: 0; color: #b0abc4; }
+    ul { margin: 22px 0 0; padding: 0; list-style: none; width: 100%; max-width: 320px; text-align: left; }
+    li { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 12px; background: #15141c; color: #b0abc4; font-size: 14px; }
+    li + li { margin-top: 8px; }
+    li b { color: #e2e0ee; font-weight: 600; }
+    .dot { flex: none; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: #a28fff; }
+    button { margin-top: 26px; width: 100%; max-width: 320px; height: 48px; border: 0; border-radius: 14px; background: #a28fff; color: #0d0c12; font: 600 16px inherit; font-family: inherit; }
+    button:active { opacity: .8; }
+    .retry { margin-top: 12px; color: #615c78; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#f2a86a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8"/>
+        <path d="M5 12.5a10 10 0 0 1 3.2-2M14.3 10.2A10 10 0 0 1 19 12.5"/>
+        <path d="M8.5 16a5 5 0 0 1 7 0"/>
+        <path d="M12 20h.01"/>
+        <path d="M3 3l18 18"/>
+      </svg>
+    </div>
+    <h1 id="title">Bağlantı yok</h1>
+    <p class="lead" id="lead">Orkestra'ya şu an ulaşılamıyor.</p>
+    <ul>
+      <li><span class="dot"></span><span id="check-tailscale"><b>Tailscale</b> bu telefonda açık mı?</span></li>
+      <li><span class="dot"></span><span id="check-host"><b>Orkestra</b> Mac'te ya da sunucuda çalışıyor mu?</span></li>
+    </ul>
+    <button id="reload" type="button">↻ Yenile</button>
+    <div class="retry" id="retry">Kendiliğinden yeniden deniyor…</div>
+  </main>
+  <script>
+    'use strict';
+    // English unless the phone is in Turkish, as the app itself does before it hears from Orkestra.
+    const ENGLISH = {
+      title: 'No connection',
+      lead: 'Orkestra cannot be reached right now.',
+      'check-tailscale': 'Is <b>Tailscale</b> running on this phone?',
+      'check-host': 'Is <b>Orkestra</b> running on the Mac or the server?',
+      reload: '↻ Reload',
+      retry: 'Trying again by itself…',
+    };
+    const RETRY_MS = 10000;
+
+    if (!/^tr\b/i.test(navigator.language || '')) {
+      document.documentElement.lang = 'en';
+      for (const [id, text] of Object.entries(ENGLISH)) document.getElementById(id).innerHTML = text;
+    }
+
+    document.getElementById('reload').onclick = () => location.reload();
+
+    // Asks quietly every few seconds; once Orkestra answers again, the app opens by itself.
+    setInterval(async () => {
+      try {
+        const response = await fetch('/manifest.webmanifest', { cache: 'no-store' });
+        if (response.ok) location.reload();
+      } catch {}
+    }, RETRY_MS);
+  </script>
+</body>
+</html>
