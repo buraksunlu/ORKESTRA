@@ -1,7 +1,7 @@
 'use strict';
 // When a queued job may go out: turns "a day and a clock time" or "after the usage limit resets" into a time in ms,
-// and says such a time back in words. The queue window (flow.js) and the phone's queue (phone/queue.js) use it;
-// the tests load it under node.
+// and says such a time back in words. The queue window (flow.js) and the phone's queue (phone/queue.js) use it, and
+// the status bars for the weekly reset; the tests load it under node.
 
 const Schedule = (() => {
   // A minute after the reset, like the app's own "continue after the limit" job: the new window has surely begun.
@@ -58,6 +58,23 @@ const Schedule = (() => {
     return `${day} ${clock}`;
   }
 
+  // "bugün 14:00", "yarın 14:00", "Cum 14:00": when the weekly usage window resets, as the status bars show it.
+  // Within a week, so the weekday is enough.
+  function resetDayText(time, now = Date.now()) {
+    const clock = new Date(time).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
+    const days = daysAhead(time, now);
+    if (days === 0) return translate('bugün {time}', { time: clock });
+    if (days === 1) return translate('yarın {time}', { time: clock });
+    const weekday = new Date(time).toLocaleDateString(I18n.locale(), { weekday: 'short' });
+    return `${weekday} ${clock}`;
+  }
+
+  // "3g 4sa": the time left until the weekly reset.
+  function daysHoursLeft(time, now = Date.now()) {
+    const hoursLeft = Math.max(0, Math.round((time - now) / (60 * 60 * 1000)));
+    return translate('{days}g {hours}sa', { days: Math.floor(hoursLeft / 24), hours: hoursLeft % 24 });
+  }
+
   // A minute after the 5-hour usage window resets, from the limits Claude Code reports (resets_at is in
   // seconds). Null when that time is unknown or already past: there is nothing to wait for then.
   function afterReset(limits, now = Date.now()) {
@@ -68,7 +85,7 @@ const Schedule = (() => {
     return time;
   }
 
-  return { atClock, atDayClock, dayOf, daysAhead, whenText, afterReset };
+  return { atClock, atDayClock, dayOf, daysAhead, whenText, resetDayText, daysHoursLeft, afterReset };
 })();
 
 if (typeof module !== 'undefined') module.exports = Schedule;

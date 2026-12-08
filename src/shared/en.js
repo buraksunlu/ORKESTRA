@@ -22,6 +22,8 @@ const I18N_EN = {
   '{days} g': '{days} d',
   '{hours} sa {minutes} dk': '{hours} h {minutes} min',
   '{hours}sa {minutes}dk': '{hours}h {minutes}m',
+  '{days}g {hours}sa': '{days}d {hours}h',
+  'bugün {time}': 'today {time}',
   'komut': 'command',
   'ajan': 'agent',
   'iş': 'task',

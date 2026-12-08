@@ -405,8 +405,10 @@ function fiveHourLine() {
 function sevenDayLine() {
   const usageWindow = app.limits && app.limits.seven_day;
   if (!usageWindow || typeof usageWindow.used_percentage !== 'number') return el('span');
-  const reset = usageWindow.resets_at && usageWindow.resets_at * 1000 <= Date.now();
-  return limitLine(translate('7 gün'), reset ? 0 : Math.floor(usageWindow.used_percentage), '');
+  const resetsAt = usageWindow.resets_at ? usageWindow.resets_at * 1000 : null;
+  if (resetsAt && resetsAt <= Date.now()) return limitLine(translate('7 gün'), 0, '');
+  const note = resetsAt ? `↻ ${Schedule.resetDayText(resetsAt)} · ${Schedule.daysHoursLeft(resetsAt)}` : '';
+  return limitLine(translate('7 gün'), Math.floor(usageWindow.used_percentage), note);
 }
 
 // "↻ 19:40 · 2sa 10dk": when the window resets and how long until then.

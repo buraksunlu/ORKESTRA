@@ -175,3 +175,18 @@ test("queue: jobs wait while the project's disk is unplugged, and stay in the qu
   s.pty = null;
   clearTimeout(m._pending);
 });
+
+test('the weekly reset is said as a weekday and a clock time, with the days and hours left', () => {
+  global.I18n = { locale: () => 'tr-TR' };
+  global.translate = (text, values = {}) => text.replace(/\{(\w+)\}/g, (match, key) => values[key]);
+  try {
+    const now = new Date(2026, 11, 8, 15, 0).getTime(); // a Tuesday
+    assert.equal(Schedule.resetDayText(new Date(2026, 11, 8, 18, 0).getTime(), now), 'bugün 18:00');
+    assert.equal(Schedule.resetDayText(new Date(2026, 11, 9, 9, 30).getTime(), now), 'yarın 09:30');
+    assert.equal(Schedule.resetDayText(new Date(2026, 11, 11, 14, 0).getTime(), now), 'Cum 14:00');
+    assert.equal(Schedule.daysHoursLeft(new Date(2026, 11, 11, 19, 0).getTime(), now), '3g 4sa');
+  } finally {
+    delete global.I18n;
+    delete global.translate;
+  }
+});

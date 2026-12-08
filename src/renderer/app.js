@@ -1407,8 +1407,12 @@ function renderBar() {
   } else seg([span('dim', translate('5 saatlik limit: ilk mesajdan sonra görünür'))]);
   const seven = L.seven_day;
   if (seven && typeof seven.used_percentage === 'number') {
-    const p = seven.resets_at && seven.resets_at * 1000 <= Date.now() ? 0 : Math.floor(seven.used_percentage);
-    seg([span('dim', translate('7 gün')), meter(p), span(color(p), `${p}%`)]);
+    const resetsAt = seven.resets_at ? seven.resets_at * 1000 : null;
+    const reset = resetsAt && resetsAt <= Date.now();
+    const p = reset ? 0 : Math.floor(seven.used_percentage);
+    const parts = [span('dim', translate('7 gün')), meter(p), span(color(p), `${p}%`)];
+    if (resetsAt && !reset) parts.push(span('dim', `  ↻ ${Schedule.resetDayText(resetsAt)} (${Schedule.daysHoursLeft(resetsAt)})`));
+    seg(parts);
   }
   const cost = S.sessions.reduce((a, s) => a + ((s.status && s.status.cost) || 0), 0);
   seg([span('', `$${cost.toFixed(2)}`), span('dim', translate(' açık oturumlar'))]);
