@@ -2,8 +2,10 @@
 // What a new Claude Code session is told about its project: a short summary of the project's session note in
 // the second-brain vault (the note whose repo: names the session's repository), so it knows where the work
 // stands and which lessons fit the project without being asked. hook.sh hands it to Claude as SessionStart context. Only reads the vault.
+// A vault that ships its own card script (90-AI/scripts/session_card.py) makes the card itself; this file's summary is the fallback.
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { projectNotes, noteForDir } = require('./vaultProjects');
 const { projectDir, isInside, temporaryFolders } = require('./dayDigest');
 
@@ -12,6 +14,8 @@ const MAX_LINES = 60;
 // matched at their start; a note with none of them is summarized from its top instead.
 const SUMMARY_SECTIONS = ['Proje ne', 'Yarım kalan', 'Sıradaki', 'İlgili dersler', 'What the project is', 'Unfinished', 'Next step', 'Relevant lessons'];
 const UPDATED_FIELDS = ['son_guncelleme', 'updated'];
+const VAULT_CARD_SCRIPT = path.join('90-AI', 'scripts', 'session_card.py');
+const VAULT_CARD_TIMEOUT_MS = 5000;
 
 // A note's front matter fields and the text after it.
 function splitNote(text) {
@@ -59,11 +63,31 @@ function noteSummary(text, relativePath) {
   return [header, '', ...limitLines(lines)].join('\n').trim();
 }
 
+// The vault's own card for `cwd` ('' when it has no project there), or null when the vault has no card script
+// or the script failed, so the caller falls back to the summary below. The script stays silent inside an
+// Orkestra session (ORKESTRA_SESSION) so that a global hook does not add the same card twice; Orkestra asks it
+// from its own process, where that variable must not leak in.
+function vaultCard(cwd, vault, PATH) {
+  const script = path.join(vault, VAULT_CARD_SCRIPT);
+  if (!fs.existsSync(script)) return null;
+  const env = { ...process.env, PATH: PATH || process.env.PATH };
+  delete env.ORKESTRA_SESSION;
+  try {
+    const output = execFileSync('python3', [script], { input: JSON.stringify({ cwd }), env, encoding: 'utf8', timeout: VAULT_CARD_TIMEOUT_MS, stdio: ['pipe', 'pipe', 'ignore'] });
+    return output.trim();
+  } catch {
+    return null;
+  }
+}
+
 // The summary for a session opened in `cwd`, or '' when there is none: no vault, a session in the vault itself
 // or in a temporary folder, or no note naming the session's repository. (Tests pass their own `temporary`.)
-function contextFor(cwd, vault, temporary = temporaryFolders()) {
+// `PATH` is the login shell's, so python3 is found when the app was started from the Dock.
+function contextFor(cwd, vault, temporary = temporaryFolders(), PATH = '') {
   if (!vault || !cwd) return '';
   if (isInside(cwd, [vault, ...temporary])) return '';
+  const card = vaultCard(cwd, vault, PATH);
+  if (card !== null) return card;
   const note = noteForDir(projectDir(cwd), projectNotes(vault));
   if (!note) return '';
   let text = '';

@@ -74,6 +74,31 @@ test('a session in the repository gets its note summary; the vault itself, tempo
   assert.equal(contextFor(path.join(repo, 'src'), vault), '', 'by default temporary folders get nothing');
 });
 
+test('a vault with its own card script makes the card; a failing script falls back to the summary', () => {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-card-')));
+  const repo = path.join(base, 'Alpha');
+  const vault = path.join(base, 'Vault');
+  const scripts = path.join(vault, '90-AI', 'scripts');
+  fs.mkdirSync(repo, { recursive: true });
+  fs.mkdirSync(scripts, { recursive: true });
+  fs.mkdirSync(path.join(vault, 'Projects', 'Alpha'), { recursive: true });
+  fs.writeFileSync(path.join(vault, 'Projects', 'Alpha', 'Alpha – Session Note.md'), NOTE.replace('REPO', repo));
+  const scratchFolder = path.join(base, 'scratch');
+  const card = path.join(scripts, 'session_card.py');
+  // The fake card echoes the cwd it was given and whether ORKESTRA_SESSION leaked into its environment.
+  fs.writeFileSync(card, 'import json, os, sys\nprint("CARD", json.load(sys.stdin)["cwd"], os.environ.get("ORKESTRA_SESSION", "none"))\n');
+  process.env.ORKESTRA_SESSION = 'leak';
+  try {
+    assert.equal(contextFor(repo, vault, [scratchFolder]), `CARD ${repo} none`);
+  } finally {
+    delete process.env.ORKESTRA_SESSION;
+  }
+  fs.writeFileSync(card, 'print("")\n');
+  assert.equal(contextFor(repo, vault, [scratchFolder]), '', 'a script that knows no project there means no card');
+  fs.writeFileSync(card, 'raise SystemExit(1)\n');
+  assert.match(contextFor(repo, vault, [scratchFolder]), /A planner app/, 'a failing script falls back to the summary');
+});
+
 test('hook.sh prints the summary for startup and /clear only, and still forwards the event', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-hook-'));
   const hook = path.join(dir, 'hook.sh');

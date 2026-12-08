@@ -412,7 +412,7 @@ function sessionContextFile(id, cwd) {
   try {
     fs.rmSync(file, { force: true });
     if (!pref('brainContext')) return '';
-    const text = sessionContext.contextFor(cwd, pref('brainVault'));
+    const text = sessionContext.contextFor(cwd, pref('brainVault'), undefined, mgr && mgr.ctx.PATH);
     if (!text) return '';
     fs.mkdirSync(CONTEXT_DIR, { recursive: true });
     fs.writeFileSync(file, sessionContext.hookOutput(text));
