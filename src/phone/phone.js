@@ -27,11 +27,12 @@ const app = {
   host: 'mac', // 'server' when the app talks to a server without a window
   canClone: false, // the server clones GitHub repositories from the Projects page; the Mac does not
   mac: null, // { connected, since } when the server also shows the Mac's sessions (src/server/macLink.js)
-  place: 'all', // the place chip: 'all', 'mac' or 'server'
+  place: 'all', // the place bar's choice: 'all', 'mac' or 'server'
 };
 
-// The place chips, shown only when the list holds both the Mac's and the server's sessions.
+// The place bar's parts, shown only when the list holds both the Mac's and the server's sessions.
 const PLACES = [
+  { id: 'all', label: () => translate('Tümü') },
   { id: 'mac', label: () => 'Mac' },
   { id: 'server', label: () => translate('Sunucu') },
 ];
@@ -205,7 +206,9 @@ function renderList() {
   const screen = $('#list-screen');
   const keepFocus = document.activeElement && document.activeElement.id === 'search';
   screen.textContent = '';
-  screen.append(listHeader(), limitsCard(), searchBox(), filterChips());
+  screen.append(listHeader());
+  if (app.mac) screen.appendChild(placeBar());
+  screen.append(limitsCard(), searchBox(), filterChips());
   if (app.mac && !app.mac.connected) screen.appendChild(macBanner());
   screen.appendChild(sessionRows());
   if (keepFocus) $('#search').focus();
@@ -248,20 +251,32 @@ function filterChips() {
     };
     chips.appendChild(chip);
   }
-  if (app.mac) chips.append(el('span', 'chips-gap'), ...PLACES.map(placeChip));
   return chips;
 }
 
-// A second tap on the chosen place shows every place again.
-function placeChip(place) {
+// "Tümü | Mac 10 | Sunucu 1" under the title: which place's sessions the list shows.
+function placeBar() {
+  const bar = el('div', 'place-bar');
+  for (const place of PLACES) bar.appendChild(placeButton(place));
+  return bar;
+}
+
+// One part of the place bar, with how many sessions are there; the Mac's says so while it cannot be reached.
+function placeButton(place) {
   const macGone = place.id === 'mac' && !app.mac.connected;
-  const label = macGone ? translate('Mac · kapalı') : place.label();
-  const chip = el('button', `chip${place.id === app.place ? ' sel' : ''}${macGone ? ' off' : ''}`, label);
-  chip.onclick = () => {
-    app.place = app.place === place.id ? 'all' : place.id;
+  const button = el('button', `place${place.id === app.place ? ' sel' : ''}${macGone ? ' off' : ''}`);
+  const count = macGone ? translate('kapalı') : String(sessionsAt(place.id).length);
+  button.append(el('span', 'place-name', place.label()), el('span', 'place-count', count));
+  button.onclick = () => {
+    app.place = place.id;
     renderList();
   };
-  return chip;
+  return button;
+}
+
+function sessionsAt(placeId) {
+  if (placeId === 'all') return app.sessions;
+  return app.sessions.filter((s) => s.place === placeId);
 }
 
 // Over the list while the server cannot reach the Mac: the Mac's sessions below are as last seen.

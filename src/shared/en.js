@@ -808,7 +808,7 @@ const I18N_EN = {
   'Sunucu': 'Server',
   'Sunucu ve Mac bağlı': 'Server and Mac connected',
   'Sunucu bağlı · Mac kapalı': 'Server connected · Mac off',
-  'Mac · kapalı': 'Mac · off',
+  'Tümü': 'All',
   "Mac'e ulaşılamıyor · {time}": 'Mac out of reach · {time}',
   'Mac oturumları, Mac açılınca kaldığı yerden görünür. Sunucudakiler çalışmaya devam ediyor.': "The Mac's sessions show again, as they were, once the Mac is back. The server's keep working.",
   'yarın {time}': 'tomorrow {time}',

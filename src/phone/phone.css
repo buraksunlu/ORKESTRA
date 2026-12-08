@@ -30,8 +30,12 @@ button { cursor: pointer; }
 .chips { display: flex; gap: 6px; padding: 0 16px 10px; overflow-x: auto; }
 .chip { flex: none; height: 30px; padding: 0 13px; border: 0; border-radius: 15px; background: var(--panel-2); color: var(--muted); font-size: 13px; }
 .chip.sel { background: color-mix(in srgb, var(--accent) 24%, var(--panel)); color: var(--text); }
-.chip.off { color: var(--orange); }
-.chips-gap { flex: none; width: 1px; margin: 6px 4px; background: var(--line-strong); }
+.place-bar { display: flex; gap: 2px; margin: 0 16px 12px; padding: 3px; border-radius: 12px; background: var(--panel-2); }
+.place { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 14px; }
+.place.sel { background: color-mix(in srgb, var(--accent) 24%, var(--panel)); color: var(--text); font-weight: 600; }
+.place-count { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.place.sel .place-count { color: var(--muted); }
+.place.off .place-count { color: var(--orange); }
 
 .mac-banner { margin: 0 16px 10px; padding: 10px 13px; border-radius: 12px; background: color-mix(in srgb, var(--orange) 12%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 45%, transparent); }
 .mac-banner-title { color: var(--orange); font-size: 14px; font-weight: 600; }
