@@ -89,7 +89,7 @@ function jobCard(s, item, index) {
 function jobBadges(item) {
   const badges = [];
   if (item.kind === 'resume') badges.push(translate('⏰ {time} sonrası · limit sonrası devam', { time: hhmm(item.notBefore) }));
-  else if (item.notBefore && item.notBefore > Date.now()) badges.push(`⏰ ${hhmm(item.notBefore)}`);
+  else if (item.notBefore && item.notBefore > Date.now()) badges.push(`⏰ ${Schedule.whenText(item.notBefore)}`);
   if (item.model || item.effort) badges.push([item.model, item.effort].filter(Boolean).join(' · '));
   if (item.before) badges.push(translate('önce {command}', { command: `/${item.before}` }));
   if (item.pauseAfter) badges.push(translate('⏸ sonra duraklat'));
@@ -243,13 +243,14 @@ async function addJob(s) {
 // ---------------------------------------------------------------- settings, for a new job and a waiting one
 
 function plainSettings() {
-  return { when: { mode: 'now', clock: nextFullHour() }, model: null, effort: null, before: null, pauseAfter: false };
+  return { when: { mode: 'now', clock: nextFullHour(), day: '' }, model: null, effort: null, before: null, pauseAfter: false };
 }
 
 function settingsOf(item) {
   const timed = item.notBefore && item.notBefore > Date.now();
   const clock = timed ? new Date(item.notBefore).toTimeString().slice(0, 5) : nextFullHour();
-  return { when: { mode: timed ? 'clock' : 'now', clock }, model: item.model || null, effort: item.effort || null, before: item.before || null, pauseAfter: !!item.pauseAfter };
+  const day = timed ? Schedule.dayOf(item.notBefore) : '';
+  return { when: { mode: timed ? 'clock' : 'now', clock, day }, model: item.model || null, effort: item.effort || null, before: item.before || null, pauseAfter: !!item.pauseAfter };
 }
 
 function nextFullHour() {
@@ -265,8 +266,9 @@ function settingsPayload(settings) {
 
 function whenTime(choice) {
   if (choice.mode === 'clock') {
-    const time = Schedule.atClock(choice.clock);
-    return time ? { time } : { error: translate('Geçerli bir saat seç.') };
+    const time = Schedule.atDayClock(choice.day, choice.clock);
+    if (time) return { time };
+    return { error: choice.day ? translate('Gelecekte bir gün ve saat seç.') : translate('Geçerli bir saat seç.') };
   }
   if (choice.mode === 'reset') {
     const time = Schedule.afterReset(app.limits);
@@ -296,7 +298,8 @@ function settingRow(label, control) {
   return row;
 }
 
-// In turn, at a clock time (the phone's own time wheel), or a minute after the 5-hour limit resets.
+// In turn, on a day at a clock time (the phone's own date and time wheels), or a minute after the 5-hour limit
+// resets. A day left empty means the next time the clock shows the time.
 function whenControl(choice) {
   const wrap = el('div', 'when-control');
   const resetAt = Schedule.afterReset(app.limits);
@@ -311,15 +314,30 @@ function whenControl(choice) {
       renderQueue();
     }),
   );
-  if (choice.mode === 'clock') {
-    const input = el('input', 'when-time');
-    input.type = 'time';
-    input.value = choice.clock;
-    input.onchange = () => {
-      choice.clock = input.value;
-      renderQueue(); // the badges show the new time
-    };
-    wrap.appendChild(input);
-  }
+  if (choice.mode === 'clock') wrap.append(dayWheel(choice), timeWheel(choice));
   return wrap;
+}
+
+function dayWheel(choice) {
+  const input = el('input', 'when-time when-day');
+  input.type = 'date';
+  input.min = Schedule.dayOf(Date.now());
+  input.value = choice.day || '';
+  input.setAttribute('aria-label', translate('Gün: boş bırakılırsa saatin bir sonraki gelişi'));
+  input.onchange = () => {
+    choice.day = input.value;
+    renderQueue();
+  };
+  return input;
+}
+
+function timeWheel(choice) {
+  const input = el('input', 'when-time');
+  input.type = 'time';
+  input.value = choice.clock;
+  input.onchange = () => {
+    choice.clock = input.value;
+    renderQueue(); // the badges show the new time
+  };
+  return input;
 }
