@@ -98,21 +98,22 @@ function nextFullHour() {
   return `${String(hour).padStart(2, '0')}:00`;
 }
 
-// A job's current timing as a picker choice. `mode` is 'now', 'clock' or 'reset'.
+// A job's current timing as a picker choice. `mode` is 'now', 'clock' or 'reset'; `day` ('2026-12-10') goes with
+// a clock time, and empty means the next time the clock shows it.
 function choiceFor(item) {
   if (item && item.notBefore && item.notBefore > Date.now()) {
     const time = new Date(item.notBefore);
-    return { mode: 'clock', clock: `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}` };
+    return { mode: 'clock', clock: `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`, day: Schedule.dayOf(item.notBefore) };
   }
-  return { mode: 'now', clock: nextFullHour() };
+  return { mode: 'now', clock: nextFullHour(), day: '' };
 }
 
 // The send time a choice stands for: { time } (null time: no waiting), or { error } when it cannot be worked out.
 function choiceTime(choice) {
   if (choice.mode === 'clock') {
-    const time = Schedule.atClock(choice.clock);
-    if (!time) return { error: translate('Geçerli bir saat seç.') };
-    return { time };
+    const time = Schedule.atDayClock(choice.day, choice.clock);
+    if (time) return { time };
+    return { error: choice.day ? translate('Gelecekte bir gün ve saat seç.') : translate('Geçerli bir saat seç.') };
   }
   if (choice.mode === 'reset') {
     const time = Schedule.afterReset(S.limits);
@@ -135,7 +136,7 @@ function whenPicker(choice, onChange, timeClass, onTimeSet) {
     ['reset', resetLabel],
   ];
   row.appendChild(segmentedControl(options, choice.mode, (mode) => (choice.mode = mode), onChange));
-  if (choice.mode === 'clock') row.appendChild(clockInput(choice, timeClass, onTimeSet));
+  if (choice.mode === 'clock') row.append(dayInput(choice, timeClass, onTimeSet), clockInput(choice, timeClass, onTimeSet));
   row.firstChild.title = translate('Limit: kullanım limiti sıfırlanınca gönderilir.');
   return row;
 }
@@ -153,6 +154,20 @@ function segmentedControl(options, current, pick, onChange) {
     control.appendChild(button);
   }
   return control;
+}
+
+// The day for a clock time, from today on. Left empty, the job goes the next time the clock shows its time.
+function dayInput(choice, timeClass, onTimeSet) {
+  const input = el('input', `input q-when-day ${timeClass}-day`);
+  input.type = 'date';
+  input.min = Schedule.dayOf(Date.now());
+  input.value = choice.day || '';
+  input.title = translate('Gün: boş bırakılırsa saatin bir sonraki gelişi');
+  input.oninput = () => {
+    choice.day = input.value;
+  };
+  if (onTimeSet) input.onchange = onTimeSet;
+  return input;
 }
 
 function clockInput(choice, timeClass, onTimeSet) {
@@ -322,7 +337,7 @@ function queueHeader(id, s) {
 function jobMeta(item, index, paused) {
   const parts = [];
   if (item.kind === 'resume') parts.push(el('span', 'o', translate('⏰ {time} sonrası · limit sonrası devam', { time: hhmm(item.notBefore) })));
-  else if (item.notBefore && item.notBefore > Date.now()) parts.push(el('span', 'o', `⏰ ${hhmm(item.notBefore)}`));
+  else if (item.notBefore && item.notBefore > Date.now()) parts.push(el('span', 'o', `⏰ ${Schedule.whenText(item.notBefore)}`));
   else if (index === 0) parts.push(el('span', 'muted', paused ? translate('duraklatıldı') : translate('sıradaki')));
   for (const badge of jobBadges(item)) parts.push(el('span', 'q-badge', badge));
   if (!parts.length) return null;
@@ -786,7 +801,7 @@ function paneQueue(p, s) {
     else if (x.notBefore && x.notBefore > Date.now()) mark = '⏰';
     row.appendChild(el('span', 'pq-mark', mark));
     row.appendChild(el('span', 'pq-n', `${i + 1}.`));
-    const when = x.notBefore && x.notBefore > Date.now() ? translate(' ({time} sonrası)', { time: hhmm(x.notBefore) }) : '';
+    const when = x.notBefore && x.notBefore > Date.now() ? translate(' ({time} sonrası)', { time: Schedule.whenText(x.notBefore) }) : '';
     const t = el('span', 'pq-text', x.text + when);
     t.title = translate('{text}\nTıkla: kuyruğu aç', { text: x.text });
     t.onclick = (e) => {
