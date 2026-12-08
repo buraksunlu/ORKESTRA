@@ -201,17 +201,34 @@ function showUnpaired() {
 
 // ---------------------------------------------------------------- the list
 
+// Runs on every new state, every second or two while a session works. The scrolling box of rows stays and only
+// its rows are made again: a new box would jump back to the top and stop a scroll under the finger.
 function renderList() {
   if (!app.paired) return;
-  const screen = $('#list-screen');
   const keepFocus = document.activeElement && document.activeElement.id === 'search';
-  screen.textContent = '';
-  screen.append(listHeader());
-  if (app.mac) screen.appendChild(placeBar());
-  screen.append(limitsCard(), searchBox(), filterChips());
-  if (app.mac && !app.mac.connected) screen.appendChild(macBanner());
-  screen.appendChild(sessionRows());
+  const { top, rows } = listParts();
+  top.textContent = '';
+  top.append(listHeader());
+  if (app.mac) top.appendChild(placeBar());
+  top.append(limitsCard(), searchBox(), filterChips());
+  if (app.mac && !app.mac.connected) top.appendChild(macBanner());
+  fillRows(rows);
   if (keepFocus) $('#search').focus();
+}
+
+// The list screen's two parts, the top (title, limits, search, filters) and the rows, made once.
+function listParts() {
+  const top = $('#list-top');
+  const rows = $('#rows');
+  if (top && rows) return { top, rows };
+  const screen = $('#list-screen');
+  screen.textContent = '';
+  const newTop = el('div', 'list-top');
+  newTop.id = 'list-top';
+  const newRows = el('div', 'rows');
+  newRows.id = 'rows';
+  screen.append(newTop, newRows);
+  return { top: newTop, rows: newRows };
 }
 
 function listHeader() {
@@ -235,7 +252,7 @@ function searchBox() {
   input.value = app.search;
   input.oninput = () => {
     app.search = input.value;
-    $('#rows').replaceWith(sessionRows());
+    fillRows($('#rows'));
   };
   box.appendChild(input);
   return box;
@@ -248,6 +265,7 @@ function filterChips() {
     chip.onclick = () => {
       app.filter = filter.id;
       renderList();
+      $('#rows').scrollTop = 0; // another list: from its start
     };
     chips.appendChild(chip);
   }
@@ -270,6 +288,7 @@ function placeButton(place) {
   button.onclick = () => {
     app.place = place.id;
     renderList();
+    $('#rows').scrollTop = 0; // another list: from its start
   };
   return button;
 }
@@ -310,13 +329,10 @@ function lastUse(s) {
   return s.usedAt || s.lastAt || 0;
 }
 
-function sessionRows() {
-  const rows = el('div', 'rows');
-  rows.id = 'rows';
+function fillRows(rows) {
   const sessions = visibleSessions();
-  if (!sessions.length) rows.appendChild(el('div', 'empty', translate('Burada oturum yok.')));
-  for (const s of sessions) rows.appendChild(sessionRow(s));
-  return rows;
+  if (!sessions.length) return rows.replaceChildren(el('div', 'empty', translate('Burada oturum yok.')));
+  rows.replaceChildren(...sessions.map(sessionRow));
 }
 
 // As the window's rows: the name, then the branch (or what the session waits for), then the context bar with

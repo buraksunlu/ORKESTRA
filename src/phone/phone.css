@@ -41,6 +41,7 @@ button { cursor: pointer; }
 .mac-banner-title { color: var(--orange); font-size: 14px; font-weight: 600; }
 .mac-banner-help { margin-top: 3px; color: var(--text-2); font-size: 12.5px; line-height: 1.4; }
 
+.list-top { flex: none; display: flex; flex-direction: column; }
 .rows { flex: 1; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); -webkit-overflow-scrolling: touch; }
 .row { display: flex; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .row:active { background: var(--panel); }
