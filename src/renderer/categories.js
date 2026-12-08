@@ -2,7 +2,8 @@
 // Project categories in the sidebar. A session's project becomes a category named after it (right click on the
 // session), and every session of that folder is listed inside it as a framed card. The card shows one session
 // until its button opens the rest; its header renames on a double or right click and reorders by dragging (onto
-// the top half of another card: before it, the bottom half: after it), and a session dragged onto a card joins it. Uses $, el, S, ork, toast, renderList, sessionRow, closeModelMenu,
+// the top half of another card: before it, the bottom half: after it). A session dragged onto a card joins it, and
+// one dragged out of its card onto the rest of the list leaves it. Uses $, el, S, ork, toast, renderList, sessionRow, closeModelMenu,
 // modelMenu and dragId (app.js).
 
 const expandedCategories = new Set(JSON.parse(localStorage.getItem('expandedCategories') || '[]'));
@@ -123,6 +124,35 @@ function joinCategory(sessionId, categoryId) {
   if (!s || s.category === categoryId) return;
   ork.call('moveFolderToCategory', s.cwd, categoryId);
 }
+
+// A session dragged out of its card, onto the sessions outside any category or the empty list below them, leaves
+// its category. The workspaces at the top are not part of that place.
+function wireCategoryExit() {
+  const list = $('#list');
+  list.addEventListener('dragover', (event) => {
+    const leaving = leavesCategory(event);
+    list.classList.toggle('drop-out', leaving);
+    if (leaving) event.preventDefault();
+  });
+  list.addEventListener('dragleave', (event) => {
+    if (!list.contains(event.relatedTarget)) list.classList.remove('drop-out');
+  });
+  list.addEventListener('dragend', () => list.classList.remove('drop-out'));
+  list.addEventListener('drop', (event) => {
+    list.classList.remove('drop-out');
+    if (!leavesCategory(event)) return;
+    event.preventDefault();
+    ork.call('moveFolderToCategory', S.byId.get(dragId).cwd, null);
+  });
+}
+
+function leavesCategory(event) {
+  const session = dragId && S.byId.get(dragId);
+  if (!session || !session.category) return false;
+  return !event.target.closest('.cat, .spaces');
+}
+
+wireCategoryExit();
 
 function clearCategoryDropMarks() {
   document.querySelectorAll('.cat.drop-before, .cat.drop-after, .cat.drop-into').forEach((card) => card.classList.remove('drop-before', 'drop-after', 'drop-into'));
