@@ -7,12 +7,12 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createMacLink, routeSessionCalls, parseEvent, readMacSettings, newestLimits } = require('../src/server/macLink');
+const { createMacLink, routeSessionCalls, macProjectCalls, parseEvent, readMacSettings, newestLimits } = require('../src/server/macLink');
 
 const TOKEN = 'mac-token';
 
-// A Mac phone server in miniature: /events sends one list, /call/<name> answers with what it was given.
-function standInMac() {
+// A Mac phone server in miniature: /events sends one list, /call/<name> answers from `answers`, else the same.
+function standInMac(answers = {}) {
   const received = [];
   const streams = new Set();
   const followers = [];
@@ -21,20 +21,25 @@ function standInMac() {
     if (request.url === '/events') {
       followers.push(request.headers['x-orkestra-follower']);
       response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-      response.write(`event: state\ndata: ${JSON.stringify({ sessions: [{ id: 'a1', name: 'Backend', state: 'ask' }], limits: { five: 42 } })}\n\n`);
+      response.write(`event: state\ndata: ${JSON.stringify({ sessions: [{ id: 'a1', name: 'Backend', state: 'ask' }], limits: { five: 42 }, projectsFolder: '~/Projects' })}\n\n`);
       streams.add(response);
       return;
     }
     let body = '';
     request.on('data', (chunk) => (body += chunk));
     request.on('end', () => {
-      received.push({ name: request.url.slice('/call/'.length), args: JSON.parse(body) });
-      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ result: 'from the mac' }));
+      const name = request.url.slice('/call/'.length);
+      received.push({ name, args: JSON.parse(body) });
+      const result = name in answers ? answers[name] : 'from the mac';
+      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ result }));
     });
   });
   return {
     received,
     followers,
+    sendState: (state) => {
+      for (const stream of streams) stream.write(`event: state\ndata: ${JSON.stringify(state)}\n\n`);
+    },
     tell: (data) => {
       for (const stream of streams) stream.write(`event: notice\ndata: ${JSON.stringify(data)}\n\n`);
     },
@@ -121,6 +126,26 @@ test('the link says it follows only while the server has phones to notify, and s
     await waitFor(() => mac.followers.length === 2);
     assert.equal(mac.followers[1], 'server');
     assert.equal(link.status().connected, true);
+  } finally {
+    link.stop();
+    await mac.close();
+  }
+});
+
+test("the Mac's projects are listed, and one opened there is given back once its session is in the list", async () => {
+  const mac = standInMac({ projects: [{ name: 'Weekboard' }], openProject: { ok: true, id: 'a2' } });
+  const url = await mac.listen();
+  const link = createMacLink({ url, token: TOKEN }, () => {});
+  try {
+    await waitFor(() => link.status().connected);
+    assert.equal(link.status().projectsFolder, '~/Projects');
+    const calls = macProjectCalls(link);
+    assert.deepEqual(await calls.macProjects(), [{ name: 'Weekboard' }]);
+    // The Mac's new list comes a little after its answer, as it may over the network.
+    setTimeout(() => mac.sendState({ sessions: [{ id: 'a1', name: 'Backend' }, { id: 'a2', name: 'Weekboard' }] }), 200);
+    assert.deepEqual(await calls.macOpenProject('Weekboard'), { ok: true, id: 'mac:a2' });
+    assert.ok(link.sessions().some((s) => s.id === 'mac:a2'));
+    assert.deepEqual(mac.received.at(-1), { name: 'openProject', args: ['Weekboard'] });
   } finally {
     link.stop();
     await mac.close();

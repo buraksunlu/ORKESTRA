@@ -16,6 +16,8 @@ const RETRY_MS = 5000;
 // leave the stream open without a word, so a longer silence counts as gone.
 const SILENT_LIMIT_MS = 60 * 1000;
 const CALL_TIMEOUT_MS = 30 * 1000;
+// How long a new session on the Mac may take to show in its list before its chat is opened anyway.
+const NEW_SESSION_WAIT_MS = 10 * 1000;
 // The phone's calls whose first argument is a session id: those for a Mac session go to the Mac.
 const SESSION_CALLS = ['chat', 'setModel', 'sendOrQueue', 'answerPermission', 'enqueue', 'configureQueued', 'moveQueuedTo', 'dequeue', 'editQueued', 'pauseQueue', 'sendQueued'];
 
@@ -50,7 +52,7 @@ function parseEvent(block) {
 // for each of the Mac's phone notifications, { message, options } as phonePush.send takes them. canNotify() says
 // whether the server has phones to send them to; without, the Mac keeps sending its own.
 function createMacLink(settings, onChange, onNotice = () => {}, canNotify = () => true) {
-  const link = { connected: false, since: Date.now(), sessions: [], limits: null };
+  const link = { connected: false, since: Date.now(), sessions: [], limits: null, projectsFolder: null };
   let stopped = false;
   let reopening = false;
   let controller = null;
@@ -66,6 +68,7 @@ function createMacLink(settings, onChange, onNotice = () => {}, canNotify = () =
     const snapshot = JSON.parse(text);
     link.sessions = snapshot.sessions || [];
     link.limits = snapshot.limits || null;
+    link.projectsFolder = snapshot.projectsFolder || null;
     link.connected = true;
     onChange();
   }
@@ -135,13 +138,23 @@ function createMacLink(settings, onChange, onNotice = () => {}, canNotify = () =
     return body.result;
   }
 
+  // Resolves once the Mac's list holds the session, or after a while without it.
+  async function waitForSession(macId) {
+    const startedAt = Date.now();
+    while (!link.sessions.some((s) => s.id === macId) && Date.now() - startedAt < NEW_SESSION_WAIT_MS) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+
   follow();
   return {
     // The Mac's sessions for the shared list: ids made distinct, and marked offline while the Mac is gone.
     sessions: () => link.sessions.map((s) => ({ ...s, id: ID_PREFIX + s.id, place: 'mac', offline: !link.connected })),
-    status: () => ({ connected: link.connected, since: link.since }),
+    // projectsFolder: where the Mac's Projects page reads, for the phone to say ("~/Projects").
+    status: () => ({ connected: link.connected, since: link.since, projectsFolder: link.projectsFolder }),
     limits: () => link.limits,
     call,
+    waitForSession,
     // The server's phones changed: the stream opens again at once, so the Mac hears whether to send its notices.
     refresh() {
       if (!controller) return;
@@ -192,4 +205,18 @@ function routeSessionCalls(calls, macLink) {
   return routed;
 }
 
-module.exports = { readMacSettings, createMacLink, routeSessionCalls, newestLimits, parseEvent, isMacId, ID_PREFIX, SESSION_CALLS };
+// The phone's Projects page for the Mac: its ~/Projects, and a new session there. The session's id is given back
+// once the shared list has it, so the chat it opens is not closed as unknown.
+function macProjectCalls(macLink) {
+  return {
+    macProjects: () => macLink.call('projects', []),
+    async macOpenProject(name) {
+      const result = await macLink.call('openProject', [name]);
+      if (!result || !result.ok) return result;
+      await macLink.waitForSession(result.id);
+      return { ...result, id: ID_PREFIX + result.id };
+    },
+  };
+}
+
+module.exports = { readMacSettings, createMacLink, routeSessionCalls, macProjectCalls, newestLimits, parseEvent, isMacId, ID_PREFIX, SESSION_CALLS };
