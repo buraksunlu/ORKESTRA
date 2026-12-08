@@ -749,6 +749,7 @@ function stateSnapshot() {
   snap.appUpdate = appUpdateStatus;
   snap.build = installedBuild;
   snap.projectsFolder = PROJECTS_DIR.replace(os.homedir(), '~'); // the phone's Projects page (projects.js)
+  snap.server = phone ? phone.serverUrl() : null; // a server following this Mac: the phone app here points to it
   return snap;
 }
 

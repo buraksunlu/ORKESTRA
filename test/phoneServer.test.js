@@ -124,6 +124,22 @@ test("a notice goes only to a following server, and says whether one listened", 
   await server.close();
 });
 
+test("a following server's address is known while it follows, and only an https one", async () => {
+  const { server, base } = await startServer();
+  assert.equal(server.serverUrl(), null);
+  const odd = (await fetch(`${base}/events`, { headers: { ...withToken, 'X-Orkestra-Server': 'javascript:alert(1)' } })).body.getReader();
+  await odd.read();
+  assert.equal(server.serverUrl(), null);
+  const follower = (await fetch(`${base}/events`, { headers: { ...withToken, 'X-Orkestra-Server': 'https://vps.example.ts.net' } })).body.getReader();
+  await follower.read();
+  assert.equal(server.serverUrl(), 'https://vps.example.ts.net');
+  await follower.cancel();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(server.serverUrl(), null);
+  await odd.cancel();
+  await server.close();
+});
+
 test('the token is made once and kept', () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-token-')), 'phone-token');
   const first = loadOrCreateToken(file);

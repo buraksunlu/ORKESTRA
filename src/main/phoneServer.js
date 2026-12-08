@@ -119,6 +119,8 @@ function createPhoneServer({ token, calls, allowedCalls, staticFolders, snapshot
   const streams = new Set();
   // The streams of an Orkestra server following this Mac (server/macLink.js): it sends the phone this Mac's notices.
   const followers = new Set();
+  // The address each following server gave (X-Orkestra-Server), so the phone app here can point to it.
+  const serverUrls = new Map();
   const server = http.createServer((request, response) => {
     route(request, response).catch((error) => sendJson(response, 500, { error: error.message }));
   });
@@ -149,10 +151,13 @@ function createPhoneServer({ token, calls, allowedCalls, staticFolders, snapshot
     const keepAlive = setInterval(() => response.write(': keep-alive\n\n'), KEEP_ALIVE_MS);
     streams.add(response);
     if (request.headers['x-orkestra-follower'] === 'server') followers.add(response);
+    const serverUrl = String(request.headers['x-orkestra-server'] || '');
+    if (/^https:\/\/[a-z0-9.-]+$/i.test(serverUrl)) serverUrls.set(response, serverUrl); // a plain address, never a script
     request.on('close', () => {
       clearInterval(keepAlive);
       streams.delete(response);
       followers.delete(response);
+      serverUrls.delete(response);
     });
   }
 
@@ -190,6 +195,11 @@ function createPhoneServer({ token, calls, allowedCalls, staticFolders, snapshot
     // Sends one event to every open stream (main.js calls it with 'state' after each change).
     broadcast(channel, data) {
       for (const stream of streams) writeEvent(stream, channel, data);
+    },
+    // The address of an Orkestra server following this Mac, or null.
+    serverUrl() {
+      const urls = [...serverUrls.values()];
+      return urls.length ? urls[urls.length - 1] : null;
     },
     // Sends one event to the following servers only; false when none listens, so the caller does it itself.
     tellFollowers(channel, data) {
