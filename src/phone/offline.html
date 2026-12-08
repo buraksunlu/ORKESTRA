@@ -21,6 +21,7 @@
     button { margin-top: 26px; width: 100%; max-width: 320px; height: 48px; border: 0; border-radius: 14px; background: #a28fff; color: #0d0c12; font: 600 16px inherit; font-family: inherit; }
     button:active { opacity: .8; }
     .retry { margin-top: 12px; color: #615c78; font-size: 12.5px; }
+    .server { display: none; box-sizing: border-box; margin-top: 10px; width: 100%; max-width: 320px; height: 48px; line-height: 48px; border-radius: 14px; background: #1c1a25; box-shadow: inset 0 0 0 1px #2f2b3d; color: #e2e0ee; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -41,6 +42,7 @@
       <li><span class="dot"></span><span id="check-host"><b>Orkestra</b> Mac'te ya da sunucuda çalışıyor mu?</span></li>
     </ul>
     <button id="reload" type="button">↻ Yenile</button>
+    <a class="server" id="server" target="_blank" rel="noopener">Sunucu uygulamasını aç</a>
     <div class="retry" id="retry">Kendiliğinden yeniden deniyor…</div>
   </main>
   <script>
@@ -52,6 +54,7 @@
       'check-tailscale': 'Is <b>Tailscale</b> running on this phone?',
       'check-host': 'Is <b>Orkestra</b> running on the Mac or the server?',
       reload: '↻ Reload',
+      server: 'Open the server app',
       retry: 'Trying again by itself…',
     };
     const RETRY_MS = 10000;
@@ -62,6 +65,15 @@
     }
 
     document.getElementById('reload').onclick = () => location.reload();
+
+    // The Mac's own app learned the address of a server that follows the Mac (phone.js SERVER_URL_KEY): with the
+    // Mac gone, the server may still be there.
+    const serverUrl = localStorage.getItem('orkestra-server-url');
+    if (serverUrl && /^https:\/\/[a-z0-9.-]+$/i.test(serverUrl) && serverUrl !== location.origin) {
+      const server = document.getElementById('server');
+      server.href = serverUrl;
+      server.style.display = 'block';
+    }
 
     // Asks quietly every few seconds; once Orkestra answers again, the app opens by itself.
     setInterval(async () => {

@@ -28,7 +28,11 @@ const app = {
   canClone: false, // the server clones GitHub repositories from the Projects page; the Mac does not
   mac: null, // { connected, since } when the server also shows the Mac's sessions (src/server/macLink.js)
   place: 'all', // the place bar's choice: 'all', 'mac' or 'server'
+  serverUrl: null, // on the Mac's own app: the address of a server following the Mac
 };
+
+// Where the Mac's own app keeps the following server's address, for offline.html to point to it with the Mac gone.
+const SERVER_URL_KEY = 'orkestra-server-url';
 
 // The place bar's parts, shown only when the list holds both the Mac's and the server's sessions.
 const PLACES = [
@@ -158,6 +162,8 @@ function onState(snapshot) {
   app.host = snapshot.host || 'mac';
   app.canClone = !!snapshot.canClone;
   app.mac = snapshot.mac || null;
+  app.serverUrl = snapshot.server || null;
+  if (app.serverUrl) localStorage.setItem(SERVER_URL_KEY, app.serverUrl);
   if (!app.mac) app.place = 'all';
   if (snapshot.prefs && typeof snapshot.prefs.warnCtx === 'number') app.warnCtx = snapshot.prefs.warnCtx;
   renderList();
@@ -209,6 +215,7 @@ function renderList() {
   const { top, rows } = listParts();
   top.textContent = '';
   top.append(listHeader());
+  if (app.serverUrl && app.host !== 'server') top.appendChild(serverCard());
   if (app.mac) top.appendChild(placeBar());
   top.append(limitsCard(), searchBox(), filterChips());
   if (app.mac && !app.mac.connected) top.appendChild(macBanner());
@@ -270,6 +277,21 @@ function filterChips() {
     chips.appendChild(chip);
   }
   return chips;
+}
+
+// On the Mac's own app while a server follows the Mac: the server's app shows both, so this one points there.
+function serverCard() {
+  const card = el('div', 'server-card');
+  const open = el('a', 'server-card-open', translate('Sunucu uygulamasını aç'));
+  open.href = app.serverUrl;
+  open.target = '_blank';
+  open.rel = 'noopener';
+  card.append(
+    el('div', 'server-card-title', translate('Sunucu uygulamasını kullan')),
+    el('div', 'server-card-help', translate('Mac ve sunucu oturumları, bildirimler ve yeni oturumda Mac/Sunucu seçimi orada bir arada. Bu ikonu sonra silebilirsin.')),
+    open,
+  );
+  return card;
 }
 
 // "Tümü | Mac 10 | Sunucu 1" under the title: which place's sessions the list shows.

@@ -3,7 +3,7 @@
 // opens the session's chat when one is tapped. It keeps one page, offline.html, and shows it when opening the app
 // fails, instead of a white page; everything else goes to Orkestra as it is, as the app needs it live.
 
-const OFFLINE_CACHE = 'orkestra-offline-1';
+const OFFLINE_CACHE = 'orkestra-offline-2'; // a new name when offline.html changes: the worker updates and keeps the new page
 const OFFLINE_PAGE = '/offline.html';
 // What Tailscale answers when it is on but nothing listens behind it: Orkestra closed on the Mac, or the server down.
 const NOBODY_THERE = [502, 503, 504];
