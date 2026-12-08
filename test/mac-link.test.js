@@ -7,7 +7,7 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createMacLink, routeSessionCalls, parseEvent, readMacSettings } = require('../src/server/macLink');
+const { createMacLink, routeSessionCalls, parseEvent, readMacSettings, newestLimits } = require('../src/server/macLink');
 
 const TOKEN = 'mac-token';
 
@@ -94,4 +94,14 @@ test("the Mac's sessions arrive, its calls reach it, and it goes offline when it
   } finally {
     link.stop();
   }
+});
+
+test('the newer limits win: the ones whose windows reset later', () => {
+  const stale = { five_hour: { used_percentage: 49, resets_at: 100 }, seven_day: { used_percentage: 97, resets_at: 500 } };
+  const fresh = { five_hour: { used_percentage: 28, resets_at: 900 }, seven_day: { used_percentage: 3, resets_at: 1200 } };
+  assert.equal(newestLimits(stale, fresh), fresh);
+  assert.equal(newestLimits(fresh, stale), fresh);
+  assert.equal(newestLimits(null, stale), stale);
+  assert.equal(newestLimits(stale, null), stale);
+  assert.equal(newestLimits(null, null), null);
 });

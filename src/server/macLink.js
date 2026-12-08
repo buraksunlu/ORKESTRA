@@ -136,6 +136,20 @@ function createMacLink(settings, onChange) {
   };
 }
 
+// The same account's usage limits as the server and the Mac last saw them. Claude Code repeats its last figures in
+// every status line, days later too, so a server whose sessions sit idle keeps old ones. Each new window moves its
+// reset time forward, so the report whose windows reset latest is the newest.
+function newestLimits(first, second) {
+  if (!first) return second || null;
+  if (!second) return first;
+  return latestReset(second) > latestReset(first) ? second : first;
+}
+
+function latestReset(limits) {
+  const windows = [limits.five_hour, limits.seven_day].filter(Boolean);
+  return Math.max(0, ...windows.map((usageWindow) => usageWindow.resets_at || 0));
+}
+
 // The phone's calls with those for a Mac session sent to the Mac, its own id given back to it.
 function routeSessionCalls(calls, macLink) {
   const routed = { ...calls };
@@ -149,4 +163,4 @@ function routeSessionCalls(calls, macLink) {
   return routed;
 }
 
-module.exports = { readMacSettings, createMacLink, routeSessionCalls, parseEvent, isMacId, ID_PREFIX, SESSION_CALLS };
+module.exports = { readMacSettings, createMacLink, routeSessionCalls, newestLimits, parseEvent, isMacId, ID_PREFIX, SESSION_CALLS };

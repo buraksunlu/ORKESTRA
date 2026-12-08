@@ -80,12 +80,12 @@ function snapshot(server) {
 }
 
 // With a Mac to follow (macLink.js), the list holds the Mac's sessions too, each marked with where it runs, and
-// the phone is told whether the Mac answers. The limits are the same account's; the Mac's fill in for none here.
+// the phone is told whether the Mac answers. The limits are the same account's: the newer of the two is shown.
 function addMacSessions(server, snap) {
   if (!server.mac) return;
   snap.sessions = [...snap.sessions.map((s) => ({ ...s, place: 'server' })), ...server.mac.sessions()];
   snap.mac = server.mac.status();
-  if (!snap.limits) snap.limits = server.mac.limits();
+  snap.limits = macLink.newestLimits(snap.limits, server.mac.limits());
 }
 
 function scheduleSave(server) {
