@@ -132,8 +132,10 @@ ${digest}
 
 Write one note per project with notable work that the notes above do not already cover. Skip projects with
 nothing notable (only questions, nothing done). Write only what the work shows; do not invent decisions or
-reasons. If the format has a "source" field, set it to "orkestra". Never include code or secrets (keys, tokens,
-passwords, connection strings).
+reasons. If the format has a "source" field, set it to "orkestra". When the rules ask for tags (for example
+on decisions the user made, or on signals that only apply to one project), add them every time: the user
+picking one of the options Claude offered ("A ile devam") is the user's own decision. Never include code or
+secrets (keys, tokens, passwords, connection strings).
 Answer with only a JSON array and no other text:
 [{"project": "<project name>", "topic": "<2-4 word kebab-case topic>", "note": "<the whole note in markdown, front matter included>"}]
 Answer [] when nothing is worth a note.`;

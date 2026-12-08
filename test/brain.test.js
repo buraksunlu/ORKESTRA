@@ -131,8 +131,14 @@ test("the day's notes are handed to the model so their work is not written twice
 
 test('every project is written in full: the prompt keeps out secrets but no longer asks for high level only', () => {
   const prompt = buildPrompt({ digest: '### Alpha', rules: '', existing: [], date: '2026-12-03', language: 'tr' });
-  assert.match(prompt, /Never include code or secrets \(keys, tokens,\s+passwords/);
+  assert.match(prompt, /Never include code or\s+secrets \(keys, tokens,\s+passwords/);
   assert.doesNotMatch(prompt, /high level|confidential/);
+});
+
+test("the prompt asks for the rules' tags every time, and counts a picked option as the user's decision", () => {
+  const prompt = buildPrompt({ digest: '### Alpha', rules: '', existing: [], date: '2026-12-03', language: 'tr' });
+  assert.match(prompt, /When the rules ask for tags/);
+  assert.match(prompt, /picking one of the options Claude offered/);
 });
 
 test('the note model is the one chosen in Settings, Haiku when nothing valid is chosen', () => {
