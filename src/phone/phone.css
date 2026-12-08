@@ -30,6 +30,12 @@ button { cursor: pointer; }
 .chips { display: flex; gap: 6px; padding: 0 16px 10px; overflow-x: auto; }
 .chip { flex: none; height: 30px; padding: 0 13px; border: 0; border-radius: 15px; background: var(--panel-2); color: var(--muted); font-size: 13px; }
 .chip.sel { background: color-mix(in srgb, var(--accent) 24%, var(--panel)); color: var(--text); }
+.chip.off { color: var(--orange); }
+.chips-gap { flex: none; width: 1px; margin: 6px 4px; background: var(--line-strong); }
+
+.mac-banner { margin: 0 16px 10px; padding: 10px 13px; border-radius: 12px; background: color-mix(in srgb, var(--orange) 12%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 45%, transparent); }
+.mac-banner-title { color: var(--orange); font-size: 14px; font-weight: 600; }
+.mac-banner-help { margin-top: 3px; color: var(--text-2); font-size: 12.5px; line-height: 1.4; }
 
 .rows { flex: 1; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); -webkit-overflow-scrolling: touch; }
 .row { display: flex; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
@@ -42,6 +48,9 @@ button { cursor: pointer; }
 .row-top { display: flex; align-items: baseline; gap: 8px; }
 .row-name { flex: 1; min-width: 0; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-time { flex: none; font: 12px var(--mono); color: var(--faint); }
+.row-place { flex: none; padding: 1px 7px; border-radius: 8px; background: var(--panel-2); color: var(--muted); font-size: 11px; }
+.row-place.mac { color: var(--accent); }
+.row.offline { opacity: .5; }
 .row-time.running { color: var(--yellow); }
 .row-bottom { display: flex; align-items: center; gap: 8px; }
 .badge { flex: none; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; background: var(--orange); color: #1b1406; font-size: 12px; font-weight: 700; }

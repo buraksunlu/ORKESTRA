@@ -26,7 +26,15 @@ const app = {
   projectsFolder: null, // the host's projects folder; set, the list offers its Projects page (projects.js)
   host: 'mac', // 'server' when the app talks to a server without a window
   canClone: false, // the server clones GitHub repositories from the Projects page; the Mac does not
+  mac: null, // { connected, since } when the server also shows the Mac's sessions (src/server/macLink.js)
+  place: 'all', // the place chip: 'all', 'mac' or 'server'
 };
+
+// The place chips, shown only when the list holds both the Mac's and the server's sessions.
+const PLACES = [
+  { id: 'mac', label: () => 'Mac' },
+  { id: 'server', label: () => translate('Sunucu') },
+];
 
 // The list's filter chips: id, label and which states each one keeps.
 const FILTERS = [
@@ -121,10 +129,13 @@ async function checkPairing() {
   } catch {} // the Mac is out of reach; the next try will tell
 }
 
-// "Mac bağlı", or "Sunucu bağlı" on a server without a window (src/server).
+// "Mac bağlı", or "Sunucu bağlı" on a server without a window (src/server), with the Mac's state when the
+// server follows it too.
 function connectionText() {
   if (!app.connected) return translate('Bağlantı yok');
-  return app.host === 'server' ? translate('Sunucu bağlı') : translate('Mac bağlı');
+  if (app.host !== 'server') return translate('Mac bağlı');
+  if (!app.mac) return translate('Sunucu bağlı');
+  return app.mac.connected ? translate('Sunucu ve Mac bağlı') : translate('Sunucu bağlı · Mac kapalı');
 }
 
 function setConnected(connected) {
@@ -145,6 +156,8 @@ function onState(snapshot) {
   app.projectsFolder = snapshot.projectsFolder || null;
   app.host = snapshot.host || 'mac';
   app.canClone = !!snapshot.canClone;
+  app.mac = snapshot.mac || null;
+  if (!app.mac) app.place = 'all';
   if (snapshot.prefs && typeof snapshot.prefs.warnCtx === 'number') app.warnCtx = snapshot.prefs.warnCtx;
   renderList();
   if (app.openId) chatOnState();
@@ -192,7 +205,9 @@ function renderList() {
   const screen = $('#list-screen');
   const keepFocus = document.activeElement && document.activeElement.id === 'search';
   screen.textContent = '';
-  screen.append(listHeader(), limitsCard(), searchBox(), filterChips(), sessionRows());
+  screen.append(listHeader(), limitsCard(), searchBox(), filterChips());
+  if (app.mac && !app.mac.connected) screen.appendChild(macBanner());
+  screen.appendChild(sessionRows());
   if (keepFocus) $('#search').focus();
 }
 
@@ -233,7 +248,30 @@ function filterChips() {
     };
     chips.appendChild(chip);
   }
+  if (app.mac) chips.append(el('span', 'chips-gap'), ...PLACES.map(placeChip));
   return chips;
+}
+
+// A second tap on the chosen place shows every place again.
+function placeChip(place) {
+  const macGone = place.id === 'mac' && !app.mac.connected;
+  const label = macGone ? translate('Mac · kapalı') : place.label();
+  const chip = el('button', `chip${place.id === app.place ? ' sel' : ''}${macGone ? ' off' : ''}`, label);
+  chip.onclick = () => {
+    app.place = app.place === place.id ? 'all' : place.id;
+    renderList();
+  };
+  return chip;
+}
+
+// Over the list while the server cannot reach the Mac: the Mac's sessions below are as last seen.
+function macBanner() {
+  const banner = el('div', 'mac-banner');
+  banner.append(
+    el('div', 'mac-banner-title', translate("Mac'e ulaşılamıyor · {time}", { time: hhmm(app.mac.since) })),
+    el('div', 'mac-banner-help', translate('Mac oturumları, Mac açılınca kaldığı yerden görünür. Sunucudakiler çalışmaya devam ediyor.')),
+  );
+  return banner;
 }
 
 function visibleSessions() {
@@ -241,6 +279,7 @@ function visibleSessions() {
   const query = app.search.trim().toLowerCase();
   const shown = app.sessions.filter((s) => {
     if (filter.states && !filter.states.includes(s.state)) return false;
+    if (app.place !== 'all' && s.place !== app.place) return false;
     return !query || s.name.toLowerCase().includes(query);
   });
   return shown.sort(byLastUse);
@@ -268,11 +307,13 @@ function sessionRows() {
 // As the window's rows: the name, then the branch (or what the session waits for), then the context bar with
 // the model and what the session has cost.
 function sessionRow(s) {
-  const row = el('a', `row state-${s.state}`);
+  const row = el('a', `row state-${s.state}${s.offline ? ' offline' : ''}`);
   row.href = `#/s/${encodeURIComponent(s.id)}`;
   const body = el('div', 'row-body');
   const top = el('div', 'row-top');
-  top.append(el('span', 'row-name', s.name), rowTime(s));
+  top.appendChild(el('span', 'row-name', s.name));
+  if (app.mac && s.place) top.appendChild(el('span', `row-place ${s.place}`, s.place === 'mac' ? 'Mac' : translate('Sunucu')));
+  top.appendChild(rowTime(s));
   body.append(top, secondLine(s));
   const context = contextLine(s);
   if (context) body.appendChild(context);
