@@ -2,8 +2,9 @@
 // The Projects pages, the phone's way to a new session (src/main/projects.js): the list header's + opens
 // #/projects, the projects in the Mac's ~/Projects or a server's ~/projects, each with its branch, open sessions
 // and last commit, and opens a new session in one. On a server, #/clone also clones a GitHub repository into the
-// folder, showing git's output as it comes, then opens a session in it. Loaded last; uses app, el, $, call, showToast and shortAgo from
-// phone.js and setIcon from icons.js.
+// folder, showing git's output as it comes, then opens a session in it. On a server that follows a Mac, a
+// "Mac | Sunucu" bar picks where the new session runs. Loaded last; uses app, el, $, call, showToast, shortAgo and
+// PLACES from phone.js and setIcon from icons.js.
 
 Object.assign(ICON_PATHS, {
   download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
@@ -15,6 +16,7 @@ const CLONE_POLL_MS = 800;
 const projectsState = {
   list: null, // [{ name, branch, lastCommitAt, sessions }], null until read
   search: '',
+  place: null, // 'mac' or 'server' once picked on the bar
   clone: null, // { id, name, link, state: 'running' | 'done' | 'failed', lines, reason } while a clone is followed
   pollTimer: null,
 };
@@ -33,6 +35,7 @@ function openProjectsPage(hash) {
     followClone();
     return;
   }
+  projectsState.list = null; // the last visit's list may be the other place's: none shows until this one's comes
   renderProjectsPage();
   loadProjects();
 }
@@ -46,20 +49,58 @@ function pageBack(label, hash) {
 
 // ---------------------------------------------------------------- #/projects
 
+// Where the page reads projects and opens sessions: 'mac' or 'server' on a server that follows a Mac, else 'here'.
+// The Mac first, the everyday place, unless the list shows only the server's sessions or the Mac is gone.
+function projectsPlace() {
+  if (!app.mac) return 'here';
+  if (!app.mac.connected) return 'server';
+  if (projectsState.place) return projectsState.place;
+  return app.place === 'server' ? 'server' : 'mac';
+}
+
 function renderProjectsPage() {
   const screen = $('#projects-screen');
   screen.textContent = '';
+  const onMac = projectsPlace() === 'mac';
   const top = el('div', 'page-top');
   top.appendChild(pageBack(translate('Oturumlar'), ''));
-  if (app.canClone) {
+  if (app.canClone && !onMac) {
     const clone = setIcon(el('button', 'page-action'), 'download', translate('Klonla'));
     clone.onclick = () => (location.hash = '#/clone');
     top.appendChild(clone);
   }
   const rows = el('div', 'rows');
   rows.id = 'project-rows';
-  screen.append(top, el('h1', 'page-title', translate('Projeler')), projectSearch(), rows);
+  screen.append(top, el('h1', 'page-title', translate('Projeler')));
+  if (app.mac) screen.appendChild(projectPlaceBar());
+  screen.append(projectSearch(), rows);
   fillProjectRows();
+}
+
+// "Mac | Sunucu" over the projects: where the new session will run. The Mac's part cannot be picked while it is gone.
+function projectPlaceBar() {
+  const bar = el('div', 'place-bar');
+  for (const place of PLACES) {
+    if (place.id !== 'all') bar.appendChild(projectPlaceButton(place));
+  }
+  return bar;
+}
+
+function projectPlaceButton(place) {
+  const macGone = place.id === 'mac' && !app.mac.connected;
+  const button = el('button', `place${place.id === projectsPlace() ? ' sel' : ''}${macGone ? ' off' : ''}`);
+  button.appendChild(el('span', 'place-name', place.label()));
+  if (macGone) {
+    button.appendChild(el('span', 'place-count', translate('kapalı')));
+    button.disabled = true;
+  }
+  button.onclick = () => {
+    projectsState.place = place.id;
+    projectsState.list = null;
+    renderProjectsPage();
+    loadProjects();
+  };
+  return button;
 }
 
 function projectSearch() {
@@ -77,12 +118,15 @@ function projectSearch() {
 }
 
 async function loadProjects() {
+  const place = projectsPlace();
+  let list = [];
   try {
-    projectsState.list = await call('projects');
+    list = await call(place === 'mac' ? 'macProjects' : 'projects');
   } catch {
-    projectsState.list = [];
     showToast(translate('Projeler okunamadı'));
   }
+  if (place !== projectsPlace()) return; // the other place was picked meanwhile; its own list is on the way
+  projectsState.list = list;
   if (location.hash === '#/projects') fillProjectRows();
 }
 
@@ -93,9 +137,12 @@ function fillProjectRows() {
   if (!projectsState.list) return;
   const wanted = projectsState.search.trim().toLowerCase();
   const shown = projectsState.list.filter((project) => project.name.toLowerCase().includes(wanted));
-  if (!projectsState.list.length) rows.appendChild(el('div', 'empty', app.canClone ? translate('Henüz proje yok. Klonla ile GitHub’dan bir repo ekle.') : translate('Bu klasörde proje yok.')));
+  const onMac = projectsPlace() === 'mac';
+  const canClone = app.canClone && !onMac;
+  if (!projectsState.list.length) rows.appendChild(el('div', 'empty', canClone ? translate('Henüz proje yok. Klonla ile GitHub’dan bir repo ekle.') : translate('Bu klasörde proje yok.')));
   for (const project of shown) rows.appendChild(projectRow(project));
-  rows.appendChild(el('div', 'project-foot', translate('{folder} klasöründekiler', { folder: app.projectsFolder })));
+  const folder = onMac ? app.mac.projectsFolder : app.projectsFolder;
+  rows.appendChild(el('div', 'project-foot', translate('{folder} klasöründekiler', { folder })));
 }
 
 function projectRow(project) {
@@ -121,7 +168,7 @@ function projectMeta(project) {
 async function openSessionIn(name, button) {
   button.disabled = true;
   try {
-    const result = await call('openProject', name);
+    const result = await call(projectsPlace() === 'mac' ? 'macOpenProject' : 'openProject', name);
     if (!result.ok) showToast(result.reason);
     else location.hash = `#/s/${encodeURIComponent(result.id)}`;
   } catch {
