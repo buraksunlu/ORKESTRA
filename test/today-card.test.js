@@ -121,3 +121,24 @@ test("the card carries the evening round's state, and is null without a vault", 
   assert.equal(card.canAnswer, true);
   assert.equal(todayCard('', v.inbox), null);
 });
+
+test("the day's decisions go into their project's block: the user's own listed, Claude's counted", () => {
+  const v = vault();
+  v.write('50-Daily/2026-12-08.md', '## AI oturumları\n- [[Chess-Game – Oturum Notu]] – boards done.\n\n## Gün özeti\n- Chess-Game: boards approved.\n');
+  v.write('10-Projects/Chess-Game/Chess-Game – Kararlar.md', [
+    '# Chess-Game – Kararlar',
+    '## 2026-12-07 · [[2026-12-07-chess-old]]',
+    '- [Burak] An older decision.',
+    '## 2026-12-08 · [[2026-12-08-chess-boards]]',
+    '- [Burak] The player does not pick the board.',
+    '  a continuation line',
+    '- #118: Walls are impassable squares.',
+    '- [#119] A reference, not a tag.',
+  ].join('\n'));
+  v.write('10-Projects/Planner/Planner – Kararlar.md', '## 2026-12-08 · [[2026-12-08-planner]]\n- Two-finger swipe changes the week.\n');
+  const daily = latestDaily(v.root);
+  assert.deepEqual(daily.projects, [
+    { name: 'Chess-Game', done: ['boards approved.'], next: [], decisions: ['The player does not pick the board.'], otherDecisions: 2 },
+    { name: 'Planner', done: [], next: [], decisions: [], otherDecisions: 1 },
+  ]);
+});

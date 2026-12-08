@@ -1,6 +1,7 @@
 'use strict';
 // The sidebar's "Bugün" card, read from the second-brain vault: the newest daily note's summary and plans for
-// tomorrow grouped by project, its system notes, the first open questions, and the evening round's state. An answer to a question is written as a
+// tomorrow grouped by project, the day's decisions in each project's block, its system notes, the first open
+// questions, and the evening round's state. An answer to a question is written as a
 // new note in the vault's inbox; nothing else in the vault is changed.
 const fs = require('fs');
 const path = require('path');
@@ -18,6 +19,11 @@ const SESSION_LINE = /\[\[([^\]|]+?) – [^\]]+\]\]\s*[–-]\s*(.*)$/;
 const PROJECT_PREFIX = /^([A-Za-z0-9][\w.-]*):\s+/;
 // The "→ [[note]]" a line ends with: a link for Obsidian, noise on the card.
 const TRAILING_LINK = /\s*→\s*\[\[[^\]]+\]\]\.?$/;
+// A project's decision log, written by the vault's decision_log.py: 10-Projects/<Project>/<Project> – Kararlar.md.
+const DECISION_LOG = / – (Kararlar|Decisions)\.md$/;
+// "[Burak] picked A": a decision the user made. The tag is the user's name, so any bracketed word counts;
+// a bracket that starts with a digit or # is a reference ("[#118]"), not a tag.
+const USER_TAG = /^\[([^\]\d#][^\]]*)\]\s*/;
 // The word in an answer note's name, in the language Orkestra shows (either one counts as answered).
 const ANSWER_WORDS = { tr: 'cevap', en: 'answer' };
 
@@ -103,6 +109,58 @@ function groupByProject(sessions, summary, tomorrow) {
   return { projects: projects.filter((project) => project.done.length || project.next.length), other };
 }
 
+// The top-level bullets logged under one day's headings ("## 2026-12-08 · [[note]]") of one decision log.
+function decisionsOn(text, date) {
+  const bullets = [];
+  let inDay = false;
+  for (const line of text.split('\n')) {
+    if (line.startsWith('## ')) inDay = line.startsWith(`## ${date}`);
+    else if (inDay && line.startsWith('- ')) bullets.push(line.slice(2).trim());
+  }
+  return bullets;
+}
+
+// The day's decisions per project, from the vault's decision logs: { <project>: { mine, others } }, where mine
+// holds the user's own decisions (tag taken off) and others counts Claude's. Empty for a vault without logs.
+function decisionsOfDay(vault, date) {
+  const found = {};
+  let folders = [];
+  try {
+    folders = fs.readdirSync(path.join(vault, '10-Projects'), { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  } catch {
+    return found;
+  }
+  for (const folder of folders) {
+    const dir = path.join(vault, '10-Projects', folder.name);
+    let names = [];
+    try {
+      names = fs.readdirSync(dir).filter((name) => DECISION_LOG.test(name));
+    } catch {}
+    for (const name of names) {
+      const bullets = decisionsOn(readText(path.join(dir, name)), date);
+      if (!bullets.length) continue;
+      const mine = bullets.filter((bullet) => USER_TAG.test(bullet)).map((bullet) => bullet.replace(USER_TAG, ''));
+      found[folder.name] = { mine, others: bullets.length - mine.length };
+    }
+  }
+  return found;
+}
+
+// Puts each project's decisions into its block; a project with decisions but no block gets one of its own.
+// Blocks without decisions keep their plain { name, done, next } shape.
+function addDecisions(projects, decisions) {
+  for (const [name, { mine, others }] of Object.entries(decisions)) {
+    let block = projects.find((project) => project.name.toLowerCase() === name.toLowerCase());
+    if (!block) {
+      block = { name, done: [], next: [] };
+      projects.push(block);
+    }
+    block.decisions = mine;
+    block.otherDecisions = others;
+  }
+  return projects;
+}
+
 // The newest day note with a summary or plans for tomorrow: { date, projects, other, system }, or null. Today's
 // note stays nearly empty until the evening round fills it, so the day before is shown until then.
 function latestDaily(vault) {
@@ -121,7 +179,9 @@ function latestDaily(vault) {
     if (!summary.length && !tomorrow.length) continue;
     const sessions = sessionProjects(section(text, DAILY_SECTIONS.sessions));
     const system = section(text, DAILY_SECTIONS.system).map(bulletText);
-    return { date: name.slice(0, 10), ...groupByProject(sessions, summary, tomorrow), system };
+    const date = name.slice(0, 10);
+    const { projects, other } = groupByProject(sessions, summary, tomorrow);
+    return { date, projects: addDecisions(projects, decisionsOfDay(vault, date)), other, system };
   }
   return null;
 }

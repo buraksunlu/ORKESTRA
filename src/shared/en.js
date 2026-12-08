@@ -608,6 +608,8 @@ const I18N_EN = {
   'tur hata verdi': 'round failed',
   'Genel': 'General',
   '→ Yarın': '→ Tomorrow',
+  '◆ Karar': '◆ Decision',
+  '+ {count} Claude kararı': '+ {count} Claude decisions',
   'Sistem notları ({count})': 'System notes ({count})',
   'Senden bekleyenler': 'Waiting for you',
   'bugün açıldı': 'opened today',

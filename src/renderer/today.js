@@ -1,6 +1,7 @@
 'use strict';
 // The "Bugün" card, read from the second-brain vault (main: todayCard.js): the open questions with a one-line
-// answer box first, then the newest day note as one block per project (done, then tomorrow's step), its system
+// answer box first, then the newest day note as one block per project (done, the user's decisions, then tomorrow's
+// step, then how many decisions Claude took), its system
 // notes folded away, and the evening round's state. It opens from the
 // 📅 button at the bottom of the sidebar as a popover (closed by a click outside, like the other popovers) and
 // the button is hidden while no vault is chosen. Uses $, el, S, ork, toast, modelMenu and closeModelMenu.
@@ -87,18 +88,23 @@ function plainLine(line) {
     .replace(/\[\[([^\]]+)\]\]/g, '$1');
 }
 
-// One project's block: its name, what was done, then each step for tomorrow after a "→ Yarın" label.
+// One project's block: its name, what was done, the user's own decisions after a "◆ Karar" label, each step for
+// tomorrow after a "→ Yarın" label, and Claude's decisions as one count (the full list is in the vault).
 function projectPart(name, block) {
   const part = el('div', 'today-proj');
   part.appendChild(el('div', 'today-proj-name', name));
   for (const line of block.done) part.appendChild(el('div', 'today-line', plainLine(line)));
-  for (const line of block.next) {
-    const next = el('div', 'today-line today-next');
-    next.appendChild(el('span', 'today-next-label', translate('→ Yarın')));
-    next.appendChild(document.createTextNode(` ${plainLine(line)}`));
-    part.appendChild(next);
-  }
+  for (const line of block.decisions || []) part.appendChild(labeledLine('today-decision', translate('◆ Karar'), line));
+  for (const line of block.next) part.appendChild(labeledLine('today-next', translate('→ Yarın'), line));
+  if (block.otherDecisions) part.appendChild(el('div', 'today-other-decisions muted', translate('+ {count} Claude kararı', { count: block.otherDecisions })));
   return part;
+}
+
+function labeledLine(className, label, line) {
+  const row = el('div', `today-line ${className}`);
+  row.appendChild(el('span', 'today-next-label', label));
+  row.appendChild(document.createTextNode(` ${plainLine(line)}`));
+  return row;
 }
 
 // The day note's system notes, folded: they matter less than the work, so they open on a click.
