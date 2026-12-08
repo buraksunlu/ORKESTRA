@@ -26,11 +26,13 @@ source: orkestra | claude-session
 
 **Sections:** write only the sections that have content and leave the others out entirely: no "none", no "-", no placeholders.
 
+**`## {{DECISIONS}}`** — one bullet per decision with its reason. Start a decision the user made themselves (picking one of the options Claude offered counts) with `{{USER_TAG}}`; decisions Claude took on its own have no tag. The evening round copies this section word for word into the project's decision log (`10-Projects/<Project>/<Project> – {{DECISION_LOG}}.md`), so write each bullet so it reads on its own.
+
 **`## {{SIGNALS}}`** — what the conversation shows about how the user wants to work with Claude. This is about them, not about the project:
 - a correction ("no, not like that", "don't do this", "too long"),
 - a stated preference (detail level, explanation style, language, tools, process, tone),
 - something they were clearly unhappy or happy with.
-One bullet each: what they want, plus their own words in quotes, kept short. Only what they actually said or did; never guess. Project-specific technical decisions go under "{{DECISIONS}}", not here. The evening round turns these bullets into `70-Wiki/me/{{FOR_CLAUDE}}.md`.
+One bullet each: what they want, plus their own words in quotes, kept short. A signal that only applies to this project (not to how they work in general) starts with `{{PROJECT_TAG}}`; the evening round puts those into the project's rules instead of the general page. Only what they actually said or did; never guess. Project-specific technical decisions go under "{{DECISIONS}}", not here. The evening round turns these bullets into `70-Wiki/me/{{FOR_CLAUDE}}.md`.
 
 **Project names:** use the name of the vault project whose `{{PROJECT_NOTE}}` has a `repo:` field matching the path; otherwise use the repository folder name as is.
 

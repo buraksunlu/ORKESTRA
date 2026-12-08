@@ -28,7 +28,7 @@ Proje taraması (git) ───────────────────�
 
 **Claude sana nasıl uyum sağlar:** "hayır öyle değil", "daha kısa anlat" gibi bir şey söylediğinde Orkestra bunu notun `## Kullanıcıdan sinyaller` bölümüne yazar. Akşam turu bunu [[claude-icin]] sayfasına işler. Kurulumda bağlamayı seçtiysen her yeni Claude oturumu bu sayfayı okur.
 
-**Orkestra'daki 📅 "Bugün" kartı:** en üstte en fazla 5 açık soru, altında son günün özeti ve yarın için öneriler proje proje, en altta sistem notları ve akşam turunun durumu. Bir soruya tek satırla cevap verirsin; cevap `00-Inbox/`'a not olarak yazılır, akşam turu işler.
+**Orkestra'daki 📅 "Bugün" kartı:** en üstte bütün açık sorular, proje proje (sınır yok: kasa yalnız gerçekten açık olanı sorar), altında son günün özeti ve yarın için öneriler proje proje, en altta sistem notları ve akşam turunun durumu. Bir soruya tek satırla cevap verirsin; cevap `00-Inbox/`'a not olarak yazılır, akşam turu işler.
 
 **Yeni oturuma proje özeti:** Orkestra yeni bir oturum açınca projenin Oturum Notu'ndan kısa bir özet verir (proje ne, yarım kalan işler, sıradaki adım, ilgili dersler).
 
