@@ -457,6 +457,7 @@ class SessionManager extends EventEmitter {
         this._spawn(s, 'new');
         return;
       }
+      this._saveBeforeEnd(s); // Claude ended on its own (/exit, Ctrl-D, a crash)
       this._apply(s, { type: 'exit', code: exitCode });
     });
     this.refreshGit(s);
@@ -561,6 +562,14 @@ class SessionManager extends EventEmitter {
     s.transcriptPath = file;
     if (left && s.brainWork) this.emit('brainSave', s, 'leave', left);
     s.brainWork = null; // the new conversation's own work is counted from here
+  }
+
+  // A conversation that ends (its session closed, or Claude exited) saves the work it has not saved yet, so that
+  // work does not wait for the app to quit. Quitting saves every conversation itself, so it is left out here.
+  _saveBeforeEnd(s) {
+    if (this.quitting || !s.transcriptPath || !s.brainWork) return;
+    this.emit('brainSave', s, 'end', s.transcriptPath);
+    s.brainWork = null;
   }
 
   // One event from the hook inbox.
@@ -945,6 +954,7 @@ class SessionManager extends EventEmitter {
   remove(id) {
     const s = this.sessions.get(id);
     if (!s) return;
+    this._saveBeforeEnd(s);
     if (s.pty) {
       const p = s.pty;
       s.pty = null;

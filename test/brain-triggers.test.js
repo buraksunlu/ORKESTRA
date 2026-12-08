@@ -1,6 +1,6 @@
 'use strict';
 // When a session's conversation is saved to the second brain in the background: before compacting, when the
-// session leaves a conversation, and after a long enough stretch of work (sessions.js events, brainExport.js rule).
+// session leaves a conversation or ends, and after a long enough stretch of work (sessions.js events, brainExport.js rule).
 const test = require('node:test');
 const assert = require('node:assert');
 const { saveIsDue } = require('../src/main/brainExport');
@@ -45,4 +45,24 @@ test('leaving a conversation (/clear) saves the one left and counts the new one 
   assert.deepEqual(saves, [{ reason: 'leave', file: '/records/old.jsonl', prompts: 1 }]);
   assert.equal(s.brainWork, null);
   assert.equal(s.transcriptPath, '/records/new.jsonl');
+});
+
+test('closing a session saves the work it has not saved yet, once', () => {
+  const { m, saves } = managerWith('t1');
+  m.handleEvent({ session: 't1', kind: 'prompt', data: { transcript_path: '/records/a.jsonl' } });
+  m.remove('t1');
+  assert.deepEqual(saves, [{ reason: 'end', file: '/records/a.jsonl', prompts: 1 }]);
+});
+
+test('closing a session with nothing new, or while the app quits, saves nothing', () => {
+  const idle = managerWith('t1');
+  idle.m.handleEvent({ session: 't1', kind: 'start', data: { transcript_path: '/records/a.jsonl', source: 'startup' } });
+  idle.m.remove('t1');
+  assert.deepEqual(idle.saves, []);
+
+  const quitting = managerWith('t2');
+  quitting.m.handleEvent({ session: 't2', kind: 'prompt', data: { transcript_path: '/records/b.jsonl' } });
+  quitting.m.quitting = true;
+  quitting.m.remove('t2');
+  assert.deepEqual(quitting.saves, []);
 });
