@@ -24,6 +24,17 @@ test('a phone is kept once, dropped on unsubscribe and forgotten on a new token'
   assert.equal(fs.existsSync(file), false);
 });
 
+test('having phones or none is told when it changes, not on every opening of the app', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-push-'));
+  const told = [];
+  const push = createPhonePush(folder, () => false, () => told.push(push.hasPhones()));
+  assert.equal(push.hasPhones(), false);
+  await push.subscribe(PHONE, 'https://mac.example.ts.net', false);
+  await push.subscribe(PHONE, 'https://mac.example.ts.net', false);
+  push.unsubscribe(PHONE.endpoint);
+  assert.deepEqual(told, [true, false]);
+});
+
 test('an address that is not https is refused, and nothing goes out while the connection is off', async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-push-'));
   const push = createPhonePush(folder, () => false);

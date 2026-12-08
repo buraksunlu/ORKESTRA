@@ -108,6 +108,25 @@ test("the Mac's sessions arrive, its calls reach it, and it goes offline when it
   }
 });
 
+test('the link says it follows only while the server has phones to notify, and says so again when that changes', async () => {
+  const mac = standInMac();
+  const url = await mac.listen();
+  let hasPhones = false;
+  const link = createMacLink({ url, token: TOKEN }, () => {}, () => {}, () => hasPhones);
+  try {
+    await waitFor(() => link.status().connected);
+    assert.deepEqual(mac.followers, [undefined]); // no phones here: the Mac keeps sending its own
+    hasPhones = true;
+    link.refresh();
+    await waitFor(() => mac.followers.length === 2);
+    assert.equal(mac.followers[1], 'server');
+    assert.equal(link.status().connected, true);
+  } finally {
+    link.stop();
+    await mac.close();
+  }
+});
+
 test('the newer limits win: the ones whose windows reset later', () => {
   const stale = { five_hour: { used_percentage: 49, resets_at: 100 }, seven_day: { used_percentage: 97, resets_at: 500 } };
   const fresh = { five_hour: { used_percentage: 28, resets_at: 900 }, seven_day: { used_percentage: 3, resets_at: 1200 } };

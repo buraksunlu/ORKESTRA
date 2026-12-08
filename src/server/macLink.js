@@ -3,8 +3,9 @@
 // (the /events stream of the Mac's phone server, over Tailscale) and passes on the phone's calls for the Mac's
 // sessions. The Mac's address and its phone token are in <data>/mac.json: { "url": "https://<mac>.ts.net",
 // "token": "…" }, readable by the user only. While the Mac is closed or asleep the link says so and tries again
-// every few seconds; its sessions stay in the list as last seen, marked offline. While the link is open the Mac sends
-// its phone notifications here instead of to the phone itself (phoneServer.js tellFollowers). Plain Node.
+// every few seconds; its sessions stay in the list as last seen, marked offline. While the server has phones to
+// notify, the Mac sends its phone notifications here instead of to the phone itself (phoneServer.js tellFollowers),
+// so they come once, from the app the phone opens. Plain Node.
 const fs = require('fs');
 const path = require('path');
 const { translate } = require('../shared/i18n');
@@ -46,10 +47,12 @@ function parseEvent(block) {
 }
 
 // Follows the Mac until stop(). onChange() runs after every new list and every change of connection; onNotice(notice)
-// for each of the Mac's phone notifications, { message, options } as phonePush.send takes them.
-function createMacLink(settings, onChange, onNotice = () => {}) {
+// for each of the Mac's phone notifications, { message, options } as phonePush.send takes them. canNotify() says
+// whether the server has phones to send them to; without, the Mac keeps sending its own.
+function createMacLink(settings, onChange, onNotice = () => {}, canNotify = () => true) {
   const link = { connected: false, since: Date.now(), sessions: [], limits: null };
   let stopped = false;
+  let reopening = false;
   let controller = null;
 
   function setConnected(connected) {
@@ -69,7 +72,8 @@ function createMacLink(settings, onChange, onNotice = () => {}) {
 
   async function readStream() {
     controller = new AbortController();
-    const headers = { Authorization: `Bearer ${settings.token}`, 'X-Orkestra-Follower': 'server' };
+    const headers = { Authorization: `Bearer ${settings.token}` };
+    if (canNotify()) headers['X-Orkestra-Follower'] = 'server';
     const response = await fetch(`${settings.url}/events`, { headers, signal: controller.signal });
     if (!response.ok) throw new Error(`the Mac answered ${response.status}`);
     const decoder = new TextDecoder();
@@ -104,9 +108,14 @@ function createMacLink(settings, onChange, onNotice = () => {}) {
 
   async function follow() {
     while (!stopped) {
+      reopening = false; // a refresh while waiting to try again needs nothing more: this stream asks anew
       try {
         await readStream();
       } catch {} // closed, asleep or out of reach: the same for the phone
+      if (reopening) {
+        reopening = false;
+        continue;
+      }
       setConnected(false);
       if (!stopped) await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
     }
@@ -133,6 +142,12 @@ function createMacLink(settings, onChange, onNotice = () => {}) {
     status: () => ({ connected: link.connected, since: link.since }),
     limits: () => link.limits,
     call,
+    // The server's phones changed: the stream opens again at once, so the Mac hears whether to send its notices.
+    refresh() {
+      if (!controller) return;
+      reopening = true;
+      controller.abort();
+    },
     stop() {
       stopped = true;
       if (controller) controller.abort();

@@ -7,7 +7,8 @@ const webPush = require('./webPush');
 const { translate } = require('../shared/i18n');
 
 // Keys and phones are kept in `dataDir`. Nothing goes out while isOn() says the phone connection is off.
-function createPhonePush(dataDir, isOn) {
+// onPhonesChange() runs when the first phone asks or the last one is gone (the server tells its Mac, macLink.js).
+function createPhonePush(dataDir, isOn, onPhonesChange = () => {}) {
   const keysFile = path.join(dataDir, 'phone-push-keys.json');
   const phonesFile = path.join(dataDir, 'phone-push.json');
   let keys = null;
@@ -23,7 +24,7 @@ function createPhonePush(dataDir, isOn) {
     const clean = webPush.cleanSubscription(subscription, origin);
     if (!clean) return { ok: false, reason: translate('Bildirim adresi eksik ya da https değil.') };
     const others = webPush.loadSubscriptions(phonesFile).filter((saved) => saved.endpoint !== clean.endpoint);
-    webPush.saveSubscriptions(phonesFile, [...others, clean]);
+    savePhones([...others, clean]);
     if (!greet) return { ok: true };
     const result = await webPush.sendPush(clean, { title: 'Orkestra', body: translate('Bildirimler açık: bir oturum bitince ya da seni beklediğinde haber vereceğim.'), url: '/' }, currentKeys());
     if (result.ok) return { ok: true };
@@ -32,7 +33,7 @@ function createPhonePush(dataDir, isOn) {
 
   function unsubscribe(endpoint) {
     const kept = webPush.loadSubscriptions(phonesFile).filter((saved) => saved.endpoint !== endpoint);
-    webPush.saveSubscriptions(phonesFile, kept);
+    savePhones(kept);
     return { ok: true };
   }
 
@@ -44,7 +45,17 @@ function createPhonePush(dataDir, isOn) {
     const results = await Promise.all(subscriptions.map((subscription) => webPush.sendPush(subscription, message, currentKeys(), options)));
     const failed = results.find((result) => result.error);
     if (failed && process.env.ORKESTRA_DEBUG) console.log('[orkestra] phone push failed', failed.error);
-    if (results.some((result) => result.gone)) webPush.saveSubscriptions(phonesFile, subscriptions.filter((_, index) => !results[index].gone));
+    if (results.some((result) => result.gone)) savePhones(subscriptions.filter((_, index) => !results[index].gone));
+  }
+
+  function hasPhones() {
+    return webPush.loadSubscriptions(phonesFile).length > 0;
+  }
+
+  function savePhones(subscriptions) {
+    const hadPhones = hasPhones();
+    webPush.saveSubscriptions(phonesFile, subscriptions);
+    if (hasPhones() !== hadPhones) onPhonesChange();
   }
 
   // A new pairing token: no phone gets notifications until it asks again.
@@ -52,7 +63,7 @@ function createPhonePush(dataDir, isOn) {
     fs.rmSync(phonesFile, { force: true });
   }
 
-  return { publicKey: () => currentKeys().publicKey, subscribe, unsubscribe, send, forgetPhones };
+  return { publicKey: () => currentKeys().publicKey, subscribe, unsubscribe, send, hasPhones, forgetPhones };
 }
 
 module.exports = { createPhonePush };

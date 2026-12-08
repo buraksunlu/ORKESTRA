@@ -60,7 +60,8 @@ function createServer(dataDir) {
   const server = { dataDir, workspaceFile: path.join(dataDir, 'workspace.json'), build: currentBuild(), screen: createScreenWatch() };
   server.ws = workspace.load(server.workspaceFile);
   server.pref = (key) => (key in server.ws.prefs ? server.ws.prefs[key] : PREF_DEFAULTS[key]);
-  server.push = createPhonePush(dataDir, () => !!server.phone); // nothing goes out before the phone app listens
+  // Nothing goes out before the phone app listens. The Mac hears when the first phone asks or the last is gone.
+  server.push = createPhonePush(dataDir, () => !!server.phone, () => server.mac && server.mac.refresh());
   I18n.setLanguage(I18n.resolveLanguage(server.pref('language'), ['tr']));
   return server;
 }
@@ -209,7 +210,7 @@ async function startPhone(server) {
   if (macSettings) {
     const sendState = () => server.phone && server.phone.broadcast('state', snapshot(server));
     const sendNotice = (notice) => server.push.send(notice.message, notice.options);
-    server.mac = macLink.createMacLink(macSettings, sendState, sendNotice);
+    server.mac = macLink.createMacLink(macSettings, sendState, sendNotice, () => server.push.hasPhones());
     calls = macLink.routeSessionCalls(calls, server.mac);
   }
   const phone = phoneServer.createPhoneServer({
