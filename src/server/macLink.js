@@ -3,7 +3,8 @@
 // (the /events stream of the Mac's phone server, over Tailscale) and passes on the phone's calls for the Mac's
 // sessions. The Mac's address and its phone token are in <data>/mac.json: { "url": "https://<mac>.ts.net",
 // "token": "…" }, readable by the user only. While the Mac is closed or asleep the link says so and tries again
-// every few seconds; its sessions stay in the list as last seen, marked offline. Plain Node.
+// every few seconds; its sessions stay in the list as last seen, marked offline. While the link is open the Mac sends
+// its phone notifications here instead of to the phone itself (phoneServer.js tellFollowers). Plain Node.
 const fs = require('fs');
 const path = require('path');
 const { translate } = require('../shared/i18n');
@@ -44,8 +45,9 @@ function parseEvent(block) {
   return { name, data: data.join('\n') };
 }
 
-// Follows the Mac until stop(). onChange() runs after every new list and every change of connection.
-function createMacLink(settings, onChange) {
+// Follows the Mac until stop(). onChange() runs after every new list and every change of connection; onNotice(notice)
+// for each of the Mac's phone notifications, { message, options } as phonePush.send takes them.
+function createMacLink(settings, onChange, onNotice = () => {}) {
   const link = { connected: false, since: Date.now(), sessions: [], limits: null };
   let stopped = false;
   let controller = null;
@@ -67,7 +69,8 @@ function createMacLink(settings, onChange) {
 
   async function readStream() {
     controller = new AbortController();
-    const response = await fetch(`${settings.url}/events`, { headers: { Authorization: `Bearer ${settings.token}` }, signal: controller.signal });
+    const headers = { Authorization: `Bearer ${settings.token}`, 'X-Orkestra-Follower': 'server' };
+    const response = await fetch(`${settings.url}/events`, { headers, signal: controller.signal });
     if (!response.ok) throw new Error(`the Mac answered ${response.status}`);
     const decoder = new TextDecoder();
     let buffer = '';
@@ -92,6 +95,7 @@ function createMacLink(settings, onChange) {
     while (end !== -1) {
       const event = parseEvent(buffer.slice(0, end));
       if (event && event.name === 'state') takeState(event.data);
+      if (event && event.name === 'notice') onNotice(sharedNotice(JSON.parse(event.data)));
       buffer = buffer.slice(end + 2);
       end = buffer.indexOf('\n\n');
     }
@@ -134,6 +138,16 @@ function createMacLink(settings, onChange) {
       if (controller) controller.abort();
     },
   };
+}
+
+// One of the Mac's notifications made to fit the shared list: its session's id there, and its chat opened on tap.
+function sharedNotice(notice) {
+  const message = { ...notice.message };
+  if (message.tag) {
+    message.tag = ID_PREFIX + message.tag;
+    message.url = `/#/s/${encodeURIComponent(message.tag)}`;
+  }
+  return { message, options: notice.options };
 }
 
 // The same account's usage limits as the server and the Mac last saw them. Claude Code repeats its last figures in

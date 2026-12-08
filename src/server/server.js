@@ -207,7 +207,9 @@ async function startPhone(server) {
   let calls = { ...phoneCalls, ...projectCalls(server), ...transcriptCalls() };
   const macSettings = macLink.readMacSettings(server.dataDir);
   if (macSettings) {
-    server.mac = macLink.createMacLink(macSettings, () => server.phone && server.phone.broadcast('state', snapshot(server)));
+    const sendState = () => server.phone && server.phone.broadcast('state', snapshot(server));
+    const sendNotice = (notice) => server.push.send(notice.message, notice.options);
+    server.mac = macLink.createMacLink(macSettings, sendState, sendNotice);
     calls = macLink.routeSessionCalls(calls, server.mac);
   }
   const phone = phoneServer.createPhoneServer({

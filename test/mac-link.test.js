@@ -15,9 +15,11 @@ const TOKEN = 'mac-token';
 function standInMac() {
   const received = [];
   const streams = new Set();
+  const followers = [];
   const server = http.createServer((request, response) => {
     if (request.headers.authorization !== `Bearer ${TOKEN}`) return response.writeHead(401).end();
     if (request.url === '/events') {
+      followers.push(request.headers['x-orkestra-follower']);
       response.writeHead(200, { 'Content-Type': 'text/event-stream' });
       response.write(`event: state\ndata: ${JSON.stringify({ sessions: [{ id: 'a1', name: 'Backend', state: 'ask' }], limits: { five: 42 } })}\n\n`);
       streams.add(response);
@@ -32,6 +34,10 @@ function standInMac() {
   });
   return {
     received,
+    followers,
+    tell: (data) => {
+      for (const stream of streams) stream.write(`event: notice\ndata: ${JSON.stringify(data)}\n\n`);
+    },
     listen: () => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`))),
     close: () => {
       for (const stream of streams) stream.destroy();
@@ -74,11 +80,17 @@ test("the Mac's sessions arrive, its calls reach it, and it goes offline when it
   const mac = standInMac();
   const url = await mac.listen();
   let changes = 0;
-  const link = createMacLink({ url, token: TOKEN }, () => changes++);
+  const notices = [];
+  const link = createMacLink({ url, token: TOKEN }, () => changes++, (notice) => notices.push(notice));
   try {
     await waitFor(() => link.status().connected);
     assert.deepEqual(link.sessions(), [{ id: 'mac:a1', name: 'Backend', state: 'ask', place: 'mac', offline: false }]);
     assert.deepEqual(link.limits(), { five: 42 });
+    assert.deepEqual(mac.followers, ['server']); // so the Mac leaves its notices to the server
+
+    mac.tell({ message: { title: 'Backend', body: 'Done.', tag: 'a1', url: '/#/s/a1' }, options: { urgent: true } });
+    await waitFor(() => notices.length === 1);
+    assert.deepEqual(notices[0], { message: { title: 'Backend', body: 'Done.', tag: 'mac:a1', url: '/#/s/mac%3Aa1' }, options: { urgent: true } });
 
     const own = { chat: (id) => `own chat of ${id}`, sendOrQueue: () => 'own', answerPermission: () => 'own' };
     const calls = routeSessionCalls(own, link);
