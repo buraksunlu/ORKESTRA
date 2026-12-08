@@ -122,3 +122,39 @@ test("the vault's round marker script runs in the new vault", () => {
   const output = execFileSync('python3', [script, 'due', '--now', '2026-01-02T20:00:00'], { cwd: vault }).toString();
   assert.equal(output.trim(), 'due');
 });
+
+// A project with a session note in the inbox, laid out the way the evening round leaves it.
+function addProject(vault, words, repo) {
+  const folder = path.join(vault, '10-Projects', 'Demo');
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, `Demo – ${words.PROJECT_NOTE}.md`),
+    `---\nrepo: ${repo}\n${words.UPDATED_FIELD}: 2026-01-02\n---\n## ${words.NEXT_STEP}\n- ship the menu\n`);
+  fs.writeFileSync(path.join(vault, '00-Inbox', '2026-01-02-demo-menu.md'),
+    `---\ntype: session-note\nproject: Demo\ndate: 2026-01-02\n---\n## ${words.DECISIONS}\n- ${words.USER_TAG} Menu on the left.\n`);
+}
+
+for (const language of ['tr', 'en']) {
+  test(`the new vault's card, decision log, claim check and check marker scripts run (${language})`, () => {
+    const words = WORDS[language];
+    const { vault } = setupVault({ place: place(), language });
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-vault-repo-'));
+    addProject(vault, words, repo);
+    const scripts = path.join(vault, '90-AI/scripts');
+    const env = { ...process.env };
+    delete env.ORKESTRA_SESSION;
+    const run = (script, args = [], input = '') =>
+      execFileSync('python3', [path.join(scripts, script), ...args], { cwd: vault, env, input }).toString();
+
+    const card = run('session_card.py', [], JSON.stringify({ cwd: repo }));
+    assert.match(card, /ship the menu/);
+    assert.match(card, new RegExp(`## ${words.CORRECTIONS}`));
+
+    assert.match(run('decision_log.py'), /Demo \+1/);
+    const log = fs.readFileSync(path.join(vault, '10-Projects/Demo', `Demo – ${words.DECISION_LOG}.md`), 'utf8');
+    assert.ok(log.includes(`- ${words.USER_TAG} Menu on the left.`));
+    assert.match(run('decision_log.py'), /nothing new/);
+
+    assert.match(run('claim_check.py', ['Demo']), /- ship the menu[\s\S]*Git: not a git repository/);
+    assert.equal(run('kontrol_marker.py', ['due']).trim(), 'due');
+  });
+}
