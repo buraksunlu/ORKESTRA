@@ -134,11 +134,13 @@ test("the day's decisions go into their project's block: the user's own listed, 
     '  a continuation line',
     '- #118: Walls are impassable squares.',
     '- [#119] A reference, not a tag.',
+    '- [[Planner – Oturum Notu]] uses the same week logic.',
+    '- [README](https://example.com) was updated.',
   ].join('\n'));
   v.write('10-Projects/Planner/Planner – Kararlar.md', '## 2026-12-08 · [[2026-12-08-planner]]\n- Two-finger swipe changes the week.\n');
   const daily = latestDaily(v.root);
   assert.deepEqual(daily.projects, [
-    { name: 'Chess-Game', done: ['boards approved.'], next: [], decisions: ['The player does not pick the board.'], otherDecisions: 2 },
+    { name: 'Chess-Game', done: ['boards approved.'], next: [], decisions: ['The player does not pick the board.'], otherDecisions: 4 },
     { name: 'Planner', done: [], next: [], decisions: [], otherDecisions: 1 },
   ]);
 });

@@ -21,8 +21,9 @@ const TRAILING_LINK = /\s*→\s*\[\[[^\]]+\]\]\.?$/;
 // A project's decision log, written by the vault's decision_log.py: 10-Projects/<Project>/<Project> – Kararlar.md.
 const DECISION_LOG = / – (Kararlar|Decisions)\.md$/;
 // "[Burak] picked A": a decision the user made. The tag is the user's name, so any bracketed word counts;
-// a bracket that starts with a digit or # is a reference ("[#118]"), not a tag.
-const USER_TAG = /^\[([^\]\d#][^\]]*)\]\s*/;
+// a bracket that starts with a digit or # is a reference ("[#118]"), not a tag. A wikilink ("[[Note]]") or a
+// markdown link ("[text](url)") is not one either: a tag is always followed by a space.
+const USER_TAG = /^\[([^[\]\d#][^\]]*)\]\s+/;
 // The word in an answer note's name, in the language Orkestra shows (either one counts as answered).
 const ANSWER_WORDS = { tr: 'cevap', en: 'answer' };
 
