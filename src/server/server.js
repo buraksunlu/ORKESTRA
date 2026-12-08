@@ -23,6 +23,7 @@ const { createScreenWatch } = require('./screenWatch');
 const { startQueueRunner } = require('./queueRunner');
 const projects = require('../main/projects');
 const transcripts = require('./transcripts');
+const macLink = require('./macLink');
 
 const PHONE_PORT = Number(process.env.ORKESTRA_PORT) || 7457;
 // The folder the projects are cloned into. Claude Code's "do you trust this folder?" is answered yes only inside it:
@@ -74,7 +75,17 @@ function snapshot(server) {
   snap.projectsFolder = PROJECTS_ROOT.replace(os.homedir(), '~'); // the phone shows its Projects page when this is set
   snap.host = 'server';
   snap.canClone = true;
+  addMacSessions(server, snap);
   return snap;
+}
+
+// With a Mac to follow (macLink.js), the list holds the Mac's sessions too, each marked with where it runs, and
+// the phone is told whether the Mac answers. The limits are the same account's; the Mac's fill in for none here.
+function addMacSessions(server, snap) {
+  if (!server.mac) return;
+  snap.sessions = [...snap.sessions.map((s) => ({ ...s, place: 'server' })), ...server.mac.sessions()];
+  snap.mac = server.mac.status();
+  if (!snap.limits) snap.limits = server.mac.limits();
 }
 
 function scheduleSave(server) {
@@ -193,7 +204,12 @@ async function startPhone(server) {
     answerPermission: (id, allow) => answerPermission(server, id, allow),
     voiceLanguage: () => server.pref('voiceLanguage'),
   });
-  const calls = { ...phoneCalls, ...projectCalls(server), ...transcriptCalls() };
+  let calls = { ...phoneCalls, ...projectCalls(server), ...transcriptCalls() };
+  const macSettings = macLink.readMacSettings(server.dataDir);
+  if (macSettings) {
+    server.mac = macLink.createMacLink(macSettings, () => server.phone && server.phone.broadcast('state', snapshot(server)));
+    calls = macLink.routeSessionCalls(calls, server.mac);
+  }
   const phone = phoneServer.createPhoneServer({
     token: phoneServer.loadOrCreateToken(path.join(server.dataDir, 'phone-token')),
     calls,
@@ -223,6 +239,7 @@ function stop(server) {
   clearTimeout(server.saveTimer);
   saveNow(server); // before the sessions end, so they come back running next time
   server.mgr.killAll();
+  if (server.mac) server.mac.stop();
   if (server.phone) server.phone.close();
   process.exit(0);
 }

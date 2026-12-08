@@ -802,6 +802,13 @@ const I18N_EN = {
   '⬆ Yeni sürüm: v{version}': '⬆ New version: v{version}',
   'Bu kopya Homebrew ile kurulmamış. v{version} sürüm sayfası açılsın mı?': 'This copy was not installed with Homebrew. Open the v{version} release page?',
   'Orkestra v{version} kurulsun mu? Homebrew ile arka planda iner. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.': 'Install Orkestra v{version}? Homebrew downloads it in the background. Once it is done and no session is working, the app restarts; conversations pick up where they left off.',
+  "Mac'e ulaşılamıyor": 'The Mac cannot be reached',
+  'Sunucu': 'Server',
+  'Sunucu ve Mac bağlı': 'Server and Mac connected',
+  'Sunucu bağlı · Mac kapalı': 'Server connected · Mac off',
+  'Mac · kapalı': 'Mac · off',
+  "Mac'e ulaşılamıyor · {time}": 'Mac out of reach · {time}',
+  'Mac oturumları, Mac açılınca kaldığı yerden görünür. Sunucudakiler çalışmaya devam ediyor.': "The Mac's sessions show again, as they were, once the Mac is back. The server's keep working.",
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

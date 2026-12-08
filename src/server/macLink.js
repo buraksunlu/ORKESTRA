@@ -1,0 +1,152 @@
+'use strict';
+// The server's link to the Mac's Orkestra, so one phone app shows both. The server follows the Mac's session list
+// (the /events stream of the Mac's phone server, over Tailscale) and passes on the phone's calls for the Mac's
+// sessions. The Mac's address and its phone token are in <data>/mac.json: { "url": "https://<mac>.ts.net",
+// "token": "…" }, readable by the user only. While the Mac is closed or asleep the link says so and tries again
+// every few seconds; its sessions stay in the list as last seen, marked offline. Plain Node.
+const fs = require('fs');
+const path = require('path');
+const { translate } = require('../shared/i18n');
+
+const ID_PREFIX = 'mac:'; // the Mac's sessions in the shared list: 'mac:<the Mac's own id>'
+const RETRY_MS = 5000;
+// The Mac writes to the stream at least every 25 s (phoneServer.js KEEP_ALIVE_MS). A Mac that went to sleep may
+// leave the stream open without a word, so a longer silence counts as gone.
+const SILENT_LIMIT_MS = 60 * 1000;
+const CALL_TIMEOUT_MS = 30 * 1000;
+// The phone's calls whose first argument is a session id: those for a Mac session go to the Mac.
+const SESSION_CALLS = ['chat', 'setModel', 'sendOrQueue', 'answerPermission', 'enqueue', 'configureQueued', 'moveQueuedTo', 'dequeue', 'editQueued', 'pauseQueue', 'sendQueued'];
+
+// { url, token } from <data>/mac.json, or null when the server has no Mac to follow.
+function readMacSettings(dataDir) {
+  try {
+    const settings = JSON.parse(fs.readFileSync(path.join(dataDir, 'mac.json'), 'utf8'));
+    if (typeof settings.url !== 'string' || typeof settings.token !== 'string') return null;
+    return { url: settings.url.replace(/\/+$/, ''), token: settings.token };
+  } catch {
+    return null;
+  }
+}
+
+function isMacId(id) {
+  return typeof id === 'string' && id.startsWith(ID_PREFIX);
+}
+
+// One "event: …\ndata: …" block of a Server-Sent Events stream → { name, data }, or null for a keep-alive.
+function parseEvent(block) {
+  let name = 'message';
+  const data = [];
+  for (const line of block.split('\n')) {
+    if (line.startsWith('event:')) name = line.slice(6).trim();
+    if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+  }
+  if (!data.length) return null;
+  return { name, data: data.join('\n') };
+}
+
+// Follows the Mac until stop(). onChange() runs after every new list and every change of connection.
+function createMacLink(settings, onChange) {
+  const link = { connected: false, since: Date.now(), sessions: [], limits: null };
+  let stopped = false;
+  let controller = null;
+
+  function setConnected(connected) {
+    if (link.connected === connected) return;
+    link.connected = connected;
+    link.since = Date.now();
+    onChange();
+  }
+
+  function takeState(text) {
+    const snapshot = JSON.parse(text);
+    link.sessions = snapshot.sessions || [];
+    link.limits = snapshot.limits || null;
+    link.connected = true;
+    onChange();
+  }
+
+  async function readStream() {
+    controller = new AbortController();
+    const response = await fetch(`${settings.url}/events`, { headers: { Authorization: `Bearer ${settings.token}` }, signal: controller.signal });
+    if (!response.ok) throw new Error(`the Mac answered ${response.status}`);
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let heardAt = Date.now();
+    const watchdog = setInterval(() => {
+      if (Date.now() - heardAt > SILENT_LIMIT_MS) controller.abort();
+    }, SILENT_LIMIT_MS / 4);
+    try {
+      for await (const chunk of response.body) {
+        heardAt = Date.now();
+        buffer += decoder.decode(chunk, { stream: true });
+        buffer = takeEvents(buffer);
+      }
+    } finally {
+      clearInterval(watchdog);
+    }
+  }
+
+  // Handles each whole event in `buffer` and gives back what is left of it, an event not yet complete.
+  function takeEvents(buffer) {
+    let end = buffer.indexOf('\n\n');
+    while (end !== -1) {
+      const event = parseEvent(buffer.slice(0, end));
+      if (event && event.name === 'state') takeState(event.data);
+      buffer = buffer.slice(end + 2);
+      end = buffer.indexOf('\n\n');
+    }
+    return buffer;
+  }
+
+  async function follow() {
+    while (!stopped) {
+      try {
+        await readStream();
+      } catch {} // closed, asleep or out of reach: the same for the phone
+      setConnected(false);
+      if (!stopped) await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    }
+  }
+
+  // One of the Mac's phone calls; throws, in words for the phone, when the Mac cannot be reached.
+  async function call(name, args) {
+    if (!link.connected) throw new Error(translate("Mac'e ulaşılamıyor"));
+    const response = await fetch(`${settings.url}/call/${encodeURIComponent(name)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${settings.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    });
+    const body = await response.json();
+    if (body.error) throw new Error(body.error);
+    return body.result;
+  }
+
+  follow();
+  return {
+    // The Mac's sessions for the shared list: ids made distinct, and marked offline while the Mac is gone.
+    sessions: () => link.sessions.map((s) => ({ ...s, id: ID_PREFIX + s.id, place: 'mac', offline: !link.connected })),
+    status: () => ({ connected: link.connected, since: link.since }),
+    limits: () => link.limits,
+    call,
+    stop() {
+      stopped = true;
+      if (controller) controller.abort();
+    },
+  };
+}
+
+// The phone's calls with those for a Mac session sent to the Mac, its own id given back to it.
+function routeSessionCalls(calls, macLink) {
+  const routed = { ...calls };
+  for (const name of SESSION_CALLS) {
+    const own = calls[name];
+    routed[name] = (id, ...rest) => {
+      if (!isMacId(id)) return own(id, ...rest);
+      return macLink.call(name, [id.slice(ID_PREFIX.length), ...rest]);
+    };
+  }
+  return routed;
+}
+
+module.exports = { readMacSettings, createMacLink, routeSessionCalls, parseEvent, isMacId, ID_PREFIX, SESSION_CALLS };

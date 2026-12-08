@@ -1,0 +1,97 @@
+'use strict';
+// The server's link to the Mac (src/server/macLink.js), against a stand-in Mac: its session list arrives, calls for
+// its sessions reach it with its own ids, and its sessions are marked offline once it is gone.
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { createMacLink, routeSessionCalls, parseEvent, readMacSettings } = require('../src/server/macLink');
+
+const TOKEN = 'mac-token';
+
+// A Mac phone server in miniature: /events sends one list, /call/<name> answers with what it was given.
+function standInMac() {
+  const received = [];
+  const streams = new Set();
+  const server = http.createServer((request, response) => {
+    if (request.headers.authorization !== `Bearer ${TOKEN}`) return response.writeHead(401).end();
+    if (request.url === '/events') {
+      response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      response.write(`event: state\ndata: ${JSON.stringify({ sessions: [{ id: 'a1', name: 'Backend', state: 'ask' }], limits: { five: 42 } })}\n\n`);
+      streams.add(response);
+      return;
+    }
+    let body = '';
+    request.on('data', (chunk) => (body += chunk));
+    request.on('end', () => {
+      received.push({ name: request.url.slice('/call/'.length), args: JSON.parse(body) });
+      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ result: 'from the mac' }));
+    });
+  });
+  return {
+    received,
+    listen: () => new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`))),
+    close: () => {
+      for (const stream of streams) stream.destroy();
+      server.closeAllConnections();
+      return new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+function waitFor(check, limitMs = 3000) {
+  const startedAt = Date.now();
+  return new Promise((resolve, reject) => {
+    const timer = setInterval(() => {
+      if (check()) {
+        clearInterval(timer);
+        resolve();
+      } else if (Date.now() - startedAt > limitMs) {
+        clearInterval(timer);
+        reject(new Error('timed out'));
+      }
+    }, 20);
+  });
+}
+
+test('an event block is read; a keep-alive is nothing', () => {
+  assert.deepEqual(parseEvent('event: state\ndata: {"a":1}'), { name: 'state', data: '{"a":1}' });
+  assert.equal(parseEvent(': keep-alive'), null);
+});
+
+test('mac.json is read, and a broken one means no Mac', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mac-link-'));
+  assert.equal(readMacSettings(dir), null);
+  fs.writeFileSync(path.join(dir, 'mac.json'), '{"url":"https://mac.example/","token":"t"}');
+  assert.deepEqual(readMacSettings(dir), { url: 'https://mac.example', token: 't' });
+  fs.writeFileSync(path.join(dir, 'mac.json'), '{"url":5}');
+  assert.equal(readMacSettings(dir), null);
+});
+
+test("the Mac's sessions arrive, its calls reach it, and it goes offline when it closes", async () => {
+  const mac = standInMac();
+  const url = await mac.listen();
+  let changes = 0;
+  const link = createMacLink({ url, token: TOKEN }, () => changes++);
+  try {
+    await waitFor(() => link.status().connected);
+    assert.deepEqual(link.sessions(), [{ id: 'mac:a1', name: 'Backend', state: 'ask', place: 'mac', offline: false }]);
+    assert.deepEqual(link.limits(), { five: 42 });
+
+    const own = { chat: (id) => `own chat of ${id}`, sendOrQueue: () => 'own', answerPermission: () => 'own' };
+    const calls = routeSessionCalls(own, link);
+    assert.equal(calls.chat('s7', 80), 'own chat of s7');
+    assert.equal(await calls.answerPermission('mac:a1', true), 'from the mac');
+    assert.deepEqual(mac.received, [{ name: 'answerPermission', args: ['a1', true] }]);
+
+    await mac.close();
+    await waitFor(() => !link.status().connected);
+    assert.equal(link.sessions()[0].offline, true);
+    await assert.rejects(calls.chat('mac:a1'), /Mac/);
+    assert.ok(changes >= 2);
+  } finally {
+    link.stop();
+  }
+});
