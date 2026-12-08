@@ -1480,6 +1480,7 @@ const modalNew = {
   addingCat: false,
   renamingCat: null,
   dragPath: null,
+  dragCatId: null, // the category whose header is being dragged to a new place
 
   async show() {
     this.open = true;
@@ -1591,6 +1592,7 @@ const modalNew = {
           h.appendChild(acts);
         }
         if (droppable) this.dropTarget(h, sec.catId);
+        if (isCat) this.categoryDrag(h, sec.catId);
         box.appendChild(h);
       }
       if (!items.length && isCat && !this.q) {
@@ -1636,18 +1638,55 @@ const modalNew = {
 
   dropTarget(node, catId) {
     node.ondragover = (e) => {
+      if (this.dragCatId) return this.categoryDragOver(e, node, catId);
       if (!this.dragPath) return;
       e.preventDefault();
       node.classList.add('drop-on');
     };
-    node.ondragleave = () => node.classList.remove('drop-on');
+    node.ondragleave = () => node.classList.remove('drop-on', 'drop-before', 'drop-after');
     node.ondrop = async (e) => {
       e.preventDefault();
-      node.classList.remove('drop-on');
+      node.classList.remove('drop-on', 'drop-before', 'drop-after');
+      if (this.dragCatId) return this.dropCategory(e, node, catId);
       const p = this.dragPath;
       this.dragPath = null;
       if (p) this.setData(await ork.call('setCategory', p, catId || null), p);
     };
+  },
+
+  // A category's header drags onto another category's header: it lands before that one over its top half, after
+  // it over the bottom half. The sidebar's cards follow the same order.
+  categoryDrag(head, catId) {
+    head.draggable = true;
+    head.title = translate('Sürükle: sırasını değiştir');
+    head.ondragstart = (e) => {
+      this.dragCatId = catId;
+      e.dataTransfer.setData('text/plain', catId);
+      e.dataTransfer.effectAllowed = 'move';
+    };
+    head.ondragend = () => {
+      this.dragCatId = null;
+      $('#np-folders').querySelectorAll('.drop-before, .drop-after').forEach((n) => n.classList.remove('drop-before', 'drop-after'));
+    };
+  },
+
+  isOtherCategoryHeader(node, catId) {
+    return !!catId && catId !== this.dragCatId && node.classList.contains('np-sec');
+  },
+
+  categoryDragOver(e, node, catId) {
+    if (!this.isOtherCategoryHeader(node, catId)) return;
+    e.preventDefault();
+    const side = dropSideOf(e, node); // categories.js
+    node.classList.toggle('drop-before', side === 'before');
+    node.classList.toggle('drop-after', side === 'after');
+  },
+
+  async dropCategory(e, node, catId) {
+    const movedId = this.dragCatId;
+    if (!this.isOtherCategoryHeader(node, catId)) return;
+    this.dragCatId = null;
+    this.setData(await ork.call('placeCategory', movedId, catId, dropSideOf(e, node)));
   },
 
   inlineInput(placeholder, value, onOk, onCancel) {

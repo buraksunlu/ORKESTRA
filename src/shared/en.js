@@ -41,6 +41,7 @@ const I18N_EN = {
   'bitti': 'done',
   'çalışıyor': 'running',
   'Çift tık: yeniden adlandır · Sürükle: sırasını değiştir': 'Double click: rename · Drag: reorder',
+  'Sürükle: sırasını değiştir': 'Drag: reorder',
   'Yalnız birini göster': 'Show just one',
   'Hepsini göster': 'Show all',
   'Kategoriyi yeniden adlandır': 'Rename the category',

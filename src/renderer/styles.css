@@ -363,6 +363,9 @@ select.input { appearance: auto; padding: 6px 8px; }
 .np-ib { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 4px; border-radius: var(--r-small); }
 .np-ib:hover { color: var(--text); background: var(--hover); }
 .drop-on { outline: 1px dashed var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.np-sec.cat[draggable="true"] { cursor: grab; }
+.np-sec.cat.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.np-sec.cat.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 .np-empty { font-size: 11.5px; color: var(--faint); padding: 4px 10px 8px; border-radius: var(--r-control); }
 .np-item .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .np-item.missing .n { color: var(--muted); text-decoration: line-through; }
