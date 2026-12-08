@@ -29,7 +29,7 @@ Consequences: no `- [ ]` checkboxes or "the user should do/approve X" items in a
 | `90-AI/` | Agent system (below) | Agents |
 | `Templates/` | Note templates (all AI-filled) — use them for new notes | AI |
 
-`90-AI/`: `memory/working/` ([[Current Context]], ≤50 lines) · `memory/episodic/` (`YYYY-MM-DD - <event>.md`) · `memory/semantic/` ([[Lessons Learned]] = agent-system lessons) · `agents/` · `skills/` · `rules/` · `logs/` (`YYYY-MM-DD Log.md`) · `heartbeats/` ([[Heartbeats]], `last-run.json` = evening-round marker) · `scripts/` (`scan_projects.py`, `sources.txt`, `collect_claude_memory.py`, `round_marker.py`, `vault_commit.sh`, `secret_patterns.py`). Open questions for the user: `memory/working/Open Questions.md`.
+`90-AI/`: `memory/working/` ([[Current Context]], ≤50 lines) · `memory/episodic/` (`YYYY-MM-DD - <event>.md`) · `memory/semantic/` ([[Lessons Learned]] = agent-system lessons) · `agents/` · `skills/` · `rules/` · `logs/` (`YYYY-MM-DD Log.md`) · `heartbeats/` ([[Heartbeats]], `last-run.json` = evening-round marker) · `scripts/` (`scan_projects.py`, `sources.txt`, `collect_claude_memory.py`, `round_marker.py`, `vault_commit.sh`, `secret_patterns.py`, `session_card.py` (a project session's opening card; Orkestra asks it), `decision_log.py` (session-note decisions → `<Project> – {{DECISION_LOG}}.md`), `claim_check.py` + `kontrol_marker.py` (the weekly [[kontrol]]). Open questions for the user: `memory/working/Open Questions.md`.
 **History:** the vault is a local git repo (no remote). `vault_commit.sh` commits after every evening round and every Claude session opened in the vault; it refuses to commit secrets. Undo = restore from git; never rewrite history.
 Facts about the user live in `70-Wiki/me/`: [[profile]] (who, preferences), [[skills]] (evidenced skills), [[lessons]] (cross-project lessons), [[{{FOR_CLAUDE}}]] (how to work with them; loaded into every Claude Code session when linked).
 
@@ -77,5 +77,5 @@ Facts about the user live in `70-Wiki/me/`: [[profile]] (who, preferences), [[sk
 
 ## 5. Agents, skills, commands
 Agents (`90-AI/agents/`, also subagents in `.claude/agents/`): [[Researcher]] · [[Content-Creator]] · [[Organizer]] · [[Project-Manager]] · [[Reflector]]
-Skills (`90-AI/skills/`, each is a `/command`): routine [[scheduled-run]] (evening) · [[daily-brief]] · [[process-inbox]] · [[weekly-review]] · [[memory-consolidate]] — knowledge [[ingest]] · [[ask]] · [[lint]] · [[refresh]] — output [[research]] · [[create-content]]. Plus `/agent <Agent> <task>` and `/autopilot`.
+Skills (`90-AI/skills/`, each is a `/command`): routine [[scheduled-run]] (evening) · [[daily-brief]] · [[process-inbox]] · [[weekly-review]] · [[memory-consolidate]] — knowledge [[ingest]] · [[ask]] · [[lint]] · [[kontrol]] · [[refresh]] — output [[research]] · [[create-content]]. Plus `/agent <Agent> <task>` and `/autopilot`.
 User guide: [[AI System Guide]]
