@@ -391,6 +391,7 @@ select.input { appearance: auto; padding: 6px 8px; }
 .cat:hover { border-color: var(--line-strong); }
 .cat.drop-into { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .cat.drop-before { box-shadow: 0 -2px 0 var(--accent); }
+.cat.drop-after { box-shadow: 0 2px 0 var(--accent); }
 .cat .row { margin-bottom: 2px; }
 .cat .row:last-child { margin-bottom: 0; }
 /* One line that never pushes its right side away: only the name gives way, with "…". */

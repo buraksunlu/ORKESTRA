@@ -453,6 +453,7 @@ function sessionRow(s, num) {
   row.ondragend = () => {
     dragId = null;
     document.querySelectorAll('.drop-before,.drop-target').forEach((n) => n.classList.remove('drop-before', 'drop-target'));
+    renderList();
   };
   row.ondragover = (e) => {
     if (!dragId || dragId === s.id) return;
@@ -474,6 +475,9 @@ function sessionRow(s, num) {
 }
 
 function renderList() {
+  // A re-draw in the middle of a drag would take away the dragged row or category header and the drop marks;
+  // the drag's end draws the list instead (dragend below and in categories.js).
+  if (dragId || draggedCategoryId) return;
   const list = $('#list');
   const scroll = list.scrollTop;
   list.textContent = '';

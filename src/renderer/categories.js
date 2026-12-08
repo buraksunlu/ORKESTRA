@@ -1,8 +1,8 @@
 'use strict';
 // Project categories in the sidebar. A session's project becomes a category named after it (right click on the
 // session), and every session of that folder is listed inside it as a framed card. The card shows one session
-// until its button opens the rest; its header renames on a double or right click and reorders by dragging, and
-// a session dragged onto a card joins it. Uses $, el, S, ork, toast, renderList, sessionRow, closeModelMenu,
+// until its button opens the rest; its header renames on a double or right click and reorders by dragging (onto
+// the top half of another card: before it, the bottom half: after it), and a session dragged onto a card joins it. Uses $, el, S, ork, toast, renderList, sessionRow, closeModelMenu,
 // modelMenu and dragId (app.js).
 
 const expandedCategories = new Set(JSON.parse(localStorage.getItem('expandedCategories') || '[]'));
@@ -57,6 +57,7 @@ function categoryHeader(group) {
   head.ondragend = () => {
     draggedCategoryId = null;
     clearCategoryDropMarks();
+    renderList(); // held back while the header was dragged
   };
   return head;
 }
@@ -86,30 +87,35 @@ function categoryToggle(group) {
   return button;
 }
 
-// A dragged category header lands before this card; a dragged session joins it.
+// A dragged category header lands before or after this card, by the half it is over; a dragged session joins it.
 function wireCategoryDrop(card, categoryId) {
   card.ondragover = (event) => {
     const movingCategory = draggedCategoryId && draggedCategoryId !== categoryId;
     if (!movingCategory && !dragId) return;
     event.preventDefault();
-    card.classList.add(movingCategory ? 'drop-before' : 'drop-into');
+    if (!movingCategory) {
+      card.classList.add('drop-into');
+      return;
+    }
+    const side = dropSideOf(event, card);
+    card.classList.toggle('drop-before', side === 'before');
+    card.classList.toggle('drop-after', side === 'after');
   };
   card.ondragleave = (event) => {
-    if (!card.contains(event.relatedTarget)) card.classList.remove('drop-before', 'drop-into');
+    if (!card.contains(event.relatedTarget)) card.classList.remove('drop-before', 'drop-after', 'drop-into');
   };
   card.ondrop = (event) => {
     event.preventDefault();
-    card.classList.remove('drop-before', 'drop-into');
-    if (draggedCategoryId && draggedCategoryId !== categoryId) moveCategoryBefore(draggedCategoryId, categoryId);
+    card.classList.remove('drop-before', 'drop-after', 'drop-into');
+    if (draggedCategoryId && draggedCategoryId !== categoryId) ork.call('placeCategory', draggedCategoryId, categoryId, dropSideOf(event, card));
     else if (dragId) joinCategory(dragId, categoryId);
   };
 }
 
-function moveCategoryBefore(movedId, targetId) {
-  const ids = S.categories.map((category) => category.id);
-  let index = ids.indexOf(targetId);
-  if (ids.indexOf(movedId) < index) index -= 1;
-  ork.call('moveCategory', movedId, index);
+// 'before' over the top half of a node, 'after' over the bottom half.
+function dropSideOf(event, node) {
+  const rect = node.getBoundingClientRect();
+  return event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
 }
 
 function joinCategory(sessionId, categoryId) {
@@ -119,7 +125,7 @@ function joinCategory(sessionId, categoryId) {
 }
 
 function clearCategoryDropMarks() {
-  document.querySelectorAll('.cat.drop-before, .cat.drop-into').forEach((card) => card.classList.remove('drop-before', 'drop-into'));
+  document.querySelectorAll('.cat.drop-before, .cat.drop-after, .cat.drop-into').forEach((card) => card.classList.remove('drop-before', 'drop-after', 'drop-into'));
 }
 
 // The header's menu: a new name (Enter saves), or the category taken away with its projects kept.
