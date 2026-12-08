@@ -809,6 +809,9 @@ const I18N_EN = {
   'Mac · kapalı': 'Mac · off',
   "Mac'e ulaşılamıyor · {time}": 'Mac out of reach · {time}',
   'Mac oturumları, Mac açılınca kaldığı yerden görünür. Sunucudakiler çalışmaya devam ediyor.': "The Mac's sessions show again, as they were, once the Mac is back. The server's keep working.",
+  'yarın {time}': 'tomorrow {time}',
+  'Gelecekte bir gün ve saat seç.': 'Pick a day and time still ahead.',
+  'Gün: boş bırakılırsa saatin bir sonraki gelişi': 'Day: left empty, the next time the clock shows it',
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

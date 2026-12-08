@@ -33,6 +33,20 @@ function setOrDelete(item, key, value) {
 
 // What a job does besides sending its text: model and effort to switch to, /clear or /compact before it,
 // and pausing the queue after it. Used both when a job is added and when its ⚙ settings change.
+// Jobs with a send time go out in time order. Each timed job leads the "in turn" jobs written after it, and these
+// groups are put in the order of their times, the earliest first. Jobs before any timed one stay first, and so does
+// the app's own "continue after the limit" job with the jobs behind it.
+function orderQueue(queue) {
+  const groups = [];
+  for (const item of queue) {
+    const leads = !!item.notBefore && item.kind !== 'resume';
+    if (leads || !groups.length) groups.push({ time: leads ? item.notBefore : -Infinity, items: [item] });
+    else groups[groups.length - 1].items.push(item);
+  }
+  groups.sort((first, second) => first.time - second.time); // a stable sort: equal times keep their order
+  return groups.flatMap((group) => group.items);
+}
+
 function applyJobSettings(item, settings) {
   setOrDelete(item, 'model', settings.model);
   setOrDelete(item, 'effort', settings.effort);
@@ -157,8 +171,9 @@ class SessionManager extends EventEmitter {
     return s.name;
   }
 
-  // `notBefore` (ms): the job waits in its place until that time, and the jobs behind it wait with it.
-  // `settings` (model, effort, before, pauseAfter) go in with the job, so it can never be sent without them.
+  // `notBefore` (ms): the job waits until that time, and the jobs behind it wait with it; timed jobs are kept in
+  // time order (orderQueue). `settings` (model, effort, before, pauseAfter) go in with the job, so it can never be
+  // sent without them.
   enqueue(id, text, { front = false, notBefore = null, settings = null } = {}) {
     const s = this.sessions.get(id);
     const t = String(text || '').trim();
@@ -168,6 +183,7 @@ class SessionManager extends EventEmitter {
     if (settings) applyJobSettings(item, settings);
     if (front) s.queue.unshift(item);
     else s.queue.push(item);
+    s.queue = orderQueue(s.queue);
     this._changed();
     return item.id;
   }
@@ -201,11 +217,13 @@ class SessionManager extends EventEmitter {
     setOrDelete(item, 'notBefore', settings.notBefore);
     applyJobSettings(item, settings);
     delete item.stepsDone; // new settings: the steps start over
+    s.queue = orderQueue(s.queue);
     this._changed();
     return true;
   }
 
-  // Drag and drop in the queue window: the job goes to `toIndex` and the others close up around it.
+  // Drag and drop in the queue window: the job goes to `toIndex` and the others close up around it. A timed job
+  // keeps its place in time order, so dropping it elsewhere puts it back there.
   moveQueuedTo(id, itemId, toIndex) {
     const s = this.sessions.get(id);
     if (!s) return;
@@ -214,6 +232,7 @@ class SessionManager extends EventEmitter {
     const [item] = s.queue.splice(from, 1);
     const to = Math.max(0, Math.min(s.queue.length, toIndex));
     s.queue.splice(to, 0, item);
+    s.queue = orderQueue(s.queue);
     this._changed();
   }
 
@@ -1039,4 +1058,4 @@ function worktreeView(info, own) {
   };
 }
 
-module.exports = { SessionManager, cleanEnv };
+module.exports = { SessionManager, cleanEnv, orderQueue };

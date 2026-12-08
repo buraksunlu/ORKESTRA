@@ -14,6 +14,35 @@ test('a clock time still ahead today is today; one already past is tomorrow', ()
   assert.equal(Schedule.atClock('14:30', now), at(14, 30) + 24 * 60 * 60 * 1000, 'right now counts as past');
 });
 
+test('a day and a clock time: that day at that time; empty day: the next time; past or broken: null', () => {
+  const now = at(14, 30);
+  assert.equal(Schedule.atDayClock('2026-12-05', '09:15', now), new Date(2026, 11, 5, 9, 15).getTime());
+  assert.equal(Schedule.atDayClock('', '15:00', now), at(15, 0));
+  assert.equal(Schedule.atDayClock('2026-12-03', '14:00', now), null, 'earlier today');
+  assert.equal(Schedule.atDayClock('2026-12-02', '18:00', now), null, 'yesterday');
+  assert.equal(Schedule.atDayClock('soon', '15:00', now), null);
+  assert.equal(Schedule.dayOf(new Date(2026, 0, 7, 23, 50).getTime()), '2026-01-07');
+  assert.equal(Schedule.daysAhead(at(23, 0), now), 0);
+  assert.equal(Schedule.daysAhead(new Date(2026, 11, 4, 0, 5).getTime(), now), 1);
+  assert.equal(Schedule.daysAhead(new Date(2026, 11, 10, 9, 0).getTime(), now), 7);
+});
+
+test('timed jobs go in time order, each with the in-turn jobs written after it', () => {
+  const { orderQueue } = require('../src/main/sessions');
+  const names = (queue) => queue.map((item) => item.text);
+  const queue = [
+    { text: 'first, untimed' },
+    { text: 'friday', notBefore: 500 },
+    { text: 'after friday' },
+    { text: 'tomorrow', notBefore: 200 },
+    { text: 'after tomorrow' },
+    { text: 'also tomorrow', notBefore: 200 },
+  ];
+  assert.deepEqual(names(orderQueue(queue)), ['first, untimed', 'tomorrow', 'after tomorrow', 'also tomorrow', 'friday', 'after friday']);
+  const resumeFirst = [{ text: 'continue', kind: 'resume', notBefore: 900 }, { text: 'behind it' }, { text: 'early', notBefore: 100 }];
+  assert.deepEqual(names(orderQueue(resumeFirst)), ['continue', 'behind it', 'early'], "the app's own job stays first");
+});
+
 test('text that is not a clock time gives null', () => {
   for (const text of ['', '25:00', '12:60', 'soon', '12', null]) assert.equal(Schedule.atClock(text, at(10, 0)), null, String(text));
 });
