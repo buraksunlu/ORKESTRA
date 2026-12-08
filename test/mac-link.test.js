@@ -7,7 +7,7 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createMacLink, routeSessionCalls, macProjectCalls, parseEvent, readMacSettings, newestLimits } = require('../src/server/macLink');
+const { createMacLink, routeSessionCalls, macProjectCalls, transcribeOnMac, urlFromStatus, parseEvent, readMacSettings, newestLimits } = require('../src/server/macLink');
 
 const TOKEN = 'mac-token';
 
@@ -16,10 +16,12 @@ function standInMac(answers = {}) {
   const received = [];
   const streams = new Set();
   const followers = [];
+  const servers = [];
   const server = http.createServer((request, response) => {
     if (request.headers.authorization !== `Bearer ${TOKEN}`) return response.writeHead(401).end();
     if (request.url === '/events') {
       followers.push(request.headers['x-orkestra-follower']);
+      servers.push(request.headers['x-orkestra-server']);
       response.writeHead(200, { 'Content-Type': 'text/event-stream' });
       response.write(`event: state\ndata: ${JSON.stringify({ sessions: [{ id: 'a1', name: 'Backend', state: 'ask' }], limits: { five: 42 }, projectsFolder: '~/Projects' })}\n\n`);
       streams.add(response);
@@ -37,6 +39,7 @@ function standInMac(answers = {}) {
   return {
     received,
     followers,
+    servers,
     sendState: (state) => {
       for (const stream of streams) stream.write(`event: state\ndata: ${JSON.stringify(state)}\n\n`);
     },
@@ -150,6 +153,43 @@ test("the Mac's projects are listed, and one opened there is given back once its
     link.stop();
     await mac.close();
   }
+});
+
+test('the server says its address to the Mac', async () => {
+  const mac = standInMac();
+  const url = await mac.listen();
+  const link = createMacLink({ url, token: TOKEN, serverUrl: 'https://vps.example.ts.net' }, () => {});
+  try {
+    await waitFor(() => link.status().connected);
+    assert.deepEqual(mac.servers, ['https://vps.example.ts.net']);
+  } finally {
+    link.stop();
+    await mac.close();
+  }
+});
+
+test("a voice message is written out on the Mac while it is there, else on the server", async () => {
+  const mac = standInMac({ transcribe: { ok: true, text: 'from the mac' } });
+  const url = await mac.listen();
+  const link = createMacLink({ url, token: TOKEN }, () => {});
+  const calls = transcribeOnMac({ transcribe: async () => ({ ok: true, text: 'from the server' }) }, link);
+  try {
+    assert.deepEqual(await calls.transcribe('QUJD', 'audio/mp4'), { ok: true, text: 'from the server' }); // not linked yet
+    await waitFor(() => link.status().connected);
+    assert.deepEqual(await calls.transcribe('QUJD', 'audio/mp4'), { ok: true, text: 'from the mac' });
+    assert.deepEqual(mac.received.at(-1), { name: 'transcribe', args: ['QUJD', 'audio/mp4'] });
+    await mac.close();
+    await waitFor(() => !link.status().connected);
+    assert.deepEqual(await calls.transcribe('QUJD', 'audio/mp4'), { ok: true, text: 'from the server' });
+  } finally {
+    link.stop();
+  }
+});
+
+test("the server's own address is read from Tailscale's status", () => {
+  assert.equal(urlFromStatus('{"Self":{"DNSName":"vps.tail1.ts.net."}}'), 'https://vps.tail1.ts.net');
+  assert.equal(urlFromStatus('{"Self":{}}'), null);
+  assert.equal(urlFromStatus('not json'), null);
 });
 
 test('the newer limits win: the ones whose windows reset later', () => {

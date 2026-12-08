@@ -8,6 +8,7 @@
 // so they come once, from the app the phone opens. Plain Node.
 const fs = require('fs');
 const path = require('path');
+const { execFile } = require('child_process');
 const { translate } = require('../shared/i18n');
 
 const ID_PREFIX = 'mac:'; // the Mac's sessions in the shared list: 'mac:<the Mac's own id>'
@@ -77,6 +78,7 @@ function createMacLink(settings, onChange, onNotice = () => {}, canNotify = () =
     controller = new AbortController();
     const headers = { Authorization: `Bearer ${settings.token}` };
     if (canNotify()) headers['X-Orkestra-Follower'] = 'server';
+    if (settings.serverUrl) headers['X-Orkestra-Server'] = settings.serverUrl; // the Mac's own phone app points here
     const response = await fetch(`${settings.url}/events`, { headers, signal: controller.signal });
     if (!response.ok) throw new Error(`the Mac answered ${response.status}`);
     const decoder = new TextDecoder();
@@ -178,6 +180,40 @@ function sharedNotice(notice) {
   return { message, options: notice.options };
 }
 
+// The phone's voice messages: written out on the Mac while it can be reached, as its whisper model is the larger
+// one and its chip the quicker; here when it cannot, or does not answer.
+function transcribeOnMac(calls, macLink) {
+  const own = calls.transcribe;
+  return {
+    ...calls,
+    async transcribe(...args) {
+      if (!macLink.status().connected) return own(...args);
+      try {
+        return await macLink.call('transcribe', args);
+      } catch {
+        return own(...args);
+      }
+    },
+  };
+}
+
+// This server's https address on the tailnet ("https://<name>.<tailnet>.ts.net"), or null without Tailscale.
+function ownTailnetUrl() {
+  return new Promise((resolve) => {
+    execFile('tailscale', ['status', '--json'], { timeout: 5000 }, (error, output) => resolve(error ? null : urlFromStatus(output)));
+  });
+}
+
+function urlFromStatus(statusText) {
+  try {
+    const name = JSON.parse(statusText).Self.DNSName;
+    if (!name) return null;
+    return `https://${name.replace(/\.$/, '')}`; // the name ends with the root's dot
+  } catch {
+    return null;
+  }
+}
+
 // The same account's usage limits as the server and the Mac last saw them. Claude Code repeats its last figures in
 // every status line, days later too, so a server whose sessions sit idle keeps old ones. Each new window moves its
 // reset time forward, so the report whose windows reset latest is the newest.
@@ -219,4 +255,4 @@ function macProjectCalls(macLink) {
   };
 }
 
-module.exports = { readMacSettings, createMacLink, routeSessionCalls, macProjectCalls, newestLimits, parseEvent, isMacId, ID_PREFIX, SESSION_CALLS };
+module.exports = { readMacSettings, createMacLink, routeSessionCalls, macProjectCalls, transcribeOnMac, ownTailnetUrl, urlFromStatus, newestLimits, parseEvent, isMacId, ID_PREFIX, SESSION_CALLS };

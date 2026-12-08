@@ -208,10 +208,12 @@ async function startPhone(server) {
   let calls = { ...phoneCalls, ...projectCalls(server), ...transcriptCalls() };
   const macSettings = macLink.readMacSettings(server.dataDir);
   if (macSettings) {
+    macSettings.serverUrl = await macLink.ownTailnetUrl();
     const sendState = () => server.phone && server.phone.broadcast('state', snapshot(server));
     const sendNotice = (notice) => server.push.send(notice.message, notice.options);
     server.mac = macLink.createMacLink(macSettings, sendState, sendNotice, () => server.push.hasPhones());
     calls = { ...macLink.routeSessionCalls(calls, server.mac), ...macLink.macProjectCalls(server.mac) };
+    calls = macLink.transcribeOnMac(calls, server.mac);
   }
   const phone = phoneServer.createPhoneServer({
     token: phoneServer.loadOrCreateToken(path.join(server.dataDir, 'phone-token')),
