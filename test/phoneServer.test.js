@@ -109,6 +109,21 @@ test('the event stream starts with the session list and carries broadcasts', asy
   await server.close();
 });
 
+test("a notice goes only to a following server, and says whether one listened", async () => {
+  const { server, base } = await startServer();
+  assert.equal(server.tellFollowers('notice', { message: { title: 'x' } }), false);
+  const phone = (await fetch(`${base}/events`, { headers: withToken })).body.getReader();
+  await phone.read();
+  assert.equal(server.tellFollowers('notice', { message: { title: 'x' } }), false); // a phone is no follower
+  const follower = (await fetch(`${base}/events`, { headers: { ...withToken, 'X-Orkestra-Follower': 'server' } })).body.getReader();
+  await follower.read();
+  assert.equal(server.tellFollowers('notice', { message: { title: 'Done' } }), true);
+  assert.equal(new TextDecoder().decode((await follower.read()).value), 'event: notice\ndata: {"message":{"title":"Done"}}\n\n');
+  await phone.cancel();
+  await follower.cancel();
+  await server.close();
+});
+
 test('the token is made once and kept', () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-token-')), 'phone-token');
   const first = loadOrCreateToken(file);

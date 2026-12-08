@@ -643,6 +643,13 @@ function waitingBody(s) {
   return asking || s.askMsg || translate('Claude izin ya da cevap bekliyor');
 }
 
+// A notification for the phone. While an Orkestra server follows this Mac it sends it, from the one app the phone
+// opens for both, so it comes once; otherwise it goes from here.
+function pushToPhone(message, options) {
+  if (phone && phone.tellFollowers('notice', { message, options })) return;
+  phonePush.send(message, options);
+}
+
 function onWaiting(s) {
   updateBadge();
   const onScreen = view.visible.includes(s.id);
@@ -651,7 +658,7 @@ function onWaiting(s) {
   const title = waitingTitle(s);
   const body = waitingBody(s);
   // Tapping it on the phone opens this session's chat.
-  phonePush.send({ ...waitingNotice(s), tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` }, { urgent: s.state === 'ask' });
+  pushToPhone({ ...waitingNotice(s), tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` }, { urgent: s.state === 'ask' });
   if (!Notification.isSupported()) return;
   const permission = s.state === 'ask' && s.askKind === 'permission';
   const n = new Notification({
@@ -1339,7 +1346,7 @@ app.whenReady().then(() => {
     const title = translate('⏸ {name}: {what} doldu', { name: s.name, what });
     const body = pref('autoResume') ? translate('{at} sonrasında kendiliğinden devam edecek.', { at }) : translate('Sıfırlanma: {at}.', { at });
     notifyInfo(title, body);
-    phonePush.send({ ...limitNotice(s, what, at, pref('autoResume')), tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` });
+    pushToPhone({ ...limitNotice(s, what, at, pref('autoResume')), tag: s.id, url: `/#/s/${encodeURIComponent(s.id)}` });
   });
 
   cleanDrops();

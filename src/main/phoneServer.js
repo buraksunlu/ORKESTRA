@@ -117,6 +117,8 @@ function readBody(request) {
 // URL prefix → folder of files to serve, snapshot: () => the session list sent on every new stream.
 function createPhoneServer({ token, calls, allowedCalls, staticFolders, snapshot }) {
   const streams = new Set();
+  // The streams of an Orkestra server following this Mac (server/macLink.js): it sends the phone this Mac's notices.
+  const followers = new Set();
   const server = http.createServer((request, response) => {
     route(request, response).catch((error) => sendJson(response, 500, { error: error.message }));
   });
@@ -146,9 +148,11 @@ function createPhoneServer({ token, calls, allowedCalls, staticFolders, snapshot
     writeEvent(response, 'state', snapshot());
     const keepAlive = setInterval(() => response.write(': keep-alive\n\n'), KEEP_ALIVE_MS);
     streams.add(response);
+    if (request.headers['x-orkestra-follower'] === 'server') followers.add(response);
     request.on('close', () => {
       clearInterval(keepAlive);
       streams.delete(response);
+      followers.delete(response);
     });
   }
 
@@ -186,6 +190,11 @@ function createPhoneServer({ token, calls, allowedCalls, staticFolders, snapshot
     // Sends one event to every open stream (main.js calls it with 'state' after each change).
     broadcast(channel, data) {
       for (const stream of streams) writeEvent(stream, channel, data);
+    },
+    // Sends one event to the following servers only; false when none listens, so the caller does it itself.
+    tellFollowers(channel, data) {
+      for (const stream of followers) writeEvent(stream, channel, data);
+      return followers.size > 0;
     },
   };
 }
