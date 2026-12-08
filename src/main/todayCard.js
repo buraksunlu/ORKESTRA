@@ -1,13 +1,12 @@
 'use strict';
 // The sidebar's "Bugün" card, read from the second-brain vault: the newest daily note's summary and plans for
-// tomorrow grouped by project, the day's decisions in each project's block, its system notes, the first open
-// questions, and the evening round's state. An answer to a question is written as a
+// tomorrow grouped by project, the day's decisions in each project's block, its system notes, every open
+// question, and the evening round's state. An answer to a question is written as a
 // new note in the vault's inbox; nothing else in the vault is changed.
 const fs = require('fs');
 const path = require('path');
 const { lastRun } = require('./eveningRound');
 
-const QUESTION_LIMIT = 5;
 const DAILY_NAME = /^\d{4}-\d{2}-\d{2}\.md$/; // 50-Daily also holds weekly reviews; only day notes count
 const QUESTION_ID = /^q-[a-z0-9-]+$/;
 // The day note headings the card shows, exactly as the vault's daily notes write them: a vault set up in
@@ -203,7 +202,8 @@ function parseQuestion(line) {
   return { id, text: parts[1].trim(), project, since };
 }
 
-// The first QUESTION_LIMIT open questions, each marked when it has been answered.
+// Every open question, in the file's order (the most important first), each marked when it has been answered.
+// There is no cap: the vault asks only what is really open, so the card shows all of it.
 function openQuestions(vault, inbox) {
   const text = readText(path.join(vault, '90-AI', 'memory', 'working', 'Open Questions.md'));
   let inboxNames = [];
@@ -215,7 +215,6 @@ function openQuestions(vault, inbox) {
     if (!line.startsWith('- q-')) continue;
     const question = parseQuestion(line);
     if (question) questions.push({ ...question, answered: isAnswered(inboxNames, question.id) });
-    if (questions.length === QUESTION_LIMIT) break;
   }
   return questions;
 }

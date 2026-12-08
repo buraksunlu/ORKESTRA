@@ -42,12 +42,17 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line)
 /* No uppercase here: in Turkish it turns "waiting" into "WAİTİNG". */
 .today-ask-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--accent); }
 .today-count { font: 10.5px var(--mono); }
-.today-q { display: flex; flex-direction: column; gap: 3px; }
-.today-q + .today-q { border-top: 1px solid var(--line); padding-top: 8px; }
-.today-q-text { line-height: 1.4; }
-.today-q-meta { font-size: 10.5px; }
-.today-q.answered .today-q-text { color: var(--muted); }
-.today-q-done { font-size: 11px; color: var(--green); }
+.today-q-group { display: flex; flex-direction: column; gap: 3px; }
+.today-q-group + .today-q-group { border-top: 1px solid var(--line); padding-top: 7px; }
+.today-q-group-head { display: flex; justify-content: space-between; font: 10.5px var(--mono); color: var(--accent); }
+.today-q-group-count { color: var(--muted); }
+.today-q-row { display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 2px 0; background: none; border: 0; border-radius: 4px; color: var(--text); font: 12px var(--sans); text-align: left; cursor: pointer; }
+.today-q-row:hover:not(:disabled) .today-q-text { color: var(--accent); }
+.today-q-row:disabled { cursor: default; }
+.today-q-text { flex: 1; line-height: 1.4; }
+.today-q-age { color: var(--muted); font-size: 10.5px; white-space: nowrap; }
+.today-q-row.answered .today-q-text { color: var(--muted); }
+.today-q-row.answered .today-q-age { color: var(--green); }
 .today-answer { width: 100%; background: var(--input); border: 1px solid var(--line); border-radius: var(--r-control); color: var(--text); padding: 4px 7px; font: 12px var(--sans); outline: none; user-select: text; }
 .today-answer:focus { border-color: var(--accent); }
 .today-proj { display: flex; flex-direction: column; gap: 3px; padding-left: 10px; border-left: 2px solid var(--line); }

@@ -83,11 +83,11 @@ test('a day note with only one of the two sections shows just that one', () => {
   assert.deepEqual(daily.other, { done: [], next: ['rest'] });
 });
 
-test('only "- q-" lines become questions, split on " | ", the first five that are well formed', () => {
+test('only "- q-" lines become questions, split on " | ", every one that is well formed', () => {
   const v = vault();
   v.write('90-AI/memory/working/Open Questions.md', QUESTIONS);
   const questions = openQuestions(v.root, v.inbox);
-  assert.deepEqual(questions.map((question) => question.id), ['q-20261203-interview', 'q-20261203-delivery', 'q-20261203-reply', 'q-20261203-fourth', 'q-20261203-fifth']);
+  assert.deepEqual(questions.map((question) => question.id), ['q-20261203-interview', 'q-20261203-delivery', 'q-20261203-reply', 'q-20261203-fourth', 'q-20261203-fifth', 'q-20261203-sixth']);
   assert.deepEqual(questions[0], { id: 'q-20261203-interview', text: 'How did the interview go?', project: 'Alpha-Case', since: '2026-11-24', answered: false });
 });
 

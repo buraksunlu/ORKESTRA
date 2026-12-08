@@ -1,6 +1,6 @@
 'use strict';
-// The "Bugün" card, read from the second-brain vault (main: todayCard.js): the open questions with a one-line
-// answer box first, then the newest day note as one block per project (done, the user's decisions, then tomorrow's
+// The "Bugün" card, read from the second-brain vault (main: todayCard.js): every open question first, grouped
+// by project, one line each, with a one-line answer box under the question that is clicked, then the newest day note as one block per project (done, the user's decisions, then tomorrow's
 // step, then how many decisions Claude took), its system
 // notes folded away, and the evening round's state. It opens from the
 // 📅 button at the bottom of the sidebar as a popover (closed by a click outside, like the other popovers) and
@@ -115,7 +115,7 @@ function systemPart(lines) {
   return part;
 }
 
-// The questions in a framed box at the top, with how many still wait for an answer.
+// The questions in a framed box at the top, with how many still wait for an answer, then one group per project.
 function questionsPart(questions, canAnswer) {
   const part = el('div', 'today-ask');
   const waiting = questions.filter((question) => !question.answered).length;
@@ -123,27 +123,69 @@ function questionsPart(questions, canAnswer) {
   head.appendChild(el('span', null, translate('Senden bekleyenler')));
   head.appendChild(el('span', 'today-count', `${waiting}/${questions.length}`));
   part.appendChild(head);
-  for (const question of questions) part.appendChild(questionPart(question, canAnswer));
+  for (const group of byProject(questions)) part.appendChild(questionGroup(group, canAnswer));
   return part;
 }
 
-function questionPart(question, canAnswer) {
-  const part = el('div', `today-q${question.answered ? ' answered' : ''}`);
-  part.appendChild(el('div', 'today-q-text', question.text));
-  const meta = [question.project, question.since && daysOpen(question.since)].filter(Boolean).join(' · ');
-  if (meta) part.appendChild(el('div', 'today-q-meta muted', meta));
-  if (question.answered) part.appendChild(el('div', 'today-q-done', translate('✓ cevaplandı')));
-  else if (canAnswer) part.appendChild(answerBox(question.id));
+// The questions grouped by project, the groups in the order their first question comes (most important first).
+function byProject(questions) {
+  const groups = [];
+  for (const question of questions) {
+    const name = question.project || translate('Genel');
+    let group = groups.find((existing) => existing.name === name);
+    if (!group) {
+      group = { name, questions: [] };
+      groups.push(group);
+    }
+    group.questions.push(question);
+  }
+  return groups;
+}
+
+// One project's questions under its name and how many there are.
+function questionGroup(group, canAnswer) {
+  const part = el('div', 'today-q-group');
+  const head = el('div', 'today-q-group-head');
+  head.appendChild(el('span', null, group.name));
+  head.appendChild(el('span', 'today-q-group-count', String(group.questions.length)));
+  part.appendChild(head);
+  for (const question of group.questions) part.appendChild(questionRow(question, canAnswer));
   return part;
 }
 
-// "13 gündür açık" for a question opened on 2026-11-21 and read on 2026-12-04.
+// One line: the question and how long it has been open (✓ once answered). Clicking an open question shows its
+// answer box under it; only one box is open at a time, so the card stays short.
+function questionRow(question, canAnswer) {
+  const row = el('button', `today-q-row${question.answered ? ' answered' : ''}`);
+  row.type = 'button';
+  row.appendChild(el('span', 'today-q-text', question.text));
+  const age = question.answered ? '✓' : daysOpen(question.since);
+  if (age) row.appendChild(el('span', 'today-q-age', age));
+  if (question.answered || !canAnswer) {
+    row.disabled = true;
+    return row;
+  }
+  row.onclick = () => toggleAnswerBox(row, question.id);
+  return row;
+}
+
+function toggleAnswerBox(row, id) {
+  const open = row.nextElementSibling && row.nextElementSibling.classList.contains('today-answer');
+  for (const box of todayPopover.querySelectorAll('.today-answer')) box.remove();
+  if (open) return;
+  const box = answerBox(id);
+  row.after(box);
+  box.focus();
+}
+
+// "5 gün" for a question opened five days ago, "bugün" for one opened today, '' for a date it cannot read.
 function daysOpen(since) {
+  if (!since) return '';
   const opened = new Date(`${since}T12:00:00`);
   if (Number.isNaN(opened.getTime())) return '';
   const days = Math.round((Date.now() - opened.getTime()) / (24 * 60 * 60 * 1000));
-  if (days <= 0) return translate('bugün açıldı');
-  return translate('{days} gündür açık', { days });
+  if (days <= 0) return translate('bugün');
+  return translate('{days} gün', { days });
 }
 
 // One line; Enter writes the answer as a new note in the vault's inbox.
