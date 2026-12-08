@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { startRoundChecks, limitTooHigh, roundArgs } = require('../src/main/eveningRound');
+const { startRoundChecks, limitTooHigh, roundArgs, KONTROL_PROMPT } = require('../src/main/eveningRound');
 
 // Logs its arguments; `due` exits with the code in due-code.txt.
 const FAKE_MARKER = `import sys, pathlib
@@ -38,6 +38,23 @@ function fakeVault({ due = 0, claudeExit = 0, statusAfter = 'ok' } = {}) {
   const log = () => (fs.existsSync(path.join(vault, 'marker.log')) ? fs.readFileSync(path.join(vault, 'marker.log'), 'utf8').trim().split('\n') : []);
   return { vault, claude, log };
 }
+
+// The weekly check's marker: logs "kontrol <command>"; `due` exits with the code in kontrol-due.txt.
+const FAKE_KONTROL_MARKER = `import sys, pathlib
+vault = pathlib.Path(__file__).resolve().parent.parent.parent
+with open(vault / "marker.log", "a") as log:
+    log.write("kontrol " + " ".join(sys.argv[1:]) + "\\n")
+if sys.argv[1] == "due":
+    sys.exit(int((vault / "kontrol-due.txt").read_text()))
+`;
+
+function withKontrol(setup, due) {
+  fs.writeFileSync(path.join(setup.vault, '90-AI', 'scripts', 'kontrol_marker.py'), FAKE_KONTROL_MARKER);
+  fs.writeFileSync(path.join(setup.vault, 'kontrol-due.txt'), String(due));
+  return setup;
+}
+
+const kontrolRunsIn = (lines) => lines.filter((line) => line.startsWith('round') && line.includes(KONTROL_PROMPT)).length;
 
 function checks(setup, limits = null) {
   return startRoundChecks({ vault: () => setup.vault, limits: () => limits, tools: { claude: setup.claude, PATH: process.env.PATH, env: process.env } });
@@ -104,4 +121,43 @@ test('with the 5-hour limit nearly used up, the round waits and the script is no
   assert.equal(await round.check(), 'limit');
   round.stop();
   assert.deepEqual(setup.log(), []);
+});
+
+test('no round due and the weekly check due: the check runs once, its attempt recorded first', async () => {
+  const setup = withKontrol(fakeVault({ due: 1 }), 0);
+  const round = checks(setup);
+  const results = await Promise.all([round.check(), round.check()]);
+  await round.finished();
+  round.stop();
+  const lines = setup.log();
+  assert.equal(kontrolRunsIn(lines), 1, results.join(','));
+  assert.ok(lines.indexOf('kontrol start') < lines.findIndex((line) => line.includes(KONTROL_PROMPT)));
+  assert.equal(round.running(), false);
+});
+
+test('a due round goes first; the weekly check is not even asked', async () => {
+  const setup = withKontrol(fakeVault({ due: 0 }), 0);
+  const round = checks(setup); // starting the checks already runs one check
+  await round.check();
+  await round.finished();
+  round.stop();
+  assert.equal(roundsIn(setup.log()), 1);
+  assert.equal(kontrolRunsIn(setup.log()), 0);
+  assert.ok(!setup.log().includes('kontrol due'));
+});
+
+test('the weekly check waits when its marker says not due, and a vault without the marker never gets one', async () => {
+  const notDue = withKontrol(fakeVault({ due: 1 }), 1);
+  const first = checks(notDue);
+  await first.check();
+  first.stop();
+  const kontrolLines = notDue.log().filter((line) => line.startsWith('kontrol'));
+  assert.ok(kontrolLines.length > 0 && kontrolLines.every((line) => line === 'kontrol due'));
+  assert.equal(roundsIn(notDue.log()), 0);
+
+  const plain = fakeVault({ due: 1 });
+  const second = checks(plain);
+  await second.check();
+  second.stop();
+  assert.equal(plain.log().filter((line) => line.startsWith('kontrol')).length, 0);
 });

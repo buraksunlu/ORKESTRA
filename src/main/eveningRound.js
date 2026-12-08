@@ -2,6 +2,8 @@
 // Starts the second-brain vault's evening round from Orkestra, for the days the vault's own scheduled task
 // misses. The vault's round_marker.py decides whether a round is due; the round records its own start and
 // finish. Orkestra only marks a round "failed" when its `claude -p` broke and left the marker on "running".
+// It also starts the vault's weekly check (/kontrol) when the vault's kontrol_marker.py says it is due. Both share
+// one slot: they edit the same project notes, so only one of them runs at a time, and the daily round goes first.
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -10,6 +12,7 @@ const CHECK_EVERY_MS = 15 * 60 * 1000;
 const LIMIT_CEILING = 85; // no round while the 5-hour usage limit is used more than this (%); it waits for a reset
 const ROUND_MODEL = 'sonnet';
 const ROUND_PROMPT = 'Run the evening round per 90-AI/skills/scheduled-run.md, runner=orkestra';
+const KONTROL_PROMPT = 'Run the weekly check per 90-AI/skills/kontrol.md, runner=orkestra';
 // What the round may do without asking: edit inside the vault (the working folder), read anywhere (it reads
 // project repositories too), and only the shell commands its skill uses.
 const ROUND_TOOLS = [
@@ -32,6 +35,11 @@ const ROUND_TOOLS = [
 
 function markerScript(vault) {
   return path.join(vault, '90-AI', 'scripts', 'round_marker.py');
+}
+
+// Only vaults that have the weekly check ship this script; without it Orkestra never starts one.
+function kontrolMarkerScript(vault) {
+  return path.join(vault, '90-AI', 'scripts', 'kontrol_marker.py');
 }
 
 // The last round as the vault recorded it ({ date, started, finished, status, runner }), or null.
@@ -61,10 +69,10 @@ function exitCodeOf(program, args, options) {
   });
 }
 
-function roundArgs() {
+function roundArgs(prompt = ROUND_PROMPT) {
   // No Orkestra --settings: its hooks (notes, shared log, project summary) must not run inside the round.
   // The prompt comes first: --allowedTools takes every value after it, so a prompt there would be read as a tool.
-  return ['-p', ROUND_PROMPT, '--model', ROUND_MODEL, '--strict-mcp-config', '--permission-mode', 'acceptEdits', '--allowedTools', ROUND_TOOLS.join(',')];
+  return ['-p', prompt, '--model', ROUND_MODEL, '--strict-mcp-config', '--permission-mode', 'acceptEdits', '--allowedTools', ROUND_TOOLS.join(',')];
 }
 
 // The checks, every CHECK_EVERY_MS and once at start. tools: { claude, PATH, env }; vault() and limits() give
@@ -78,10 +86,31 @@ function startRoundChecks({ vault, limits, tools, onChange = () => {} }) {
     if (round || !folder || !tools.claude || !fs.existsSync(markerScript(folder))) return 'skipped';
     if (limitTooHigh(limits())) return 'limit';
     const due = await exitCodeOf('python3', [markerScript(folder), 'due'], { cwd: folder, env });
-    if (due !== 0 || round) return 'not-due';
+    if (round) return 'not-due';
+    if (due !== 0) return startKontrolIfDue(folder);
     round = runRound(folder);
     onChange();
     return 'started';
+  }
+
+  // The weekly check, when no round is due. The vault decides (a week passed, external disks plugged in, no
+  // round running); Orkestra records the attempt first, so a check that breaks is not retried every 15 minutes.
+  async function startKontrolIfDue(folder) {
+    const marker = kontrolMarkerScript(folder);
+    if (!fs.existsSync(marker)) return 'not-due';
+    const due = await exitCodeOf('python3', [marker, 'due'], { cwd: folder, env });
+    if (due !== 0 || round) return 'not-due';
+    round = runKontrol(folder, marker);
+    onChange();
+    return 'kontrol-started';
+  }
+
+  async function runKontrol(folder, marker) {
+    await exitCodeOf('python3', [marker, 'start'], { cwd: folder, env });
+    const code = await exitCodeOf(tools.claude, roundArgs(KONTROL_PROMPT), { cwd: folder, env });
+    round = null;
+    onChange();
+    return code;
   }
 
   async function runRound(folder) {
@@ -103,4 +132,4 @@ function startRoundChecks({ vault, limits, tools, onChange = () => {} }) {
   };
 }
 
-module.exports = { startRoundChecks, lastRun, limitTooHigh, roundArgs, ROUND_TOOLS };
+module.exports = { startRoundChecks, lastRun, limitTooHigh, roundArgs, ROUND_TOOLS, KONTROL_PROMPT };
