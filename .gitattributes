@@ -1,0 +1,9 @@
+# Line endings as git checks files out. Shell and Python scripts must keep LF on Windows too: bash and the
+# vault's scripts fail on CRLF.
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.png binary
+*.icns binary
+*.ico binary
