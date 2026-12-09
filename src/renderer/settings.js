@@ -10,7 +10,7 @@ const SETTING_SECTIONS = [
   { id: 'general', title: () => translate('Genel'), icon: 'settings' },
   { id: 'brain', title: () => translate('İkinci beyin'), icon: 'saveDay' },
   { id: 'phone', title: () => translate('Telefon'), icon: 'remote' },
-  { id: 'permissions', title: () => translate('İzinler'), icon: 'lock' },
+  { id: 'permissions', title: () => translate('İzinler'), icon: 'lock', macOnly: true }, // macOS's privacy settings
   { id: 'update', title: () => translate('Güncelleme'), icon: 'refresh' },
 ];
 
@@ -85,7 +85,9 @@ const SETTINGS = [
   {
     section: 'update',
     label: () => translate('Podium güncellemesi'),
-    help: () => translate('Yeni sürüm çıkınca (Homebrew ile kurulduysa) ya da kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, yenisini kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.'),
+    help: () => (IS_WINDOWS
+      ? translate('Yeni sürüm çıkınca alt barda haber verir. Güncelle, yenisini indirir ve hiçbir oturum çalışmıyorken kurup yeniden başlatır.')
+      : translate('Yeni sürüm çıkınca (Homebrew ile kurulduysa) ya da kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, yenisini kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.')),
     kind: 'update',
   },
   {
@@ -242,7 +244,7 @@ const modalSettings = {
 function renderSettingsMenu() {
   const menu = $('#st-nav-items');
   menu.textContent = '';
-  for (const section of SETTING_SECTIONS) {
+  for (const section of SETTING_SECTIONS.filter((item) => !(item.macOnly && IS_WINDOWS))) {
     const button = setIcon(el('button', `st-nav-item${section.id === modalSettings.section ? ' sel' : ''}`), section.icon, section.title());
     button.onclick = () => {
       modalSettings.section = section.id;

@@ -1346,6 +1346,11 @@ function confirmAndInstallUpdate(update) {
 }
 
 function confirmReleaseUpdate(update) {
+  if (update.windows) {
+    const question = translate('Podium v{version} kurulsun mu? Arka planda iner. Bitince, hiçbir oturum çalışmıyorken uygulama kapanır, yeni sürüm kurulup yeniden açılır; konuşmalar kaldığı yerden devam eder.', { version: update.version });
+    if (window.confirm(question)) ork.call('installAppUpdate');
+    return;
+  }
   if (!update.brew) {
     if (window.confirm(translate('Bu kopya Homebrew ile kurulmamış. v{version} sürüm sayfası açılsın mı?', { version: update.version }))) ork.call('installAppUpdate');
     return;

@@ -743,6 +743,8 @@ const I18N_EN = {
   'Kayıtta konuşma bulunamadı.': 'No speech found in the recording.',
   'Bitir': 'Finish',
   'Kaydediliyor': 'Recording',
+  'Podium v{version} kurulsun mu? Arka planda iner. Bitince, hiçbir oturum çalışmıyorken uygulama kapanır, yeni sürüm kurulup yeniden açılır; konuşmalar kaldığı yerden devam eder.': 'Install Podium v{version}? It downloads in the background. Then, once no session is working, the app closes, the new version installs and opens again; conversations carry on where they were.',
+  'Yeni sürüm çıkınca alt barda haber verir. Güncelle, yenisini indirir ve hiçbir oturum çalışmıyorken kurup yeniden başlatır.': 'Says so in the bottom bar when a new version is out. Update downloads it and, once no session is working, installs it and restarts.',
   'Sesli mesaj için gerekenler yok: Ayarlar → Telefon → Ses için gerekenleri indir.': 'Voice messages need a download: Settings → Phone → Download what voice needs.',
   'Sesli mesaj modeli yok: Ayarlar → Telefon → Ses için gerekenleri indir.': 'No voice model: Settings → Phone → Download what voice needs.',
   '⬇ {name} iniyor…': '⬇ Downloading {name}…',

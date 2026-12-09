@@ -31,6 +31,7 @@ const { projectDir, isInside } = require('./dayDigest');
 const phoneServer = require('./phoneServer');
 const { createPhoneCalls } = require('./phoneCalls');
 const voiceInstall = require('./voiceInstall');
+const { createWindowsUpdate } = require('./windowsUpdate');
 const { waitingNotice, limitNotice } = require('./phoneNotice');
 const { createPhonePush } = require('./phonePush');
 const serverTranscripts = require('./serverTranscripts');
@@ -234,7 +235,8 @@ app.on('will-quit', () => {
   if (inbox) inbox.stop();
   stopPhone();
   if (mgr) mgr.killAll();
-  if (relaunchAfterQuit) app.relaunch();
+  // Windows runs the downloaded installer, which opens the new app itself; elsewhere the new copy is opened here.
+  if (relaunchAfterQuit && !(windowsUpdate && windowsUpdate.installIfDownloaded())) app.relaunch();
 });
 
 // ---------------------------------------------------------------- updating the app (appUpdate.js)
@@ -251,6 +253,8 @@ let appUpdateStatus = null;
 const installedBuild = (appUpdate.readBuildInfo() || {}).builtAt || null;
 let relaunchAfterQuit = false;
 let restartTimer = null;
+// Windows: the installer from GitHub Releases (windowsUpdate.js). electron-updater is loaded only there.
+const windowsUpdate = process.platform === 'win32' ? createWindowsUpdate(require('electron-updater').autoUpdater) : null;
 
 function setUpdateStatus(status) {
   appUpdateStatus = status;
@@ -289,7 +293,7 @@ async function checkRelease(repository) {
   if (!latest) return;
   const state = releaseUpdate.isNewer(latest.version, app.getVersion()) ? 'available' : 'current';
   if (appUpdateStatus && appUpdateStatus.state === state && appUpdateStatus.version === latest.version) return;
-  setUpdateStatus({ kind: 'release', state, version: latest.version, installed: app.getVersion(), brew: releaseUpdate.installedWithBrew(), page: latest.page });
+  setUpdateStatus({ kind: 'release', state, version: latest.version, installed: app.getVersion(), brew: releaseUpdate.installedWithBrew(), windows: !!windowsUpdate, page: latest.page });
 }
 
 // Builds the app from its source folder into /Applications, or for a Homebrew install has brew put the latest
@@ -300,9 +304,10 @@ async function installAppUpdate() {
   if (!info || !appUpdateStatus) return;
   if (appUpdateStatus.state !== 'available' && appUpdateStatus.state !== 'failed') return;
   const fromRelease = appUpdateStatus.kind === 'release';
-  if (fromRelease && !appUpdateStatus.brew) return shell.openExternal(appUpdateStatus.page); // not a Homebrew install
+  // A Mac copy not installed with Homebrew can only be pointed at the release page.
+  if (fromRelease && !appUpdateStatus.brew && !appUpdateStatus.windows) return shell.openExternal(appUpdateStatus.page);
   setUpdateStatus({ ...appUpdateStatus, state: 'building' });
-  const result = fromRelease ? await releaseUpdate.upgradeWithBrew() : await appUpdate.installFromSource(info.sourceDir, mgr.ctx.PATH);
+  const result = await runUpdate(fromRelease, info);
   fs.writeFile(UPDATE_LOG_FILE, result.output, () => {});
   if (!result.ok) {
     setUpdateStatus({ ...appUpdateStatus, state: 'failed' });
@@ -310,6 +315,13 @@ async function installAppUpdate() {
   }
   setUpdateStatus({ ...appUpdateStatus, state: 'ready' });
   restartWhenFree();
+}
+
+// Homebrew on the Mac, the installer download on Windows, or a build from the source folder.
+function runUpdate(fromRelease, info) {
+  if (!fromRelease) return appUpdate.installFromSource(info.sourceDir, mgr.ctx.PATH);
+  if (windowsUpdate) return windowsUpdate.download();
+  return releaseUpdate.upgradeWithBrew();
 }
 
 function restartWhenFree() {
