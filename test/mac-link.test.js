@@ -109,7 +109,8 @@ test("the Mac's sessions arrive, its calls reach it, and it goes offline when it
     await mac.close();
     await waitFor(() => !link.status().connected);
     assert.equal(link.sessions()[0].offline, true);
-    await assert.rejects(calls.chat('mac:a1'), /Mac/);
+    // "Mac" reads "Bilgisayar" when the tests run on Windows (shared/keys.js windowsWords).
+    await assert.rejects(calls.chat('mac:a1'), /Mac|Bilgisayar/);
     assert.ok(changes >= 2);
   } finally {
     link.stop();
