@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const { execFile } = require('child_process');
 const claudeEnv = require('./claudeEnv');
+const Keys = require('../shared/keys');
 const { SessionManager } = require('./sessions');
 const { Inbox } = require('./inbox');
 const { listConversations } = require('./history');
@@ -48,8 +49,11 @@ function currentLanguage() {
 }
 
 app.setName('Podium');
-// The data folder keeps the app's first name: sessions, settings and the phone's pairing stay where they were.
-app.setPath('userData', path.join(app.getPath('appData'), 'Orkestra'));
+// The Mac's data folder keeps the app's first name: sessions, settings and the phone's pairing stay where they were.
+// Windows had no earlier name, so its folder is the default one (%APPDATA%\Podium).
+if (process.platform === 'darwin') app.setPath('userData', path.join(app.getPath('appData'), 'Orkestra'));
+// Windows groups notifications and the taskbar button by this id; the installer gives the app the same one.
+if (process.platform === 'win32') app.setAppUserModelId('local.orkestra.app');
 // Development aid (ORKESTRA_SNAPSHOT): keep painting while the test window sits behind other windows.
 if (process.env.ORKESTRA_SNAPSHOT) {
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
@@ -77,6 +81,19 @@ function windowBackground(themeId) {
   return WINDOW_BACKGROUNDS[themeId] || WINDOW_BACKGROUNDS.orkestra;
 }
 
+// The window's frame on each system. The Mac: no title bar, the traffic lights inset over the sidebar. Windows: no
+// title bar either, with Windows' own minimise/maximise/close buttons drawn over the top right in the theme's colour
+// (the page leaves room for them: body.win32 in styles.css). The menu bar shows when Alt is pressed.
+const TITLE_BAR_HEIGHT = 36;
+function frameOptions(themeId) {
+  if (process.platform !== 'win32') return { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 14 } };
+  return { titleBarStyle: 'hidden', titleBarOverlay: titleBarOverlay(themeId), autoHideMenuBar: true, icon: path.join(__dirname, '..', 'assets', 'logo-mark.png') };
+}
+
+function titleBarOverlay(themeId) {
+  return { color: windowBackground(themeId), symbolColor: '#b0abc4', height: TITLE_BAR_HEIGHT };
+}
+
 function createWindow() {
   const b = ws.ui.bounds || {};
   win = new BrowserWindow({
@@ -88,8 +105,7 @@ function createWindow() {
     minHeight: 500,
     title: 'Podium',
     backgroundColor: windowBackground(pref('theme')), // the theme's --bg, so the window opens in the same color
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 14, y: 14 },
+    ...frameOptions(pref('theme')),
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload.js'),
       contextIsolation: true,
@@ -578,11 +594,17 @@ function trayMenu() {
   return Menu.buildFromTemplate(items);
 }
 
-function setupTray() {
-  const file = path.join(__dirname, '..', 'assets', 'trayTemplate.png');
-  const img = nativeImage.createFromPath(file);
-  if (img.isEmpty()) return;
+// The Mac's menu bar takes a black template image it recolours; Windows' tray shows the app's own colour icon.
+function trayImage() {
+  if (process.platform === 'win32') return nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'logo-mark.png')).resize({ width: 16, height: 16 });
+  const img = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'trayTemplate.png'));
   img.setTemplateImage(true);
+  return img;
+}
+
+function setupTray() {
+  const img = trayImage();
+  if (img.isEmpty()) return;
   tray = new Tray(img);
   tray.setToolTip('Podium');
   tray.on('click', () => tray.popUpContextMenu(trayMenu()));
@@ -596,6 +618,8 @@ function updateTray() {
   const t = trayTitle();
   if (t !== lastTrayTitle) {
     tray.setTitle(t, { fontType: 'monospacedDigit' });
+    // Windows' tray has no title next to the icon: the same text shows when the pointer rests on it.
+    if (process.platform === 'win32') tray.setToolTip(t ? `Podium  ${t}` : 'Podium');
     lastTrayTitle = t;
     if (process.env.ORKESTRA_DEBUG) console.log('[orkestra] tray title', JSON.stringify(t));
   }
@@ -632,6 +656,10 @@ function updateAwake() {
 function updateBadge() {
   const n = waitingCount();
   if (app.dock) app.dock.setBadge(n ? String(n) : '');
+  // Windows has no Dock badge: an orange dot on the taskbar button, with the count read out by screen readers.
+  if (process.platform === 'win32' && win && !win.isDestroyed()) {
+    win.setOverlayIcon(n ? nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'badge-win.png')) : null, n ? translate('{n} oturum seni bekliyor', { n }) : '');
+  }
 }
 
 function waitingTitle(s) {
@@ -1101,7 +1129,10 @@ const calls = {
       I18n.setLanguage(currentLanguage());
       menu(); // the menu bar is built with the language of the moment
     }
-    if (k === 'theme' && win) win.setBackgroundColor(windowBackground(v));
+    if (k === 'theme' && win) {
+      win.setBackgroundColor(windowBackground(v));
+      if (process.platform === 'win32') win.setTitleBarOverlay(titleBarOverlay(v));
+    }
     if (k === 'phone') updatePhone();
     updateAwake();
     send('state', stateSnapshot());
@@ -1237,32 +1268,33 @@ ipcMain.on('clipboard-write', (_e, t) => clipboard.writeText(String(t || '')));
 
 function menu() {
   const cmd = (name, arg) => () => send('command', name, arg);
+  const key = (macAccelerator) => Keys.accelerator(macAccelerator, process.platform); // Windows: shared/keys.js
   const focusItems = [];
   for (let i = 1; i <= 9; i++) {
-    focusItems.push({ label: translate('Oturum {i}', { i }), accelerator: `CmdOrCtrl+${i}`, click: cmd('focusIndex', i - 1) });
+    focusItems.push({ label: translate('Oturum {i}', { i }), accelerator: key(`CmdOrCtrl+${i}`), click: cmd('focusIndex', i - 1) });
   }
   const template = [
     {
       label: 'Podium',
-      submenu: [{ role: 'about', label: translate('Podium hakkında') }, { type: 'separator' }, { label: translate('Ayarlar…'), accelerator: 'CmdOrCtrl+,', click: cmd('settings') }, { type: 'separator' }, { role: 'hide', label: translate('Gizle') }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit', label: translate('Çık') }],
+      submenu: [{ role: 'about', label: translate('Podium hakkında') }, { type: 'separator' }, { label: translate('Ayarlar…'), accelerator: key('CmdOrCtrl+,'), click: cmd('settings') }, { type: 'separator' }, { role: 'hide', label: translate('Gizle') }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit', label: translate('Çık') }],
     },
     {
       label: translate('Oturum'),
       submenu: [
-        { label: translate('Yeni oturum…'), accelerator: 'CmdOrCtrl+N', click: cmd('newSession') },
-        { label: translate('Geçici oturum (masaüstünde)'), accelerator: 'CmdOrCtrl+Shift+N', click: cmd('temporarySession') },
-        { label: translate('Sıradaki bekleyen'), accelerator: 'CmdOrCtrl+J', click: cmd('nextWaiting') },
-        { label: translate('Toplu mesaj…'), accelerator: 'CmdOrCtrl+Shift+B', click: cmd('broadcast') },
-        { label: translate('Model ve effort…'), accelerator: 'CmdOrCtrl+Shift+M', click: cmd('modelMenu') },
-        { label: translate('Değişiklikler (diff)…'), accelerator: 'CmdOrCtrl+Shift+D', click: cmd('diff') },
-        { label: translate('Kuyruk…'), accelerator: 'CmdOrCtrl+Shift+L', click: cmd('queue') },
-        { label: translate('Sıkıştır (/compact)'), accelerator: 'CmdOrCtrl+Shift+K', click: cmd('compact') },
-        { label: translate('Sesli mesaj'), accelerator: 'CmdOrCtrl+Shift+R', click: cmd('dictate') },
-        { label: translate('Hızlı geçiş (ortam, oturum, proje)…'), accelerator: 'CmdOrCtrl+K', click: cmd('finder') },
-        { label: translate('Bütün konuşmalarda ara…'), accelerator: 'CmdOrCtrl+Shift+F', click: cmd('search') },
+        { label: translate('Yeni oturum…'), accelerator: key('CmdOrCtrl+N'), click: cmd('newSession') },
+        { label: translate('Geçici oturum (masaüstünde)'), accelerator: key('CmdOrCtrl+Shift+N'), click: cmd('temporarySession') },
+        { label: translate('Sıradaki bekleyen'), accelerator: key('CmdOrCtrl+J'), click: cmd('nextWaiting') },
+        { label: translate('Toplu mesaj…'), accelerator: key('CmdOrCtrl+Shift+B'), click: cmd('broadcast') },
+        { label: translate('Model ve effort…'), accelerator: key('CmdOrCtrl+Shift+M'), click: cmd('modelMenu') },
+        { label: translate('Değişiklikler (diff)…'), accelerator: key('CmdOrCtrl+Shift+D'), click: cmd('diff') },
+        { label: translate('Kuyruk…'), accelerator: key('CmdOrCtrl+Shift+L'), click: cmd('queue') },
+        { label: translate('Sıkıştır (/compact)'), accelerator: key('CmdOrCtrl+Shift+K'), click: cmd('compact') },
+        { label: translate('Sesli mesaj'), accelerator: key('CmdOrCtrl+Shift+R'), click: cmd('dictate') },
+        { label: translate('Hızlı geçiş (ortam, oturum, proje)…'), accelerator: key('CmdOrCtrl+K'), click: cmd('finder') },
+        { label: translate('Bütün konuşmalarda ara…'), accelerator: key('CmdOrCtrl+Shift+F'), click: cmd('search') },
         { type: 'separator' },
-        { label: translate('Ekrandan kaldır'), accelerator: 'CmdOrCtrl+W', click: cmd('hidePane') },
-        { label: translate('Oturumu kapat…'), accelerator: 'CmdOrCtrl+Shift+W', click: cmd('closeSession') },
+        { label: translate('Ekrandan kaldır'), accelerator: key('CmdOrCtrl+W'), click: cmd('hidePane') },
+        { label: translate('Oturumu kapat…'), accelerator: key('CmdOrCtrl+Shift+W'), click: cmd('closeSession') },
         { type: 'separator' },
         ...focusItems,
       ],
@@ -1270,12 +1302,12 @@ function menu() {
     {
       label: translate('Çalışma alanları'),
       submenu: [
-        { label: translate('Çalışma alanı kaydet…'), accelerator: 'CmdOrCtrl+Shift+S', click: cmd('saveSpace') },
+        { label: translate('Çalışma alanı kaydet…'), accelerator: key('CmdOrCtrl+Shift+S'), click: cmd('saveSpace') },
         { type: 'separator' },
         ...((ws.spaces || []).length
           ? ws.spaces.map((x, i) => ({
               label: translate('{name}  ({membersCount} oturum)', { name: x.name, membersCount: x.members.length }),
-              accelerator: i < 9 ? `CmdOrCtrl+Alt+${i + 1}` : undefined,
+              accelerator: i < 9 ? key(`CmdOrCtrl+Alt+${i + 1}`) : undefined,
               click: cmd('openSpace', x.id),
             }))
           : [{ label: translate('Henüz kayıtlı çalışma alanı yok'), enabled: false }]),
@@ -1284,19 +1316,19 @@ function menu() {
     {
       label: translate('Düzen'),
       submenu: [
-        { label: translate('Kopyala'), accelerator: 'CmdOrCtrl+C', click: cmd('copy') },
-        { label: translate('Yapıştır'), accelerator: 'CmdOrCtrl+V', click: cmd('paste') },
-        { label: translate('Tümünü seç'), accelerator: 'CmdOrCtrl+A', click: cmd('selectAll') },
+        { label: translate('Kopyala'), accelerator: key('CmdOrCtrl+C'), click: cmd('copy') },
+        { label: translate('Yapıştır'), accelerator: key('CmdOrCtrl+V'), click: cmd('paste') },
+        { label: translate('Tümünü seç'), accelerator: key('CmdOrCtrl+A'), click: cmd('selectAll') },
         { type: 'separator' },
-        { label: translate('Yazıyı büyüt'), accelerator: 'CmdOrCtrl+Plus', click: cmd('fontBigger') },
-        { label: translate('Yazıyı küçült'), accelerator: 'CmdOrCtrl+-', click: cmd('fontSmaller') },
-        { label: translate('Yazı boyutunu sıfırla'), accelerator: 'CmdOrCtrl+0', click: cmd('fontReset') },
+        { label: translate('Yazıyı büyüt'), accelerator: key('CmdOrCtrl+Plus'), click: cmd('fontBigger') },
+        { label: translate('Yazıyı küçült'), accelerator: key('CmdOrCtrl+-'), click: cmd('fontSmaller') },
+        { label: translate('Yazı boyutunu sıfırla'), accelerator: key('CmdOrCtrl+0'), click: cmd('fontReset') },
       ],
     },
     {
       label: translate('Görünüm'),
       submenu: [
-        { label: translate('Kenar çubuğunu aç/kapat'), accelerator: 'CmdOrCtrl+B', click: cmd('toggleSidebar') },
+        { label: translate('Kenar çubuğunu aç/kapat'), accelerator: key('CmdOrCtrl+B'), click: cmd('toggleSidebar') },
         { type: 'separator' },
         { role: 'togglefullscreen', label: translate('Tam ekran') },
         { role: 'reload', label: translate('Arayüzü yenile') },

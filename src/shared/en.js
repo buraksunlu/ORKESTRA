@@ -108,6 +108,7 @@ const I18N_EN = {
   '5 saatlik limit: ilk mesajdan sonra görünür': '5h limit: shows after the first message',
   ' açık oturumlar': ' open sessions',
   '{sessionsCount} oturum': { one: '{sessionsCount} session', other: '{sessionsCount} sessions' },
+  '{n} oturum seni bekliyor': { one: '{n} session is waiting for you', other: '{n} sessions are waiting for you' },
   ' · {running} çalışıyor': ' · {running} running',
   ' · {done} bitti': ' · {done} done',
   ' · {ask} izin': ' · {ask} permission',
