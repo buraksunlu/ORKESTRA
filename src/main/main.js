@@ -43,7 +43,7 @@ const releaseUpdate = require('./releaseUpdate');
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto', askedFolders: [] };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto', askedFolders: [], tourWelcomed: false, tourDone: [] };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).

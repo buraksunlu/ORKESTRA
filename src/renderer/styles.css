@@ -813,3 +813,47 @@ select.input { appearance: auto; padding: 6px 8px; }
 .wt-actions { display: flex; gap: 6px; margin-top: 4px; }
 .btn.danger { background: #5a1f22; border-color: #8a3034; }
 .btn.danger:hover { background: #6b2529; }
+
+/* ---------------------------------------------------------------- guided tour (tour.js) */
+/* The welcome stage: six acts as cards. */
+.tour-stage { z-index: 1200; }
+.tour-stage-card { width: min(980px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow-y: auto; box-sizing: border-box; padding: 40px 44px 32px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 26px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
+.tour-stage-head { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.tour-kicker { font-size: 11.5px; letter-spacing: 3px; color: var(--accent); }
+.tour-stage-title { font-size: 30px; font-weight: 700; color: var(--text); }
+.tour-stage-sub { font-size: 13.5px; color: var(--text-2); max-width: 620px; line-height: 1.5; }
+.tour-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: 100%; }
+.tour-act { display: flex; flex-direction: column; gap: 7px; text-align: left; padding: 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; font: inherit; }
+.tour-act:hover { border-color: var(--line-strong); background: var(--panel-3); }
+.tour-act.next { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.tour-act-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); letter-spacing: 0.5px; }
+.tour-act-state.done { color: var(--green); }
+.tour-act-state.next { color: var(--yellow); }
+.tour-act-state.setup { color: var(--accent); }
+.tour-act-title { font-size: 15.5px; font-weight: 700; }
+.tour-act-text { font-size: 12.5px; color: var(--text-2); line-height: 1.45; }
+.tour-stage-actions { display: flex; gap: 10px; }
+@media (max-width: 760px) { .tour-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* A step: the ring's huge shadow dims everything but the element inside it; clicks pass through to the window. */
+.tour-ring { position: fixed; z-index: 1300; pointer-events: none; border-radius: 10px; box-shadow: 0 0 0 2px var(--accent), 0 0 24px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 0 9999px rgba(6, 5, 10, 0.6); transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease; }
+.tour-card { position: fixed; z-index: 1301; width: 360px; box-sizing: border-box; padding: 16px 18px; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 10px; transition: left 0.25s ease, top 0.25s ease; }
+.tour-card-top { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--muted); letter-spacing: 0.5px; }
+.tour-card-title { font-size: 17px; font-weight: 700; color: var(--text); }
+.tour-card-text { font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.tour-card-note { font-size: 12px; color: var(--orange); }
+.tour-try { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-row); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); font-size: 12.5px; }
+.tour-try::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: blink 1.2s ease-in-out infinite; }
+.tour-try.done { background: color-mix(in srgb, var(--green) 16%, transparent); }
+.tour-try.done::before { background: var(--green); animation: none; }
+.tour-card-buttons { display: flex; align-items: center; gap: 8px; }
+.tour-card-buttons .spacer { flex: 1; }
+
+/* Settings → Learn: one line per act. */
+.st-tour-acts { display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 10px; }
+.st-tour-act { display: grid; grid-template-columns: 22px 180px minmax(0, 1fr) 64px 76px; /* same columns on every line */ align-items: center; gap: 12px; padding: 8px 6px; border-top: 1px solid var(--line); }
+.st-tour-num { font: 11.5px var(--mono); color: var(--faint); }
+.st-tour-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.st-tour-text { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-tour-len { font-size: 12px; white-space: nowrap; }
+.st-tour-act .btn { width: 100%; }
