@@ -40,7 +40,7 @@ function translateKeys(source) {
 
 // Text nodes and title / placeholder / aria-label values of index.html, trimmed: everything with words in it
 // except the app's name. Turkish without Turkish letters ("Kaydet") counts too.
-const NOT_TRANSLATED = new Set(['Podium', 'PODIUM']);
+const NOT_TRANSLATED = new Set(['Podium', 'PODIUM', 'Claude Code orchestrator']);
 function htmlTexts() {
   const html = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
   const texts = [];
