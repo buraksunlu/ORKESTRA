@@ -16,6 +16,13 @@ const { unpluggedDisk } = require('./disks');
 const { forwardSlashes, spawnCommand } = require('./claudeEnv');
 const { translate } = require('../shared/i18n');
 
+// true for the messages Claude Code hands in as prompts by itself (HANDED_IN_TAGS).
+function handedInByClaude(text) {
+  if (typeof text !== 'string') return false;
+  const start = text.trimStart();
+  return HANDED_IN_TAGS.some((tag) => start.startsWith(tag));
+}
+
 // A path as the hook script reads it: on Windows bash gets forward slashes (C:/Users/...), elsewhere as it is.
 function hookPath(file) {
   return process.platform === 'win32' ? forwardSlashes(file) : file;
@@ -26,6 +33,9 @@ const BEFORE_COMMANDS = { clear: '/clear', compact: '/compact' };
 // After a job's model switch restarts Claude, its prompt box needs a moment before anything is typed into it.
 const RESTART_GRACE_MS = 5000;
 const RECENT_PROMPTS = 5; // prompts kept per session for the queue window's history
+// Claude Code also hands its own messages in as prompts: a background task that finished (<task-notification>),
+// a reminder, a command's output. They start with one of these tags; nobody typed them.
+const HANDED_IN_TAGS = ['<task-notification>', '<system-reminder>', '<local-command-', '<command-', '<bash-'];
 // After Esc on a working session, when to look for the interrupt in its conversation record.
 const INTERRUPT_CHECKS_MS = [500, 1500, 3000];
 // SessionStart sources that begin a new conversation in the pane (not 'compact', which runs inside a turn).
@@ -604,8 +614,10 @@ class SessionManager extends EventEmitter {
     switch (kind) {
       case 'prompt':
         s.usedAt = Date.now();
-        this._rememberPrompt(s, data && data.prompt);
-        this._countBrainWork(s);
+        if (!handedInByClaude(data && data.prompt)) {
+          this._rememberPrompt(s, data && data.prompt);
+          this._countBrainWork(s);
+        }
         this.emit('promptSent', s); // hook.sh has just handed over what other sessions finished
         this._apply(s, { type: kind });
         break;

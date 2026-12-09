@@ -28,3 +28,12 @@ test('a prompt event without text adds nothing', () => {
   m.handleEvent({ session: 'p2', kind: 'prompt', data: { prompt: '   ' } });
   assert.deepEqual(m.snapshot().sessions[0].recentPrompts, []);
 });
+
+test('messages Claude Code hands in for the user (a background task finished) are not kept as prompts', () => {
+  const { m } = managerWith('p3');
+  m.handleEvent({ session: 'p3', kind: 'prompt', data: { prompt: 'fix the search box' } });
+  m.handleEvent({ session: 'p3', kind: 'prompt', data: { prompt: '<task-notification>\n<task-id>b1</task-id>\n</task-notification>' } });
+  m.handleEvent({ session: 'p3', kind: 'prompt', data: { prompt: '<system-reminder>a note</system-reminder>' } });
+  m.handleEvent({ session: 'p3', kind: 'prompt', data: { prompt: '<div> centre this </div>' } });
+  assert.deepEqual(m.snapshot().sessions[0].recentPrompts.map((prompt) => prompt.text), ['<div> centre this </div>', 'fix the search box']);
+});
