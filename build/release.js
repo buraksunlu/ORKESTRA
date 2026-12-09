@@ -1,7 +1,7 @@
 'use strict';
-// Publishes a new Orkestra version: `npm run release -- 0.3.0`. Sets the version, commits and tags it, pushes,
+// Publishes a new Podium version: `npm run release -- 0.3.0`. Sets the version, commits and tags it, pushes,
 // waits for .github/workflows/release.yml to build and publish the zip, then points the Homebrew cask in the
-// homebrew-orkestra repository at it, so `brew upgrade` and the app's own Update button find it.
+// homebrew-podium repository at it, so `brew upgrade` and the app's own Update button find it.
 // Needs a clean main branch and the gh command, logged in.
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -63,14 +63,14 @@ function waitForChecksum(repository, version) {
 // Rewrites the cask's version and sha256 in a fresh clone of the tap, and pushes it. The commit carries this
 // repository's own author settings (its noreply address), not the Mac's global ones.
 function updateCask(repository, version, checksum) {
-  const tap = `${repository.split('/')[0]}/homebrew-orkestra`;
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-tap-'));
+  const tap = `${repository.split('/')[0]}/homebrew-podium`;
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'podium-tap-'));
   run('gh', ['repo', 'clone', tap, folder]);
-  const caskFile = path.join(folder, 'Casks', 'orkestra.rb');
+  const caskFile = path.join(folder, 'Casks', 'podium.rb');
   const cask = fs.readFileSync(caskFile, 'utf8').replace(/version "[^"]*"/, `version "${version}"`).replace(/sha256 "[^"]*"/, `sha256 "${checksum}"`);
   fs.writeFileSync(caskFile, cask);
   const author = ['-c', `user.name=${run('git', ['config', 'user.name'])}`, '-c', `user.email=${run('git', ['config', 'user.email'])}`];
-  run('git', [...author, 'commit', '-am', `Orkestra ${version}`], folder);
+  run('git', [...author, 'commit', '-am', `Podium ${version}`], folder);
   run('git', ['push'], folder);
   fs.rmSync(folder, { recursive: true, force: true });
   console.log(`release: ${tap} now installs ${version}`);

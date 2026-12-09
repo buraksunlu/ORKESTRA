@@ -1,6 +1,6 @@
-# Builds, signs and publishes Orkestra when a version tag (v0.2.0) is pushed: the app as a zip on GitHub Releases,
-# with its SHA-256 next to it, which the Homebrew cask (homebrew-orkestra) points at. build/release.js pushes the
-# tag and then updates the cask. The signing certificate is Orkestra's own (self-signed, no personal details),
+# Builds, signs and publishes Podium when a version tag (v0.2.0) is pushed: the app as a zip on GitHub Releases,
+# with its SHA-256 next to it, which the Homebrew cask (homebrew-podium) points at. build/release.js pushes the
+# tag and then updates the cask. The signing certificate is Podium's own (self-signed, no personal details),
 # kept in the repository's secrets; the same one every release, so macOS keeps the app's privacy grants.
 name: Release
 
@@ -59,10 +59,10 @@ jobs:
       - name: Zip
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          ditto -c -k --keepParent dist/mac-arm64/Orkestra.app "Orkestra-$VERSION-arm64.zip"
-          shasum -a 256 "Orkestra-$VERSION-arm64.zip" | cut -d ' ' -f 1 > "Orkestra-$VERSION-arm64.zip.sha256"
+          ditto -c -k --keepParent dist/mac-arm64/Podium.app "Podium-$VERSION-arm64.zip"
+          shasum -a 256 "Podium-$VERSION-arm64.zip" | cut -d ' ' -f 1 > "Podium-$VERSION-arm64.zip.sha256"
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" Orkestra-*-arm64.zip Orkestra-*-arm64.zip.sha256 --title "Orkestra $GITHUB_REF_NAME" --generate-notes --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" Podium-*-arm64.zip Podium-*-arm64.zip.sha256 --title "Podium $GITHUB_REF_NAME" --generate-notes --verify-tag
