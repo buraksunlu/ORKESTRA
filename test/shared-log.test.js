@@ -2,10 +2,10 @@
 // The shared record between sessions on one project (sharedLog.js), and hook.sh handing it to the next message.
 const test = require('node:test');
 const assert = require('node:assert');
+const { runHook } = require('./helpers/fakeProgram');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const { appendTurn, addPending, pendingPath, logPath, KEEP_MS } = require('../src/main/sharedLog');
 const { HOOK_SCRIPT } = require('../src/main/claudeEnv');
 
@@ -52,7 +52,7 @@ test('hook.sh hands the waiting lines to the next message only, once; with nothi
   const shared = path.join(dir, 'shared');
   const waitingFile = pendingPath(shared, 's2');
   const env = { ...process.env, ORKESTRA_SESSION: 's2', ORKESTRA_INBOX: path.join(dir, 'inbox'), ORKESTRA_SHARED: waitingFile };
-  const run = (kind) => execFileSync(hook, [kind], { input: '{"session_id":"abc"}', env, encoding: 'utf8' });
+  const run = (kind) => runHook(hook, kind, { input: '{"session_id":"abc"}', env });
   assert.equal(run('prompt'), '', 'nothing waiting');
   addPending(shared, 's2', null, '21:04 api-fix: Added the retry.');
   assert.equal(run('stop'), '', 'other hooks leave it waiting');

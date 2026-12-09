@@ -3,6 +3,7 @@
 // conversation and day by day (brainExport.js). A fake `claude` stands in for the model.
 const test = require('node:test');
 const assert = require('node:assert');
+const { writeFakeProgram } = require('./helpers/fakeProgram');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -152,8 +153,7 @@ test('the note model is the one chosen in Settings, Haiku when nothing valid is 
 
 // Logs each prompt it gets; answers one note per project in it, dated as the prompt asks. Fails when the
 // prompt's date is FAKE_FAIL_DATE, the way a usage limit would.
-const FAKE_CLAUDE = `#!/usr/bin/env node
-const fs = require('fs');
+const FAKE_CLAUDE = `const fs = require('fs');
 const prompt = fs.readFileSync(0, 'utf8');
 const date = prompt.match(/date the notes (\\d{4}-\\d{2}-\\d{2})/)[1];
 fs.appendFileSync(process.env.FAKE_LOG, date + '\\n');
@@ -171,8 +171,7 @@ function setup(files, { failDate = '' } = {}) {
   const folder = scratch('ork-save-');
   const inbox = path.join(folder, 'inbox');
   fs.mkdirSync(inbox);
-  const claude = path.join(folder, 'claude');
-  fs.writeFileSync(claude, FAKE_CLAUDE, { mode: 0o755 });
+  const claude = writeFakeProgram(folder, 'claude', FAKE_CLAUDE);
   const log = path.join(folder, 'calls.log');
   const box = { progress: null };
   const tools = {
@@ -285,7 +284,7 @@ test('a save stopped in the middle of a model call (quitting) writes nothing and
   const alpha = transcript([user(at(1), 'alpha work'), reply(at(2), 'Done.')]);
   const run = setup([alpha]);
   run.box.progress = { floor: SINCE };
-  fs.writeFileSync(run.tools.claude, '#!/bin/bash\ncat >/dev/null\nsleep 5\n', { mode: 0o755 });
+  run.tools.claude = writeFakeProgram(run.tools.tmpDir, 'slow-claude', "process.stdin.resume(); setTimeout(() => {}, 5000);");
   const controller = new AbortController();
   setTimeout(() => controller.abort(), 200);
   const began = Date.now();

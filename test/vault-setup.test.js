@@ -3,6 +3,8 @@
 // read what the template writes, and the optional link into ~/.claude (a temporary folder here).
 const test = require('node:test');
 const assert = require('node:assert');
+// Windows installs Python as `python`; `python3` there may be only the Microsoft Store's stub.
+const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -44,7 +46,7 @@ test('both languages have the same words', () => {
 test('a Turkish vault gets Turkish headings, every placeholder filled and a first commit', () => {
   const result = setupVault({ place: place(), language: 'tr', now: new Date(2026, 0, 2) });
   assert.equal(path.basename(result.vault), WORDS.tr.FOLDER_NAME);
-  const files = allFiles(result.vault).map((file) => path.relative(result.vault, file));
+  const files = allFiles(result.vault).map((file) => path.relative(result.vault, file).split(path.sep).join('/'));
   for (const name of ['CLAUDE.md', '.claude/settings.json', '.gitignore', '90-AI/INBOX_RULE.md', '90-AI/skills/scheduled-run.md', '90-AI/scripts/round_marker.py', '70-Wiki/me/claude-icin.md', 'Templates/Daily Note.md']) {
     assert.ok(files.includes(name), name);
   }
@@ -119,7 +121,7 @@ test("Podium reads an English vault's day notes, questions and session notes", (
 test("the vault's round marker script runs in the new vault", () => {
   const { vault } = setupVault({ place: place(), language: 'en' });
   const script = path.join(vault, '90-AI/scripts/round_marker.py');
-  const output = execFileSync('python3', [script, 'due', '--now', '2026-01-02T20:00:00'], { cwd: vault }).toString();
+  const output = execFileSync(PYTHON, [script, 'due', '--now', '2026-01-02T20:00:00'], { cwd: vault }).toString();
   assert.equal(output.trim(), 'due');
 });
 
@@ -143,7 +145,7 @@ for (const language of ['tr', 'en']) {
     const env = { ...process.env };
     delete env.ORKESTRA_SESSION;
     const run = (script, args = [], input = '') =>
-      execFileSync('python3', [path.join(scripts, script), ...args], { cwd: vault, env, input }).toString();
+      execFileSync(PYTHON, [path.join(scripts, script), ...args], { cwd: vault, env, input }).toString();
 
     const card = run('session_card.py', [], JSON.stringify({ cwd: repo }));
     assert.match(card, /ship the menu/);

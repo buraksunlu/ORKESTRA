@@ -4,6 +4,7 @@
 // the key pair and subscriptions are kept. Sending to a real push service is tried by hand.
 const test = require('node:test');
 const assert = require('node:assert');
+const { CHECKS_FILE_MODES } = require('./helpers/fakeProgram');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -68,7 +69,7 @@ test('the key pair is made once, readable by the user only', () => {
   const file = path.join(folder, 'keys.json');
   const first = loadOrCreateKeys(file);
   assert.equal(loadOrCreateKeys(file).publicKey, first.publicKey);
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  if (CHECKS_FILE_MODES) assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 });
 
 test('only complete https subscriptions are kept', () => {

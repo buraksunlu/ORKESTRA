@@ -14,7 +14,7 @@ test('names the disk only when the folder is under /Volumes and that disk is not
   assert.equal(unpluggedDisk(null, exists), null);
 });
 
-test('a folder that reaches the disk through a symlink counts as on that disk, even while the link points nowhere', () => {
+test('a folder that reaches the disk through a symlink counts as on that disk, even while the link points nowhere', { skip: process.platform === 'win32' && 'macOS paths' }, () => {
   const exists = (p) => p === '/Volumes/Plugged';
   const links = {
     '/Users/x/Projects/Game': '/Volumes/SSD/Projects/Game', // the project folder itself is a link
@@ -35,7 +35,7 @@ test('a symlink loop ends the check instead of hanging it', () => {
   assert.equal(unpluggedDisk('/a/x', () => false, (p) => links[p] || null), null);
 });
 
-test('a real dangling symlink to a disk that is not mounted names that disk', () => {
+test('a real dangling symlink to a disk that is not mounted names that disk', { skip: process.platform === 'win32' && 'macOS paths' }, () => {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');

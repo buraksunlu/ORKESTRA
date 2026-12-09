@@ -3,6 +3,7 @@
 // accident, and each one reaching the session manager it is given.
 const test = require('node:test');
 const assert = require('node:assert');
+const { CHECKS_FILE_MODES } = require('./helpers/fakeProgram');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -57,5 +58,5 @@ test('the voice report is kept privately next to the recordings', () => {
   createPhoneCalls(deps).voiceReport({ seconds: 2 });
   const file = path.join(deps.dataDir, 'whisper', 'last-voice-report.json');
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).seconds, 2);
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  if (CHECKS_FILE_MODES) assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 });

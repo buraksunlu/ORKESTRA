@@ -4,6 +4,7 @@
 // stream sends the session list.
 const test = require('node:test');
 const assert = require('node:assert');
+const { CHECKS_FILE_MODES } = require('./helpers/fakeProgram');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -145,5 +146,5 @@ test('the token is made once and kept', () => {
   const first = loadOrCreateToken(file);
   assert.ok(first.length >= 32);
   assert.equal(loadOrCreateToken(file), first);
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  if (CHECKS_FILE_MODES) assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 });

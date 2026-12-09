@@ -1,10 +1,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+const { runHook } = require('./helpers/fakeProgram');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const { transition, nextWaiting } = require('../src/main/states');
 const { parseName, Inbox } = require('../src/main/inbox');
 const { encodeProjectDir, listConversations } = require('../src/main/history');
@@ -160,13 +160,9 @@ test('hook script copies stdin into the inbox, prints nothing, and is silent wit
   const inboxDir = path.join(dir, 'inbox with space');
   fs.mkdirSync(inboxDir);
   fs.writeFileSync(hook, HOOK_SCRIPT, { mode: 0o755 });
-  const out = execFileSync(hook, ['stop'], {
-    input: '{"session_id":"abc"}',
-    env: { ...process.env, ORKESTRA_SESSION: 'sess-1', ORKESTRA_INBOX: inboxDir },
-    encoding: 'utf8',
-  });
+  const out = runHook(hook, 'stop', { input: '{"session_id":"abc"}', env: { ...process.env, ORKESTRA_SESSION: 'sess-1', ORKESTRA_INBOX: inboxDir } });
   assert.equal(out, '');
-  const quiet = execFileSync(hook, ['stop'], { input: '{}', env: { PATH: process.env.PATH }, encoding: 'utf8' });
+  const quiet = runHook(hook, 'stop', { input: '{}', env: { PATH: process.env.PATH } });
   assert.equal(quiet, '');
 
   const got = [];

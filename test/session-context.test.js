@@ -3,10 +3,10 @@
 // printed by hook.sh only when a conversation starts fresh (startup, /clear).
 const test = require('node:test');
 const assert = require('node:assert');
+const { runHook } = require('./helpers/fakeProgram');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const { contextFor, noteSummary, hookOutput, MAX_LINES } = require('../src/main/sessionContext');
 const { HOOK_SCRIPT } = require('../src/main/claudeEnv');
 
@@ -108,7 +108,7 @@ test('hook.sh prints the summary for startup and /clear only, and still forwards
   const contextFile = path.join(dir, 'context.json');
   fs.writeFileSync(contextFile, hookOutput('Alpha: write the export next.'));
   const env = { ...process.env, ORKESTRA_SESSION: 'sess-1', ORKESTRA_INBOX: inboxDir, ORKESTRA_CONTEXT: contextFile };
-  const run = (kind, source) => execFileSync(hook, [kind], { input: JSON.stringify({ session_id: 'abc', source }), env, encoding: 'utf8' });
+  const run = (kind, source) => runHook(hook, kind, { input: JSON.stringify({ session_id: 'abc', source }), env });
   const printed = JSON.parse(run('start', 'startup'));
   assert.deepEqual(printed, { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: 'Alpha: write the export next.' } });
   assert.notEqual(run('start', 'clear'), '');

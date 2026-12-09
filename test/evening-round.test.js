@@ -3,6 +3,7 @@
 // claude: the vault's script decides, two rounds never overlap, and a broken round is marked failed.
 const test = require('node:test');
 const assert = require('node:assert');
+const { writeFakeProgram } = require('./helpers/fakeProgram');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -18,11 +19,12 @@ if sys.argv[1] == "due":
 `;
 
 // Logs that it ran, waits a little, writes the heartbeat it is told to, exits with the code it is told to.
-const FAKE_CLAUDE = `#!/bin/bash
-echo "round $*" >> marker.log
-sleep 0.3
-cp heartbeat-after.json 90-AI/heartbeats/last-run.json 2>/dev/null
-exit $(cat claude-code.txt)
+const FAKE_CLAUDE = `const fs = require('fs');
+fs.appendFileSync('marker.log', 'round ' + process.argv.slice(2).join(' ') + '\\n');
+setTimeout(() => {
+  try { fs.copyFileSync('heartbeat-after.json', '90-AI/heartbeats/last-run.json'); } catch {}
+  process.exit(Number(fs.readFileSync('claude-code.txt', 'utf8')));
+}, 300);
 `;
 
 function fakeVault({ due = 0, claudeExit = 0, statusAfter = 'ok' } = {}) {
@@ -33,8 +35,7 @@ function fakeVault({ due = 0, claudeExit = 0, statusAfter = 'ok' } = {}) {
   fs.writeFileSync(path.join(vault, 'due-code.txt'), String(due));
   fs.writeFileSync(path.join(vault, 'claude-code.txt'), String(claudeExit));
   fs.writeFileSync(path.join(vault, 'heartbeat-after.json'), JSON.stringify({ evening_round: { status: statusAfter } }));
-  const claude = path.join(vault, 'claude');
-  fs.writeFileSync(claude, FAKE_CLAUDE, { mode: 0o755 });
+  const claude = writeFakeProgram(vault, 'claude', FAKE_CLAUDE);
   const log = () => (fs.existsSync(path.join(vault, 'marker.log')) ? fs.readFileSync(path.join(vault, 'marker.log'), 'utf8').trim().split('\n') : []);
   return { vault, claude, log };
 }
