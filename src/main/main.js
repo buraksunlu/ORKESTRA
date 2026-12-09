@@ -630,9 +630,10 @@ function updateTray() {
   if (!tray) return;
   const t = trayTitle();
   if (t !== lastTrayTitle) {
-    tray.setTitle(t, { fontType: 'monospacedDigit' });
-    // Windows' tray has no title next to the icon: the same text shows when the pointer rests on it.
-    if (process.platform === 'win32') tray.setToolTip(t ? `Podium  ${t}` : 'Podium');
+    // Windows' tray has no title next to the icon (setTitle is the Mac's only): the same text shows when the
+    // pointer rests on it.
+    if (process.platform === 'darwin') tray.setTitle(t, { fontType: 'monospacedDigit' });
+    else tray.setToolTip(t ? `Podium  ${t}` : 'Podium');
     lastTrayTitle = t;
     if (process.env.ORKESTRA_DEBUG) console.log('[orkestra] tray title', JSON.stringify(t));
   }
@@ -1305,6 +1306,7 @@ ipcMain.on('clipboard-write', (_e, t) => clipboard.writeText(String(t || '')));
 function menu() {
   const cmd = (name, arg) => () => send('command', name, arg);
   const key = (macAccelerator) => Keys.accelerator(macAccelerator, process.platform); // Windows: shared/keys.js
+  const macOnly = (items) => (process.platform === 'darwin' ? items : []); // Hide and Hide Others exist only there
   const focusItems = [];
   for (let i = 1; i <= 9; i++) {
     focusItems.push({ label: translate('Oturum {i}', { i }), accelerator: key(`CmdOrCtrl+${i}`), click: cmd('focusIndex', i - 1) });
@@ -1312,7 +1314,7 @@ function menu() {
   const template = [
     {
       label: 'Podium',
-      submenu: [{ role: 'about', label: translate('Podium hakkında') }, { type: 'separator' }, { label: translate('Ayarlar…'), accelerator: key('CmdOrCtrl+,'), click: cmd('settings') }, { type: 'separator' }, { role: 'hide', label: translate('Gizle') }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit', label: translate('Çık') }],
+      submenu: [{ role: 'about', label: translate('Podium hakkında') }, { type: 'separator' }, { label: translate('Ayarlar…'), accelerator: key('CmdOrCtrl+,'), click: cmd('settings') }, ...macOnly([{ type: 'separator' }, { role: 'hide', label: translate('Gizle') }, { role: 'hideOthers' }]), { type: 'separator' }, { role: 'quit', label: translate('Çık') }],
     },
     {
       label: translate('Oturum'),
