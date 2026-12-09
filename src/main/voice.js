@@ -1,8 +1,8 @@
 'use strict';
-// Voice messages from the phone, written out as text on this Mac. The recording is turned into 16 kHz mono WAV
-// with macOS's own afconvert, then read by whisper.cpp (whisper-cli) with a model kept in the app's data folder.
-// The audio never leaves the Mac; only the last recording, and the last one with no speech in it, are kept.
-// No Electron in here, like phoneServer.js.
+// Voice messages from the phone, written out as text on this computer. The recording arrives as 16 kHz mono WAV (an
+// old phone page's other format goes through macOS's afconvert), then is read by whisper.cpp (whisper-cli) with a
+// model kept in the app's data folder. The audio never leaves the computer; only the last recording, and the last
+// one with no speech in it, are kept. No Electron in here, like phoneServer.js.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -31,8 +31,21 @@ const AUDIO_EXTENSIONS = { 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aa
 const VOCABULARY = ['Claude', 'Podium', 'Orkestra', 'commit', 'push', 'pull', 'branch', 'merge', 'deploy', 'test', 'bug', 'fix', 'terminal', 'prompt', 'session', 'README'];
 const MOST_NAMES = 20;
 
-function whisperCli() {
-  return WHISPER_PATHS.find((candidate) => fs.existsSync(candidate)) || null;
+// whisper-cli: from Homebrew on the Mac; on Windows the one Settings downloads into the data folder
+// (voiceInstall.js), whose release zip may put it one folder down (Release\whisper-cli.exe).
+function whisperCli(dataDir, platform = process.platform) {
+  if (platform !== 'win32') return WHISPER_PATHS.find((candidate) => fs.existsSync(candidate)) || null;
+  const bin = path.join(dataDir, 'whisper', 'bin');
+  const direct = path.join(bin, 'whisper-cli.exe');
+  if (fs.existsSync(direct)) return direct;
+  let folders = [];
+  try {
+    folders = fs.readdirSync(bin, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  } catch {
+    return null;
+  }
+  const nested = folders.map((entry) => path.join(bin, entry.name, 'whisper-cli.exe')).find((file) => fs.existsSync(file));
+  return nested || null;
 }
 
 function modelPath(dataDir) {
@@ -44,7 +57,7 @@ function modelPath(dataDir) {
 
 // What is missing before voice messages work ('whisper' or 'model'), or null when both are there.
 function voiceMissing(dataDir) {
-  if (!whisperCli()) return 'whisper';
+  if (!whisperCli(dataDir)) return 'whisper';
   if (!fs.existsSync(modelPath(dataDir))) return 'model';
   return null;
 }
@@ -125,10 +138,11 @@ function keepSilent(dataDir, input, sound) {
   return { ok: false, silent: true, ...sound };
 }
 
-// To the 16 kHz mono WAV whisper reads. A Mac converts anything with afconvert. Elsewhere (a Linux server) only a
-// WAV gets this far, and the phone and the window already make it 16 kHz mono (shared/micRecorder.js): used as it is.
-async function toWhisperWav(input, wav) {
-  if (fs.existsSync(AFCONVERT)) return run(AFCONVERT, ['-f', 'WAVE', '-d', 'LEI16@16000', '-c', '1', input, wav], CONVERT_TIMEOUT_MS);
+// To the 16 kHz mono WAV whisper reads. The phone and the window record exactly that (shared/micRecorder.js), so a
+// WAV is used as it is on every system. Only another format (an old phone page) goes through the Mac's afconvert;
+// elsewhere it does not get this far. `runProgram` is passed in by tests.
+async function toWhisperWav(input, wav, runProgram = run) {
+  if (path.extname(input) !== '.wav') return runProgram(AFCONVERT, ['-f', 'WAVE', '-d', 'LEI16@16000', '-c', '1', input, wav], CONVERT_TIMEOUT_MS);
   fs.copyFileSync(input, wav);
 }
 
@@ -172,7 +186,7 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto', names =
     // -nt: no timestamps, -np: nothing but the text on stdout.
     const prompt = vocabularyPrompt(names);
     const args = ['-m', modelPath(dataDir), '-f', wav, '-l', language, '-nt', '-np', '--prompt', prompt];
-    const output = await run(whisperCli(), args, WHISPER_TIMEOUT_MS);
+    const output = await run(whisperCli(dataDir), args, WHISPER_TIMEOUT_MS);
     const text = cleanTranscript(output);
     if (isMadeUp(text) || echoesPrompt(text, prompt)) return keepSilent(dataDir, input, sound);
     return { ok: true, text };
@@ -183,4 +197,4 @@ async function transcribe({ dataDir, audio, mimeType, language = 'auto', names =
   }
 }
 
-module.exports = { transcribe, voiceMissing, extensionFor, cleanTranscript, isMadeUp, measureWav, vocabularyPrompt, echoesPrompt, MODEL_FILE, LANGUAGES };
+module.exports = { transcribe, voiceMissing, whisperCli, toWhisperWav, extensionFor, cleanTranscript, isMadeUp, measureWav, vocabularyPrompt, echoesPrompt, MODEL_FILE, LANGUAGES };

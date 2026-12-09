@@ -99,3 +99,32 @@ test('a text made of prompt words only is taken for an echo of the prompt', () =
   assert.equal(echoesPrompt('Weekboard’a commit at ve pushla.', prompt), false);
   assert.equal(echoesPrompt('', prompt), false);
 });
+
+test('on Windows whisper-cli.exe is found in the data folder, directly or one folder down (the release zip has Release/)', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { whisperCli } = require('../src/main/voice');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-bin-'));
+  assert.equal(whisperCli(folder, 'win32'), null);
+  const nested = path.join(folder, 'whisper', 'bin', 'Release');
+  fs.mkdirSync(nested, { recursive: true });
+  fs.writeFileSync(path.join(nested, 'whisper-cli.exe'), '');
+  assert.equal(whisperCli(folder, 'win32'), path.join(nested, 'whisper-cli.exe'));
+  fs.writeFileSync(path.join(folder, 'whisper', 'bin', 'whisper-cli.exe'), '');
+  assert.equal(whisperCli(folder, 'win32'), path.join(folder, 'whisper', 'bin', 'whisper-cli.exe'));
+});
+
+test('a WAV recording goes to whisper as it is, without afconvert, on every system', async () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { toWhisperWav } = require('../src/main/voice');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'orkestra-wav-'));
+  const input = path.join(folder, 'voice.wav');
+  fs.writeFileSync(input, 'RIFF-sample');
+  const ran = [];
+  await toWhisperWav(input, path.join(folder, 'out.wav'), (program) => ran.push(program));
+  assert.deepEqual(ran, []);
+  assert.equal(fs.readFileSync(path.join(folder, 'out.wav'), 'utf8'), 'RIFF-sample');
+});
