@@ -21,9 +21,13 @@ if git diff --cached --quiet; then
   exit 0
 fi
 
+# On Windows python3 may be only the Microsoft Store's stub, and Python answers as `python`.
+py=python3
+"$py" --version >/dev/null 2>&1 || py=python
+
 # Only the added lines are checked; a secret must never enter the history.
 # 90-AI/scripts/ is skipped: the scanner holds secret-shaped patterns on purpose.
-if git diff --cached --unified=0 -- . ':(exclude)90-AI/scripts' | grep '^+' | python3 "$script_dir/secret_patterns.py" --check; then
+if git diff --cached --unified=0 -- . ':(exclude)90-AI/scripts' | grep '^+' | "$py" "$script_dir/secret_patterns.py" --check; then
   git commit -q -m "$message" && echo "vault_commit: committed \"$message\""
 else
   git reset -q

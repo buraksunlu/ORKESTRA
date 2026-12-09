@@ -78,7 +78,7 @@ test('the round runs on Sonnet with narrow tools and without Podium settings (no
   assert.equal(args.includes('--settings'), false);
   // --allowedTools takes every value after it: it must come last, with nothing but its one list behind it.
   assert.equal(args.indexOf('--allowedTools'), args.length - 2);
-  assert.match(args[args.length - 1], /Bash\(python3:\*\),Bash\(git:\*\),Bash\(mv -n:\*\)/);
+  assert.match(args[args.length - 1], /Bash\(python3:\*\),Bash\(python:\*\),Bash\(git:\*\),Bash\(mv -n:\*\)/);
 });
 
 test('not due (the script exits 1): no round starts, and Podium never calls start itself', async () => {

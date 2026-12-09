@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { spawnCommand } = require('./claudeEnv');
+const { python, withUtf8 } = require('./python');
 
 const CHECK_EVERY_MS = 15 * 60 * 1000;
 const LIMIT_CEILING = 85; // no round while the 5-hour usage limit is used more than this (%); it waits for a reset
@@ -23,6 +24,7 @@ const ROUND_TOOLS = [
   'Edit',
   'Write',
   'Bash(python3:*)',
+  'Bash(python:*)', // Windows, where python3 may be only the Store's stub
   'Bash(git:*)',
   'Bash(mv -n:*)',
   'Bash(cp -n:*)',
@@ -82,13 +84,15 @@ function roundArgs(prompt = ROUND_PROMPT) {
 // the current values; onChange() is called when a round starts or ends. Returns { check, running, stop }.
 function startRoundChecks({ vault, limits, tools, onChange = () => {} }) {
   let round = null; // the round Podium started, while it runs; two rounds never overlap
-  const env = { ...tools.env, PATH: tools.PATH };
+  // UTF-8 Python for the markers here and for every script the round's Claude runs (python.js).
+  const env = withUtf8({ ...tools.env, PATH: tools.PATH });
 
   async function check() {
     const folder = vault();
     if (round || !folder || !tools.claude || !fs.existsSync(markerScript(folder))) return 'skipped';
     if (limitTooHigh(limits())) return 'limit';
-    const due = await exitCodeOf('python3', [markerScript(folder), 'due'], { cwd: folder, env });
+    if (!python(env)) return 'no-python';
+    const due = await exitCodeOf(python(env), [markerScript(folder), 'due'], { cwd: folder, env });
     if (round) return 'not-due';
     if (due !== 0) return startKontrolIfDue(folder);
     round = runRound(folder);
@@ -101,7 +105,7 @@ function startRoundChecks({ vault, limits, tools, onChange = () => {} }) {
   async function startKontrolIfDue(folder) {
     const marker = kontrolMarkerScript(folder);
     if (!fs.existsSync(marker)) return 'not-due';
-    const due = await exitCodeOf('python3', [marker, 'due'], { cwd: folder, env });
+    const due = await exitCodeOf(python(env), [marker, 'due'], { cwd: folder, env });
     if (due !== 0 || round) return 'not-due';
     round = runKontrol(folder, marker);
     onChange();
@@ -109,7 +113,7 @@ function startRoundChecks({ vault, limits, tools, onChange = () => {} }) {
   }
 
   async function runKontrol(folder, marker) {
-    await exitCodeOf('python3', [marker, 'start'], { cwd: folder, env });
+    await exitCodeOf(python(env), [marker, 'start'], { cwd: folder, env });
     const code = await exitCodeOf(tools.claude, roundArgs(KONTROL_PROMPT), { cwd: folder, env });
     round = null;
     onChange();
@@ -119,7 +123,7 @@ function startRoundChecks({ vault, limits, tools, onChange = () => {} }) {
   async function runRound(folder) {
     const code = await exitCodeOf(tools.claude, roundArgs(), { cwd: folder, env });
     const run = lastRun(folder);
-    if (code !== 0 && run && run.status === 'running') await exitCodeOf('python3', [markerScript(folder), 'finish', 'failed'], { cwd: folder, env });
+    if (code !== 0 && run && run.status === 'running') await exitCodeOf(python(env), [markerScript(folder), 'finish', 'failed'], { cwd: folder, env });
     round = null;
     onChange();
     return code;

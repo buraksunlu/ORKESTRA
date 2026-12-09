@@ -3,6 +3,7 @@
 // read what the template writes, and the optional link into ~/.claude (a temporary folder here).
 const test = require('node:test');
 const assert = require('node:assert');
+const { withUtf8 } = require('../src/main/python');
 // Windows installs Python as `python`; `python3` there may be only the Microsoft Store's stub.
 const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 const fs = require('fs');
@@ -142,7 +143,7 @@ for (const language of ['tr', 'en']) {
     const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-vault-repo-'));
     addProject(vault, words, repo);
     const scripts = path.join(vault, '90-AI/scripts');
-    const env = { ...process.env };
+    const env = withUtf8(process.env); // as Podium runs Python (python.js)
     delete env.ORKESTRA_SESSION;
     const run = (script, args = [], input = '') =>
       execFileSync(PYTHON, [path.join(scripts, script), ...args], { cwd: vault, env, input }).toString();

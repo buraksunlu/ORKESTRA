@@ -6,6 +6,8 @@ This vault is the user's **second brain** and the workspace of their autonomous 
 
 **Language:** System files (this file, `90-AI/`, `.claude/`) are English. Everything written *for the user* — wiki pages, daily notes, briefs, reports, chat replies — is **{{CONTENT_LANGUAGE}}** (technical terms may stay in English).
 
+**Python:** commands in `90-AI/` say `python3`. Where `python3` does not run (Windows), run the same command with `python`.
+
 ## 0. AI-only principle
 The user fills in **nothing** by hand. The vault is written only by AI and is fed by the user's Claude conversations:
 1. **Podium** (main channel): the app the user runs their Claude Code sessions in reads the conversations and drops session notes into `00-Inbox/` (`source: orkestra`, format `90-AI/INBOX_RULE.md`). Podium also starts the daily round.

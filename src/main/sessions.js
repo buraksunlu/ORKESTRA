@@ -431,6 +431,8 @@ class SessionManager extends EventEmitter {
       ORKESTRA_INBOX: hookPath(inboxDir),
       ORKESTRA_CONTEXT: hookPath(contextFile),
       ORKESTRA_SHARED: hookPath(sharedFile),
+      // Python in UTF-8 mode for the scripts Claude runs (the vault's ones print Turkish): python.js.
+      PYTHONUTF8: '1',
     });
 
     let p;

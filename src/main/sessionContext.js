@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { projectNotes, noteForDir } = require('./vaultProjects');
+const { python, withUtf8 } = require('./python');
 const { projectDir, isInside, temporaryFolders } = require('./dayDigest');
 
 const MAX_LINES = 60;
@@ -70,10 +71,12 @@ function noteSummary(text, relativePath) {
 function vaultCard(cwd, vault, PATH) {
   const script = path.join(vault, VAULT_CARD_SCRIPT);
   if (!fs.existsSync(script)) return null;
-  const env = { ...process.env, PATH: PATH || process.env.PATH };
+  const env = withUtf8({ ...process.env, PATH: PATH || process.env.PATH });
   delete env.ORKESTRA_SESSION;
+  const program = python(env);
+  if (!program) return null;
   try {
-    const output = execFileSync('python3', [script], { input: JSON.stringify({ cwd }), env, encoding: 'utf8', timeout: VAULT_CARD_TIMEOUT_MS, stdio: ['pipe', 'pipe', 'ignore'] });
+    const output = execFileSync(program, [script], { input: JSON.stringify({ cwd }), env, encoding: 'utf8', timeout: VAULT_CARD_TIMEOUT_MS, stdio: ['pipe', 'pipe', 'ignore'] });
     return output.trim();
   } catch {
     return null;
@@ -82,7 +85,7 @@ function vaultCard(cwd, vault, PATH) {
 
 // The summary for a session opened in `cwd`, or '' when there is none: no vault, a session in the vault itself
 // or in a temporary folder, or no note naming the session's repository. (Tests pass their own `temporary`.)
-// `PATH` is the login shell's, so python3 is found when the app was started from the Dock.
+// `PATH` is the login shell's, so Python is found when the app was started from the Dock.
 function contextFor(cwd, vault, temporary = temporaryFolders(), PATH = '') {
   if (!vault || !cwd) return '';
   if (isInside(cwd, [vault, ...temporary])) return '';
