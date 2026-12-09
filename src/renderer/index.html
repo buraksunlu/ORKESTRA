@@ -138,6 +138,16 @@
     </div>
   </div>
 
+  <!-- Every prompt of a session's conversation (flow.js modalPrompts) -->
+  <div id="modal-prompts" class="modal" hidden>
+    <div class="modal-card prompts-card">
+      <div class="modal-title" id="pr-title">Bütün promptlar</div>
+      <input id="pr-q" class="input" placeholder="Promptlarda ara…" autocomplete="off" spellcheck="false">
+      <div id="pr-status" class="muted"></div>
+      <div id="pr-list"></div>
+    </div>
+  </div>
+
   <div id="toast" hidden></div>
 
   <script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>

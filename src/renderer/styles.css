@@ -614,6 +614,18 @@ select.input { appearance: auto; padding: 6px 8px; }
 .q-history-item:hover { background: var(--panel-2); }
 .q-history-time { font: 10.5px var(--mono); color: var(--muted); flex-shrink: 0; }
 .q-history-text { font: 11.5px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-history-all { align-self: flex-start; margin: 4px 2px 0; border: 0; background: transparent; color: var(--accent); font-size: 11.5px; padding: 2px 4px; cursor: pointer; }
+.q-history-all:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------- every prompt of a conversation */
+.prompts-card { width: 720px; max-height: 76vh; }
+#pr-status { font-size: 12px; }
+#pr-list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.pr-item { display: flex; gap: 12px; align-items: baseline; width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); padding: 7px 8px; border-radius: var(--r-control); cursor: pointer; }
+.pr-item:hover { background: var(--panel-2); }
+.pr-time { font: 11px var(--mono); color: var(--muted); flex-shrink: 0; min-width: 86px; }
+/* A long prompt shows its first three lines; the rest is in the clipboard copy or the terminal. */
+.pr-text { font: 12px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* ---------------------------------------------------------------- diff line numbers and comments */
 .dl { display: flex; }

@@ -31,6 +31,7 @@ const { projectDir, isInside } = require('./dayDigest');
 const phoneServer = require('./phoneServer');
 const { createPhoneCalls } = require('./phoneCalls');
 const voiceInstall = require('./voiceInstall');
+const promptHistory = require('./promptHistory');
 const { createWindowsUpdate } = require('./windowsUpdate');
 const { waitingNotice, limitNotice } = require('./phoneNotice');
 const { createPhonePush } = require('./phonePush');
@@ -1167,6 +1168,11 @@ const calls = {
   answer: (id, allow) => mgr.answer(id, !!allow),
   // ---- search and preferences
   search: (q) => searchConversations(q),
+  // The queue window's "See all": every prompt of the session's current conversation (promptHistory.js).
+  sessionPrompts: (id) => {
+    const session = mgr.sessions.get(id);
+    return promptHistory.allPrompts(session && session.transcriptPath);
+  },
   setPref: (k, v) => {
     if (!(k in PREF_DEFAULTS)) return;
     ws.prefs = { ...(ws.prefs || {}), [k]: v };

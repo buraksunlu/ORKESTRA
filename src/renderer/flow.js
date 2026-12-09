@@ -366,6 +366,12 @@ function promptHistory(id, prompts) {
     };
     section.appendChild(row);
   }
+  const seeAll = el('button', 'q-history-all', translate('Tümünü gör'));
+  seeAll.onclick = (e) => {
+    e.stopPropagation();
+    modalPrompts.show(id);
+  };
+  section.appendChild(seeAll);
   return section;
 }
 
@@ -946,6 +952,87 @@ document.addEventListener(
     if (e.key === 'Escape' && modalSearch.open) {
       e.preventDefault();
       modalSearch.hide();
+    }
+  },
+  true,
+);
+
+// ------------------------------------------------------------------ every prompt of a conversation ("See all")
+
+const modalPrompts = {
+  open: false,
+  id: null,
+  prompts: [],
+  async show(id) {
+    closeModelMenu();
+    this.open = true;
+    this.id = id;
+    this.prompts = [];
+    const session = S.byId.get(id);
+    $('#pr-title').textContent = translate('Bütün promptlar: {name}', { name: session ? session.name : '' });
+    $('#pr-q').value = '';
+    $('#pr-list').textContent = '';
+    $('#pr-status').textContent = translate('Okunuyor…');
+    $('#modal-prompts').hidden = false;
+    $('#pr-q').focus();
+    this.prompts = await ork.call('sessionPrompts', id);
+    if (this.open && this.id === id) this.render();
+  },
+  hide() {
+    this.open = false;
+    $('#modal-prompts').hidden = true;
+    const t = S.focused && terms.get(S.focused);
+    if (t) t.term.focus();
+  },
+  render() {
+    const words = $('#pr-q').value.trim().toLocaleLowerCase(I18n.locale());
+    const shown = this.prompts.filter((prompt) => !words || prompt.text.toLocaleLowerCase(I18n.locale()).includes(words));
+    $('#pr-status').textContent = this.statusText(shown.length);
+    const list = $('#pr-list');
+    list.textContent = '';
+    for (const prompt of shown) list.appendChild(this.item(prompt));
+  },
+  statusText(shownCount) {
+    if (!this.prompts.length) return translate('Bu konuşmada henüz prompt yok.');
+    if (shownCount === this.prompts.length) return translate('Bu konuşmada {count} prompt. Tıkla: terminalde o yere gider; terminalde artık yoksa kopyalanır.', { count: this.prompts.length });
+    return translate('{shown} / {count} prompt', { shown: shownCount, count: this.prompts.length });
+  },
+  item(prompt) {
+    const row = el('button', 'pr-item');
+    row.append(el('span', 'pr-time', promptDate(prompt.at)), el('span', 'pr-text', prompt.text));
+    row.onclick = () => this.choose(prompt.text);
+    return row;
+  },
+  // To the prompt in the terminal when it is still there; otherwise its text goes to the clipboard.
+  choose(text) {
+    const t = terms.get(this.id);
+    if (t && findPromptLine(t.term.buffer.active, text) !== null) {
+      this.hide();
+      return jumpToPrompt(this.id, text);
+    }
+    navigator.clipboard.writeText(text);
+    toast(translate('Terminalde artık yok; prompt kopyalandı.'));
+  },
+};
+
+// "14:05" for today, "8 Ara 14:05" for earlier days.
+function promptDate(at) {
+  if (!at) return '';
+  const date = new Date(at);
+  if (date.toDateString() === new Date().toDateString()) return hhmm(at);
+  return date.toLocaleString(I18n.locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+$('#pr-q').addEventListener('input', () => modalPrompts.render());
+$('#modal-prompts').addEventListener('mousedown', (e) => {
+  if (e.target.id === 'modal-prompts') modalPrompts.hide();
+});
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key === 'Escape' && modalPrompts.open) {
+      e.preventDefault();
+      modalPrompts.hide();
     }
   },
   true,
