@@ -79,7 +79,7 @@ function focusedQueueBox(box) {
   if (!active || !box.contains(active)) return null;
   const className = ['q-input', 'q-edit', 'q-new-time', 'q-item-time'].find((name) => active.classList.contains(name));
   if (!className) return null;
-  return { className, start: active.selectionStart, end: active.selectionEnd };
+  return { className, start: active.selectionStart, end: active.selectionEnd, scrollTop: active.scrollTop };
 }
 
 function restoreQueueFocus(box, saved) {
@@ -88,6 +88,23 @@ function restoreQueueFocus(box, saved) {
   if (!again) return;
   again.focus();
   if (saved.start !== null) again.setSelectionRange(saved.start, saved.end); // a time box has no caret
+  if (saved.scrollTop) again.scrollTop = saved.scrollTop;
+}
+
+// The height the user dragged a queue text box to, per kind of box ('q-input', 'q-edit'). Kept because the
+// queue window is rebuilt on every state update, which would otherwise shrink the box back while typing.
+const queueBoxHeights = JSON.parse(localStorage.getItem('queueBoxHeights') || '{}');
+
+function keepQueueBoxHeight(textarea, kind) {
+  // As the smallest height, so the box still grows when the text outgrows it.
+  if (queueBoxHeights[kind]) textarea.style.minHeight = `${queueBoxHeights[kind]}px`;
+  // Dragging the corner ends with a mouseup on the box; a plain click leaves the height as it was.
+  textarea.addEventListener('mouseup', () => {
+    const height = textarea.offsetHeight;
+    if (!textarea.style.height || height === queueBoxHeights[kind]) return;
+    queueBoxHeights[kind] = height;
+    localStorage.setItem('queueBoxHeights', JSON.stringify(queueBoxHeights));
+  });
 }
 
 // ---- when a job goes out: as soon as its turn comes, at a clock time, or after the usage limit resets
@@ -508,8 +525,7 @@ function openQueue(id, anchor) {
   const editBox = () => {
     const input = el('textarea', 'input q-edit');
     input.value = editing.text;
-    // At least four rows: a long one-line job wraps, and a short box would hide most of it.
-    input.rows = Math.min(8, Math.max(4, editing.text.split('\n').length + 1));
+    keepQueueBoxHeight(input, 'q-edit');
     input.oninput = () => {
       editing.text = input.value;
     };
@@ -575,7 +591,7 @@ function openQueue(id, anchor) {
     });
     const ta = el('textarea', 'input q-input');
     ta.value = queueDrafts.get(id) || '';
-    ta.rows = 2;
+    keepQueueBoxHeight(ta, 'q-input');
     ta.placeholder = translate('Sonraki iş… (Enter: ekle · ⇧Enter: yeni satır)');
     // Clear the box before the await: the state update the enqueue triggers re-renders the popover
     // and copies whatever text is still in the box into the new one.
@@ -641,7 +657,9 @@ function openQueue(id, anchor) {
   const { ta } = render();
   box._rerender = () => {
     const focused = focusedQueueBox(box);
+    const windowScroll = box.scrollTop;
     render(); // the texts come back from queueDrafts and `editing`
+    box.scrollTop = windowScroll;
     restoreQueueFocus(box, focused);
   };
   document.body.appendChild(box);
