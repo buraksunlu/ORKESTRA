@@ -8,7 +8,7 @@ Tüm wiki sayfalarının kataloğu. Her ingest'te güncellenir. Soru cevaplarken
 - [[overview]] — projelerin genel resmi ve açık sorular
 
 ## Ben
-- [[{{FOR_CLAUDE}}]] — Claude'un kullanıcıyla nasıl çalışacağı; konuşmalardaki tercih ve düzeltmelerden akşam turu günceller
+- [[{{FOR_CLAUDE}}]] — Claude'un kullanıcıyla nasıl çalışacağı; konuşmalardaki tercih ve düzeltmelerden günlük tur günceller
 - [[profile]] — kullanıcı kim, neyle uğraşıyor
 - [[skills]] — kanıtlı beceriler
 - [[lessons]] — projeler arası öğrenilenler

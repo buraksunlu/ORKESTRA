@@ -5,12 +5,12 @@ status: active
 ---
 # AI System Guide — how do I use it?
 
-This vault (`{{VAULT}}`) combines two systems: **PARA + autonomous agents** (action) and **Karpathy's LLM Wiki** (knowledge). Rules: [[CLAUDE]]. Set up by Orkestra.
+This vault (`{{VAULT}}`) combines two systems: **PARA + autonomous agents** (action) and **Karpathy's LLM Wiki** (knowledge). Rules: [[CLAUDE]]. Set up by Podium.
 
-> **There is nothing for you to fill in.** Only AI writes the vault, and its source is your Claude conversations. Orkestra reads them and writes notes; the evening round processes the notes. You only read.
+> **There is nothing for you to fill in.** Only AI writes the vault, and its source is your Claude conversations. Podium reads them and writes notes; the daily round processes the notes. You only read.
 
 ```
-Your Claude conversations ─► Orkestra ─► 00-Inbox ──► Evening round ──┬─► 10-50 PARA (projects, dailies)
+Your Claude conversations ─► Podium ───► 00-Inbox ──► Daily round ────┬─► 10-50 PARA (projects, dailies)
 Project scan (git) ──────────────────────────────►                  ├─► 60-Raw ──ingest──► 70-Wiki (knowledge)
                                                                       └─► 70-Wiki/me/for-claude
                                                                               │
@@ -19,18 +19,18 @@ Project scan (git) ────────────────────�
 
 ## 1. Day to day
 
-**There is nothing you need to do.** Work with Claude Code in Orkestra as usual.
+**There is nothing you need to do.** Work with Claude Code in Podium as usual.
 
 | Who | When | What it writes |
 |---|---|---|
-| Orkestra | the 🧠 button, when a long piece of work ends, before a compact and on quit | Session notes in `00-Inbox/` from your conversations: what was done, decisions, lessons, next step, **Signals from the user** (your corrections and preferences) |
-| Evening round | every evening after 19:00 while Orkestra is open (a missed day is caught up at the next start) | Project scan, Inbox → wiki, project Session Notes, the daily note, memory, logs, [[for-claude]]; on Sundays also the weekly review |
+| Podium | the 🧠 button, when a long piece of work ends, before a compact and on quit | Session notes in `00-Inbox/` from your conversations: what was done, decisions, lessons, next step, **Signals from the user** (your corrections and preferences) |
+| Daily round | every morning after 06:00 while Podium is open, for the previous day (a missed day is caught up at the next start) | Project scan, Inbox → wiki, project Session Notes, the daily note, memory, logs, [[for-claude]]; on Sundays also the weekly review |
 
-**How Claude adapts to you:** when you say something like "no, not like that" or "explain it shorter", Orkestra writes it into the note's `## Signals from the user` section. The evening round folds it into [[for-claude]]. If you chose to link it at setup, every new Claude session reads that page.
+**How Claude adapts to you:** when you say something like "no, not like that" or "explain it shorter", Podium writes it into the note's `## Signals from the user` section. The daily round folds it into [[for-claude]]. If you chose to link it at setup, every new Claude session reads that page.
 
-**Orkestra's 📅 "Today" card:** every open question at the top, grouped by project (no cap: the vault asks only what is really open), then the latest day's summary and suggestions for tomorrow project by project, then its system notes and the evening round's state. Answer a question in one line; the answer is written into `00-Inbox/` as a note and the evening round applies it.
+**Podium's 📅 "Today" card:** every open question at the top, grouped by project (no cap: the vault asks only what is really open), then the latest day's summary and suggestions for tomorrow project by project, then its system notes and the daily round's state. Answer a question in one line; the answer is written into `00-Inbox/` as a note and the daily round applies it.
 
-**Project summary for new sessions:** when Orkestra opens a session, it gives Claude a short summary of the project's Session Note (what the project is, unfinished work, next step, relevant lessons).
+**Project summary for new sessions:** when Podium opens a session, it gives Claude a short summary of the project's Session Note (what the project is, unfinished work, next step, relevant lessons).
 
 Commands you can also run yourself (`claude` in the vault folder):
 
@@ -40,7 +40,7 @@ Commands you can also run yourself (`claude` in the vault folder):
 | `/ingest <project>` · `/ingest https://...` | Processes a source into the wiki |
 | `/research <topic>` | Web research → `60-Raw/articles` + `70-Wiki/outputs` |
 | `/create-content <topic>` | Writes a draft (never publishes) |
-| `/scheduled-run` · `/autopilot` | Runs the evening round by hand |
+| `/scheduled-run` · `/autopilot` | Runs the daily round by hand |
 
 Subagents live in `.claude/agents/`: `researcher`, `content-creator`, `organizer`, `project-manager`, `reflector`.
 
@@ -58,7 +58,7 @@ Subagents live in `.claude/agents/`: `researcher`, `content-creator`, `organizer
 `40-Archive/` and `60-Raw/` are never changed · no deletes · external services only when you ask in chat · passwords, keys and tokens are never written · project code is never copied into the vault.
 
 ## 4. Undo
-The vault is a git repository (only on this Mac, never pushed). Every evening round and every Claude session opened in the vault ends with an automatic commit; a change holding a password, key or token is not committed.
+The vault is a git repository (only on this Mac, never pushed). Every daily round and every Claude session opened in the vault ends with an automatic commit; a change holding a password, key or token is not committed.
 
 | You want to | Command |
 |---|---|

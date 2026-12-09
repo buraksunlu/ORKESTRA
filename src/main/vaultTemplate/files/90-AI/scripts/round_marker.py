@@ -1,5 +1,6 @@
-# Records evening-round runs in 90-AI/heartbeats/last-run.json and answers "is the round due now?".
-# Used by the round itself (step 0 and the last step) and by Orkestra, so two rounds never overlap.
+# Records daily-round runs in 90-AI/heartbeats/last-run.json and answers "is the round due now?".
+# The round runs once a day, in the morning, for the previous day. The round itself (its first and last step)
+# and Podium both ask here, so two rounds never overlap.
 import argparse
 import json
 import os
@@ -10,6 +11,8 @@ from pathlib import Path
 VAULT_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_MARKER = VAULT_DIR / "90-AI" / "heartbeats" / "last-run.json"
 DEAD_RUN_AFTER = timedelta(hours=2)  # a "running" round older than this has crashed
+# Work often goes on past midnight; before this hour it still belongs to the day that is ending.
+MORNING_HOUR = 6
 
 
 def read_marker(path):
@@ -33,11 +36,11 @@ def is_running_and_alive(run, now):
     return now - started < DEAD_RUN_AFTER
 
 
-def is_due(marker, now, after_hour=19):
-    """True when an evening round should start now."""
-    tonight_is_due = now.hour >= after_hour
+def is_due(marker, now, after_hour=MORNING_HOUR):
+    """True when the daily round should start now."""
+    morning_has_come = now.hour >= after_hour
     if marker is None:
-        return tonight_is_due
+        return morning_has_come
     run = marker["evening_round"]
     today = now.strftime("%Y-%m-%d")
     yesterday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -47,7 +50,7 @@ def is_due(marker, now, after_hour=19):
         return not is_running_and_alive(run, now)
     if run.get("date") == yesterday:
         if run.get("status") == "ok":
-            return tonight_is_due
+            return morning_has_come
         # yesterday's round failed or died: catch up now, whatever the hour
         return not is_running_and_alive(run, now)
     # the last round is older than yesterday: a day was missed, catch up now
@@ -82,11 +85,11 @@ def finish(path, status, now):
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Evening-round marker")
+    parser = argparse.ArgumentParser(description="Daily-round marker")
     parser.add_argument("command", choices=["due", "start", "finish"])
     parser.add_argument("status", nargs="?", choices=["ok", "failed"], help="for finish")
     parser.add_argument("--runner", choices=["orkestra", "manual"], default="manual")
-    parser.add_argument("--after", type=int, default=19, help="hour after which tonight's round is due")
+    parser.add_argument("--after", type=int, default=MORNING_HOUR, help="hour after which today's round is due")
     parser.add_argument("--marker", type=Path, default=DEFAULT_MARKER)
     parser.add_argument("--now", help="ISO time, for tests")
     return parser.parse_args()

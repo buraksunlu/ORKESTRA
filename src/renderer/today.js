@@ -197,7 +197,7 @@ function answerBox(id) {
     if (event.key !== 'Enter' || !box.value.trim()) return;
     const result = await ork.call('answerQuestion', id, box.value);
     if (!result.file) return toast(translate('Cevap yazılamadı.'));
-    toast(translate('Cevap kasaya not olarak yazıldı; akşam turu işleyecek.'), 4000);
+    toast(translate('Cevap kasaya not olarak yazıldı; günlük tur işleyecek.'), 4000);
     redrawToday();
   };
   return box;

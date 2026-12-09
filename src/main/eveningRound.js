@@ -11,7 +11,7 @@ const { spawn } = require('child_process');
 const CHECK_EVERY_MS = 15 * 60 * 1000;
 const LIMIT_CEILING = 85; // no round while the 5-hour usage limit is used more than this (%); it waits for a reset
 const ROUND_MODEL = 'sonnet';
-const ROUND_PROMPT = 'Run the evening round per 90-AI/skills/scheduled-run.md, runner=orkestra';
+const ROUND_PROMPT = 'Run the daily round per 90-AI/skills/scheduled-run.md, runner=orkestra';
 const KONTROL_PROMPT = 'Run the weekly check per 90-AI/skills/kontrol.md, runner=orkestra';
 // What the round may do without asking: edit inside the vault (the working folder), read anywhere (it reads
 // project repositories too), and only the shell commands its skill uses.

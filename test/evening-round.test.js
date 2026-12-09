@@ -72,7 +72,7 @@ test('the 5-hour limit blocks a round past 85%, unless its window has already re
 
 test('the round runs on Sonnet with narrow tools and without Podium settings (no hooks inside it)', () => {
   const args = roundArgs();
-  assert.deepEqual(args.slice(0, 2), ['-p', 'Run the evening round per 90-AI/skills/scheduled-run.md, runner=orkestra']);
+  assert.deepEqual(args.slice(0, 2), ['-p', 'Run the daily round per 90-AI/skills/scheduled-run.md, runner=orkestra']);
   assert.equal(args[args.indexOf('--model') + 1], 'sonnet');
   assert.equal(args.includes('--settings'), false);
   // --allowedTools takes every value after it: it must come last, with nothing but its one list behind it.

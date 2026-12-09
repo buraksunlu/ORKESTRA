@@ -156,7 +156,7 @@ def tree(path, depth=2):
 
 
 def recent_files_section(project_path, files):
-    """Newest files with their change time, so the evening round can see what was worked on
+    """Newest files with their change time, so the daily round can see what was worked on
     since the previous snapshot even in projects without git or with uncommitted work."""
     newest_first = sorted(files, key=safe_mtime, reverse=True)[:RECENT_FILES_LIMIT]
     lines = [f"## Recently changed files (newest {RECENT_FILES_LIMIT})", "```"]

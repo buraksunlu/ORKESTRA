@@ -4,4 +4,4 @@ tags: [profile]
 ---
 # Profile
 
-Who the user is, what they work on and how. The evening round writes only facts seen in conversations and projects; it never guesses.
+Who the user is, what they work on and how. The daily round writes only facts seen in conversations and projects; it never guesses.

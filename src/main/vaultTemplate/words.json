@@ -33,7 +33,7 @@
     "SOURCE": "kaynak",
     "CONTRADICTION": "Çelişki",
     "WIKI_SECTIONS": "TL;DR · Amaç · Stack · Mimari · Durum & son aktivite · Kararlar ve öğrenilenler · Açık işler · İlgili",
-    "WEEKLY_SECTIONS": "Kazanımlar · Devreden · Projeler · Wiki'de bu hafta · Alanlar · Gelecek haftanın 3 önceliği",
+    "WEEKLY_SECTIONS": "Kazanımlar · Devreden · Projeler · Wiki'de bu hafta · Alanlar · Gelecek haftanın 3 önceliği · Katman sağlığı",
     "OPEN_QUESTIONS_SECTION": "Açık Sorular",
     "RULES_NOTE": "Proje Kuralları",
     "CORRECTIONS": "Kullanıcıdan düzeltmeler",
@@ -41,7 +41,15 @@
     "DECISION_LOG_INTRO": "Projede alınan kararların tarih sıralı kaydı. Oturum notlarının \"Kararlar\" bölümünü `90-AI/scripts/decision_log.py` aynen ekler; `[Ben]` ile başlayan madde senin kendi verdiğin karardır. Yerini yeni bir karara bırakan madde silinmez, sonuna \"→ yerini aldı\" yazılır.",
     "USER_TAG": "[Ben]",
     "PROJECT_TAG": "[proje]",
-    "REPLACED_BY": "→ yerini aldı"
+    "REPLACED_BY": "→ yerini aldı",
+    "LAYER_HEALTH": "Katman sağlığı",
+    "LH_LAYER": "Katman",
+    "LH_CHANGED": "Değişen not",
+    "LH_STATUS": "Durum",
+    "LH_STALLED": "durdu",
+    "LH_QUIET": "sessiz hafta",
+    "COMPILE": "Derleme",
+    "NO_GENERAL_LESSON": "genellenebilir ders yok"
   },
   "en": {
     "FOLDER_NAME": "Second Brain",
@@ -77,7 +85,7 @@
     "SOURCE": "source",
     "CONTRADICTION": "Contradiction",
     "WIKI_SECTIONS": "TL;DR · Goal · Stack · Architecture · Status & recent activity · Decisions and lessons · Open work · Related",
-    "WEEKLY_SECTIONS": "Wins · Carried over · Projects · In the wiki this week · Areas · Next week's 3 priorities",
+    "WEEKLY_SECTIONS": "Wins · Carried over · Projects · In the wiki this week · Areas · Next week's 3 priorities · Layer health",
     "OPEN_QUESTIONS_SECTION": "Open questions",
     "RULES_NOTE": "Project Rules",
     "CORRECTIONS": "Corrections from the user",
@@ -85,6 +93,14 @@
     "DECISION_LOG_INTRO": "The project's decisions in date order. `90-AI/scripts/decision_log.py` copies the \"Decisions\" section of each session note here word for word; a bullet that starts with `[Me]` is a decision you made yourself. A decision that a newer one replaced is never deleted: it gets \"→ replaced by\" at its end.",
     "USER_TAG": "[Me]",
     "PROJECT_TAG": "[project]",
-    "REPLACED_BY": "→ replaced by"
+    "REPLACED_BY": "→ replaced by",
+    "LAYER_HEALTH": "Layer health",
+    "LH_LAYER": "Layer",
+    "LH_CHANGED": "Notes changed",
+    "LH_STATUS": "Status",
+    "LH_STALLED": "stalled",
+    "LH_QUIET": "quiet week",
+    "COMPILE": "Compile",
+    "NO_GENERAL_LESSON": "no lesson that carries over"
   }
 }

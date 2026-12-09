@@ -1,5 +1,5 @@
 # Records runs of the weekly check (the kontrol skill) in 90-AI/heartbeats/kontrol.json and answers "is it due?".
-# Orkestra asks `due` and starts the check; the weekly review asks too, so the check runs once a week.
+# Podium asks `due` and starts the check; the weekly review asks too, so the check runs once a week.
 # It waits for external disks (repos under /Volumes) so it can read their git history, but not forever.
 import argparse
 import json
@@ -59,7 +59,7 @@ def due_reason(state, round_marker, vault_dir, now):
     except (KeyError, TypeError, ValueError):
         pass
     if round_marker and is_running_and_alive(round_marker["evening_round"], now):
-        return "the evening round is running"
+        return "the daily round is running"
     days = days_since_last_check(state, now.date())
     if days < DUE_AFTER_DAYS:
         return f"last check {days} days ago"

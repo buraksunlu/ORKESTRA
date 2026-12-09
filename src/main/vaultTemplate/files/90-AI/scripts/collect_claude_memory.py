@@ -77,7 +77,7 @@ def collect(memory_root, raw_root, today):
 
 
 def write_changes_list(raw_root, written, today):
-    """_changes.md: the working list the evening round reads (rewritten on every run)."""
+    """_changes.md: the working list the daily round reads (rewritten on every run)."""
     raw_root.mkdir(parents=True, exist_ok=True)
     lines = [f"# Claude memory changes ({today})", ""]
     if written:

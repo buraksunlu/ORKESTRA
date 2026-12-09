@@ -139,7 +139,7 @@ const SETTINGS = [
   {
     section: 'brain',
     label: () => translate('Yeni ikinci beyin kur'),
-    help: () => translate('Boş bir ikinci beyin (kasa) kurar: klasörler, not kuralları, akşam turu, ajanlar ve betikler. Not başlıkları Podium\'un dilinde olur. Kurulunca aşağıdaki üç klasör ayarı kendiliğinden dolar.'),
+    help: () => translate('Boş bir ikinci beyin (kasa) kurar: klasörler, not kuralları, günlük tur, ajanlar ve betikler. Not başlıkları Podium\'un dilinde olur. Kurulunca aşağıdaki üç klasör ayarı kendiliğinden dolar.'),
     kind: 'setup',
   },
   {

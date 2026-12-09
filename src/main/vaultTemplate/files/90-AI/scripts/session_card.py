@@ -1,5 +1,5 @@
 # The opening card of a Claude Code session in a project repo: next step, unfinished work, project rules and
-# unprocessed inbox notes, read from this vault. Orkestra asks it for every new session it starts.
+# unprocessed inbox notes, read from this vault. Podium asks it for every new session it starts.
 import json
 import os
 import sys
@@ -126,7 +126,7 @@ def correction_protocol(project_name, rules_note):
         "one it contradicts. A one-off request is not a rule; never write passwords, keys or tokens. "
         "No such note yet: create it (front matter: type: project-rules, created, tags, status: active; a link to "
         f"[[{project_name}{PROJECT_NOTE_SUFFIX[:-3]}]]). A preference for every project does not go here: "
-        "the evening round takes it from the session note into the user's page for Claude."
+        "the daily round takes it from the session note into the user's page for Claude."
     )
 
 
@@ -161,7 +161,7 @@ def build_card(vault_dir, project_note):
 
 
 def working_folder_from_hook_input():
-    """Claude Code (or Orkestra) sends the session's cwd as JSON on stdin; fall back to the process cwd."""
+    """Claude Code (or Podium) sends the session's cwd as JSON on stdin; fall back to the process cwd."""
     try:
         return Path(json.load(sys.stdin)["cwd"]).resolve()
     except (ValueError, KeyError, TypeError):
@@ -169,7 +169,7 @@ def working_folder_from_hook_input():
 
 
 def main():
-    # Orkestra asks this script itself for its sessions; a global hook inside them would add the card twice.
+    # Podium asks this script itself for its sessions; a global hook inside them would add the card twice.
     if os.environ.get("ORKESTRA_SESSION"):
         return
     project_note = find_project_note(VAULT_DIR, working_folder_from_hook_input())

@@ -5,12 +5,12 @@ status: active
 ---
 # AI System Guide — Nasıl kullanırım?
 
-Bu vault (`{{VAULT}}`) iki sistemin birleşimi: **PARA + otonom ajanlar** (eylem) ve **Karpathy LLM Wiki** (bilgi). Kurallar: [[CLAUDE]]. Orkestra kurdu.
+Bu vault (`{{VAULT}}`) iki sistemin birleşimi: **PARA + otonom ajanlar** (eylem) ve **Karpathy LLM Wiki** (bilgi). Kurallar: [[CLAUDE]]. Podium kurdu.
 
-> **Elle doldurman gereken hiçbir yer yok.** Vault'u yalnız AI yazar ve kaynağı senin Claude konuşmaların. Orkestra konuşmalarını okuyup not çıkarır, akşam turu bu notları işler. Sen sadece okursun.
+> **Elle doldurman gereken hiçbir yer yok.** Vault'u yalnız AI yazar ve kaynağı senin Claude konuşmaların. Podium konuşmalarını okuyup not çıkarır, günlük tur bu notları işler. Sen sadece okursun.
 
 ```
-Claude konuşmaların ─► Orkestra ─► 00-Inbox ──► Akşam turu ──┬─► 10-50 PARA (projeler, günlükler)
+Claude konuşmaların ─► Podium ───► 00-Inbox ──► Günlük tur ──┬─► 10-50 PARA (projeler, günlükler)
 Proje taraması (git) ─────────────────────────►            ├─► 60-Raw ──ingest──► 70-Wiki (bilgi)
                                                              └─► 70-Wiki/me/claude-icin
                                                                      │
@@ -19,18 +19,18 @@ Proje taraması (git) ───────────────────�
 
 ## 1. Günlük kullanım
 
-**Senin yapacağın bir şey yok.** Claude Code'la Orkestra'da her zamanki gibi çalış.
+**Senin yapacağın bir şey yok.** Claude Code'la Podium'da her zamanki gibi çalış.
 
 | Kim | Ne zaman | Ne yazar |
 |---|---|---|
-| Orkestra | 🧠 düğmesi, uzun bir iş bitince, compact öncesi ve kapanışta | Konuşmalarından `00-Inbox/` oturum notları: ne yapıldı, kararlar, öğrenilenler, sıradaki adım, **Kullanıcıdan sinyaller** (düzeltmelerin ve tercihlerin) |
-| Akşam turu | Her akşam 19:00'dan sonra, Orkestra açıkken (kaçan gün ertesi açılışta telafi edilir) | Proje taraması, Inbox → wiki, proje Oturum Notları, günlük not, hafıza, loglar, [[claude-icin]]; Pazar ayrıca haftalık değerlendirme |
+| Podium | 🧠 düğmesi, uzun bir iş bitince, compact öncesi ve kapanışta | Konuşmalarından `00-Inbox/` oturum notları: ne yapıldı, kararlar, öğrenilenler, sıradaki adım, **Kullanıcıdan sinyaller** (düzeltmelerin ve tercihlerin) |
+| Günlük tur | Her sabah 06:00'dan sonra, Podium açıkken, bir önceki gün için (kaçan gün ertesi açılışta telafi edilir) | Proje taraması, Inbox → wiki, proje Oturum Notları, günlük not, hafıza, loglar, [[claude-icin]]; Pazar ayrıca haftalık değerlendirme |
 
-**Claude sana nasıl uyum sağlar:** "hayır öyle değil", "daha kısa anlat" gibi bir şey söylediğinde Orkestra bunu notun `## Kullanıcıdan sinyaller` bölümüne yazar. Akşam turu bunu [[claude-icin]] sayfasına işler. Kurulumda bağlamayı seçtiysen her yeni Claude oturumu bu sayfayı okur.
+**Claude sana nasıl uyum sağlar:** "hayır öyle değil", "daha kısa anlat" gibi bir şey söylediğinde Podium bunu notun `## Kullanıcıdan sinyaller` bölümüne yazar. Günlük tur bunu [[claude-icin]] sayfasına işler. Kurulumda bağlamayı seçtiysen her yeni Claude oturumu bu sayfayı okur.
 
-**Orkestra'daki 📅 "Bugün" kartı:** en üstte bütün açık sorular, proje proje (sınır yok: kasa yalnız gerçekten açık olanı sorar), altında son günün özeti ve yarın için öneriler proje proje, en altta sistem notları ve akşam turunun durumu. Bir soruya tek satırla cevap verirsin; cevap `00-Inbox/`'a not olarak yazılır, akşam turu işler.
+**Podium'daki 📅 "Bugün" kartı:** en üstte bütün açık sorular, proje proje (sınır yok: kasa yalnız gerçekten açık olanı sorar), altında son günün özeti ve yarın için öneriler proje proje, en altta sistem notları ve günlük turun durumu. Bir soruya tek satırla cevap verirsin; cevap `00-Inbox/`'a not olarak yazılır, günlük tur işler.
 
-**Yeni oturuma proje özeti:** Orkestra yeni bir oturum açınca projenin Oturum Notu'ndan kısa bir özet verir (proje ne, yarım kalan işler, sıradaki adım, ilgili dersler).
+**Yeni oturuma proje özeti:** Podium yeni bir oturum açınca projenin Oturum Notu'ndan kısa bir özet verir (proje ne, yarım kalan işler, sıradaki adım, ilgili dersler).
 
 İstersen elle de çalıştırabileceğin komutlar (vault klasöründe `claude`):
 
@@ -40,7 +40,7 @@ Proje taraması (git) ───────────────────�
 | `/ingest <proje>` · `/ingest https://...` | Kaynağı wiki'ye işler |
 | `/research <konu>` | Web araştırması → `60-Raw/articles` + `70-Wiki/outputs` |
 | `/create-content <konu>` | Taslak üretir (asla yayınlamaz) |
-| `/scheduled-run` · `/autopilot` | Akşam turunu elle çalıştırır |
+| `/scheduled-run` · `/autopilot` | Günlük turu elle çalıştırır |
 
 Subagent'lar `.claude/agents/` altında: `researcher`, `content-creator`, `organizer`, `project-manager`, `reflector`.
 
@@ -58,7 +58,7 @@ Subagent'lar `.claude/agents/` altında: `researcher`, `content-creator`, `organ
 `40-Archive/` ve `60-Raw/` dokunulmaz · silme yok · dış servis yalnız sen sohbette istersen · şifre, anahtar ve token asla yazılmaz · proje kodu vault'a kopyalanmaz.
 
 ## 4. Geri alma
-Vault bir git deposu (yalnız bu Mac'te, internete gitmez). Her akşam turundan ve vault'ta açılan her Claude oturumundan sonra otomatik kayıt (commit) atılır; şifre, anahtar ya da token içeren bir değişiklik kaydedilmez.
+Vault bir git deposu (yalnız bu Mac'te, internete gitmez). Her günlük turdan ve vault'ta açılan her Claude oturumundan sonra otomatik kayıt (commit) atılır; şifre, anahtar ya da token içeren bir değişiklik kaydedilmez.
 
 | Ne istiyorsun | Komut |
 |---|---|
