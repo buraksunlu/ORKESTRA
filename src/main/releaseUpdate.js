@@ -1,6 +1,6 @@
 'use strict';
-// Updates for a Podium installed with Homebrew (`brew install --cask …/orkestra/orkestra`): asks GitHub for the
-// latest release, and installs it with `brew upgrade --cask orkestra`. An app built from its source folder updates
+// Updates for a Podium installed with Homebrew (`brew install --cask …/podium/podium`): asks GitHub for the
+// latest release, and installs it with `brew upgrade --cask podium`. An app built from its source folder updates
 // from there instead (appUpdate.js). No Electron in here.
 const { execFile } = require('child_process');
 const fs = require('fs');
@@ -8,8 +8,11 @@ const fs = require('fs');
 const CHECK_TIMEOUT_MS = 15 * 1000;
 const UPGRADE_TIMEOUT_MS = 10 * 60 * 1000;
 const BREW_PATHS = ['/opt/homebrew/bin/brew', '/usr/local/bin/brew'];
-const CASK = 'orkestra';
-const APP_PATH = '/Applications/Orkestra.app';
+const CASK = 'podium';
+// The cask's name before the app was renamed. A Mac that installed it keeps that name until Homebrew moves it over
+// (the tap's cask_renames.json points it to CASK), so an update is asked for under the name Homebrew holds.
+const OLD_CASK = 'orkestra';
+const APP_PATH = '/Applications/Podium.app';
 
 // 'owner/name' from package.json's repository url, or null.
 function repositoryOf(packageInfo) {
@@ -47,12 +50,20 @@ function brewPath() {
   return BREW_PATHS.find((candidate) => fs.existsSync(candidate)) || null;
 }
 
-// Whether this app came from the Homebrew cask (Homebrew keeps a record of it in its Caskroom).
-function installedWithBrew() {
+// The name this app's cask is installed under (Homebrew keeps a record of it in its Caskroom), or null when
+// Homebrew did not install it.
+function installedCask() {
   const brew = brewPath();
-  if (!brew) return false;
-  const caskroom = brew.replace(/bin\/brew$/, `Caskroom/${CASK}`);
-  return fs.existsSync(caskroom);
+  if (!brew) return null;
+  const caskroom = (name) => brew.replace(/bin\/brew$/, `Caskroom/${name}`);
+  if (fs.existsSync(caskroom(CASK))) return CASK;
+  if (fs.existsSync(caskroom(OLD_CASK))) return OLD_CASK;
+  return null;
+}
+
+// Whether this app came from the Homebrew cask.
+function installedWithBrew() {
+  return installedCask() !== null;
 }
 
 // Installs the latest release over this app. Homebrew marks what it downloads as quarantined, and macOS would ask
@@ -64,7 +75,7 @@ function upgradeWithBrew() {
     if (!brew) return resolve({ ok: false, output: 'Homebrew was not found' });
     const env = { ...process.env, PATH: `${brew.replace(/\/brew$/, '')}:/usr/bin:/bin:/usr/sbin:/sbin` };
     delete env.HOMEBREW_NO_AUTO_UPDATE; // brew must refresh the tap first, or it does not see the new release
-    execFile(brew, ['upgrade', '--cask', CASK], { env, timeout: UPGRADE_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
+    execFile(brew, ['upgrade', '--cask', installedCask() || CASK], { env, timeout: UPGRADE_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
       const output = `${stdout}\n${stderr}`;
       if (error) return resolve({ ok: false, output: `${output}\n${error.message}` });
       execFile('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', APP_PATH], () => resolve({ ok: true, output }));
