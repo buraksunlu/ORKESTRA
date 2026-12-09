@@ -88,7 +88,7 @@ brew install --cask podium
 
 <br>
 
-Podium is the new name of Orkestra. The update button moves you over by itself: Homebrew follows the renamed cask, the app becomes `Podium.app`, and your sessions, workspaces, settings and phone pairing stay as they are (the data folder keeps its old name, `~/Library/Application Support/Orkestra/`). macOS keeps the permissions you gave, as the app is signed with the same certificate. If the app does not open again by itself after the update, open Podium from Applications once.
+Podium is the new name of Orkestra. The update button moves you over by itself: Homebrew follows the renamed cask, the app becomes `Podium.app`, and your sessions, workspaces, settings and phone pairing stay as they are (the data folder keeps its old name, `~/Library/Application Support/Orkestra/`). macOS keeps the permissions you gave, as the app is signed with the same certificate. Homebrew asks you to trust the tap once more under its new name: run `brew trust buraksunlu/podium` before you update. If the app does not open again by itself after the update, open Podium from Applications once.
 
 </details>
 
