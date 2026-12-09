@@ -42,7 +42,7 @@ const releaseUpdate = require('./releaseUpdate');
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto' };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto', askedFolders: [] };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -985,7 +985,16 @@ const calls = {
     return { ok: true, id: calls.newSession({ cwd: folder }) };
   },
   // Settings → Permissions (macPermissions.js): read only; the user turns them on in System Settings.
-  permissionInfo: () => macPermissions.permissionInfo(systemPreferences),
+  permissionInfo: () => {
+    const info = macPermissions.permissionInfo(systemPreferences);
+    return { ...info, folders: macPermissions.folderInfo({ asked: pref('askedFolders'), fullDisk: info.fullDisk }) };
+  },
+  // Limited access: macOS asks the user as the folder is read; from then on it can be read without a question.
+  askFolder: async (which) => {
+    const state = await macPermissions.askFolder(which);
+    if (state) calls.setPref('askedFolders', [...new Set([...pref('askedFolders'), which])]);
+    return state;
+  },
   openPermissionPane: (which) => macPermissions.openPane(shell, which),
   askMicrophone: () => systemPreferences.askForMediaAccess('microphone'),
   initial: () => ({ ui: ws.ui, home: os.homedir(), savedCount: ws.sessions.length, lang: I18n.language() }),

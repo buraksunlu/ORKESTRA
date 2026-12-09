@@ -77,6 +77,12 @@ const SETTINGS = [
   },
   {
     section: 'permissions',
+    label: () => translate('Sınırlı erişim'),
+    help: () => translate('Tam Disk Erişimi vermek istemezsen: yalnız Masaüstü, Belgeler ve İndirilenler, her biri ayrı. İzin iste, macOS’un sorusunu açar. Bu üçünün dışındaki yerler için macOS yine sorar.'),
+    kind: 'folderAccess',
+  },
+  {
+    section: 'permissions',
     label: () => translate('Mikrofon'),
     help: () => translate('Masaüstündeki sesli mesaj için. Kapalıysa kayıt sessiz kalır.'),
     kind: 'permission',
@@ -277,6 +283,7 @@ function settingControl(setting) {
   if (setting.kind === 'phoneReset') return phoneResetControl();
   if (setting.kind === 'voiceSetup') return voiceSetupControl();
   if (setting.kind === 'permission') return permissionControl(setting.permission);
+  if (setting.kind === 'folderAccess') return folderAccessControl();
   return choiceControl(setting);
 }
 
@@ -480,6 +487,44 @@ function microphoneState(microphone) {
   if (microphone === 'granted') return { on: true, text: translate('✓ Açık') };
   if (microphone === 'not-determined') return { on: false, text: translate('Henüz sorulmadı'), button: translate('İzin iste') };
   return { on: false, text: translate('Kapalı'), button: translate('Sistem Ayarları’nda aç') };
+}
+
+// Limited access: one line per folder, its state and, when it is not on, the button that asks for it.
+const FOLDER_NAMES = { desktop: () => translate('Masaüstü'), documents: () => translate('Belgeler'), downloads: () => translate('İndirilenler') };
+
+function folderAccessControl() {
+  const wrap = el('div', 'st-folders');
+  ork.call('permissionInfo').then((info) => {
+    for (const which of Object.keys(FOLDER_NAMES)) wrap.appendChild(folderLine(which, info.folders[which]));
+  });
+  return wrap;
+}
+
+function folderLine(which, state) {
+  const line = el('div', 'st-folder');
+  line.appendChild(el('span', 'st-folder-name', FOLDER_NAMES[which]()));
+  const shown = folderState(state);
+  line.appendChild(el('span', state === 'granted' ? 'st-permission on' : 'st-permission', shown.text));
+  if (state === 'granted') {
+    line.appendChild(el('span')); // the button's column stays, so the names and states line up
+    return line;
+  }
+  const button = el('button', 'btn', shown.button);
+  button.onclick = async () => {
+    // Not asked yet: reading the folder brings up macOS's question. Refused once: only System Settings can change it.
+    if (state === 'not-asked') await ork.call('askFolder', which);
+    else await ork.call('openPermissionPane', 'folders');
+    modalSettings.render();
+  };
+  line.appendChild(button);
+  return line;
+}
+
+function folderState(state) {
+  if (state === 'granted') return { text: translate('✓ Açık') };
+  if (state === 'not-asked') return { text: translate('Henüz sorulmadı'), button: translate('İzin iste') };
+  if (state === 'denied') return { text: translate('Kapalı'), button: translate('Sistem Ayarları’nda aç') };
+  return { text: translate('Okunamadı'), button: translate('Sistem Ayarları’nda aç') };
 }
 
 // Re-reads the permissions when the window comes back to the front (from System Settings). Called by app.js.
