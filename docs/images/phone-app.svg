@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" role="img" aria-label="Three phone screens of the Orkestra phone app: the session list, one session's chat with a permission to answer, and cloning a repository to start a new session">
-  <!-- Illustration of the Orkestra phone app for the README. Sample names only; not a real screenshot. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760" role="img" aria-label="Three phone screens of the Podium phone app: the session list, one session's chat with a permission to answer, and cloning a repository to start a new session">
+  <!-- Illustration of the Podium phone app for the README. Sample names only; not a real screenshot. -->
   <defs>
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
