@@ -5,6 +5,10 @@
 
 const TRANSLATED_ATTRIBUTES = ['title', 'placeholder', 'aria-label'];
 
+// Windows names keys its own way (shared/keys.js: ⌘N → Ctrl+Shift+N). translate() already gives Windows' names
+// there (i18n.js); the fixed texts in index.html are turned once by useWindowsNames.
+const IS_WINDOWS = typeof ork !== 'undefined' && ork.platform === 'win32';
+
 // Every piece of fixed text that has an English entry: { node, attribute (null = the text itself), original, written }.
 // `written` is what we last put there; when code has changed it since, that code owns the text and we leave it.
 const staticTexts = [];
@@ -40,6 +44,26 @@ function translateStaticTexts() {
     else entry.node.nodeValue = translated;
     entry.written = translated;
   }
+}
+
+// A key label (help's ⌘N, ⇧Tab) as this system names it.
+function keyNames(text) {
+  return IS_WINDOWS ? Keys.windowsKeys(text) : text;
+}
+
+// Windows: the page's key names as Windows names them, and computer where it says Mac. The fixed texts
+// translateStaticTexts owns keep their record of what was written, so a later language switch still finds them.
+function useWindowsNames(root) {
+  const forWindows = (text) => Keys.windowsWords(Keys.windowsKeys(text), I18n.language());
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) node.nodeValue = forWindows(node.nodeValue);
+  for (const element of root.querySelectorAll('*')) {
+    for (const attribute of TRANSLATED_ATTRIBUTES) {
+      const value = element.getAttribute(attribute);
+      if (value) element.setAttribute(attribute, forWindows(value));
+    }
+  }
+  for (const entry of staticTexts) entry.written = entry.attribute ? entry.node.getAttribute(entry.attribute) : entry.node.nodeValue;
 }
 
 // Switches the UI to `lang` ('tr' | 'en'). The caller re-renders the list, pane headers and bar afterwards

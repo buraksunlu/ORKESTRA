@@ -20,9 +20,18 @@ const I18n = (() => {
     return count === 1 ? entry.one : entry.other;
   }
 
+  // On Windows the texts name Windows' keys and say computer where they say Mac (keys.js). The phone's page has
+  // neither `process` nor `ork`, and keeps the texts as they are.
+  const onWindows = (typeof process !== 'undefined' && process.platform === 'win32') || (typeof ork !== 'undefined' && ork.platform === 'win32');
+  function forThisSystem(text) {
+    if (!onWindows) return text;
+    const keys = typeof module !== 'undefined' ? require('./keys') : Keys; // Keys: the window's keys.js, loaded next
+    return keys.windowsWords(keys.windowsKeys(text), current);
+  }
+
   function translate(turkish, values) {
-    if (current === 'en' && turkish in english) return fill(pickPlural(english[turkish], values), values);
-    return fill(turkish, values);
+    if (current === 'en' && turkish in english) return forThisSystem(fill(pickPlural(english[turkish], values), values));
+    return forThisSystem(fill(turkish, values));
   }
 
   function setLanguage(lang) {

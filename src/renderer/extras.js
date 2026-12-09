@@ -331,7 +331,7 @@ function paintSelection(key) {
   sendB.onclick = () => sendDiffComment(key, ta.value);
   ta.onkeydown = (e) => {
     e.stopPropagation();
-    if (e.key === 'Enter' && e.metaKey) {
+    if (e.key === 'Enter' && Keys.commandClick(e, ork.platform)) { // ⌘↵ (Ctrl+↵ on Windows)
       e.preventDefault();
       sendDiffComment(key, ta.value);
     } else if (e.key === 'Escape') {

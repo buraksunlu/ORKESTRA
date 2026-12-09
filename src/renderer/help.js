@@ -135,7 +135,7 @@ const modalHelp = {
   render() {
     const list = $('#hp-list');
     list.textContent = '';
-    list.appendChild(el('div', 'hp-legend muted', KEY_LEGEND));
+    list.appendChild(el('div', 'hp-legend muted', keyNames(KEY_LEGEND)));
     for (const section of helpSections()) list.appendChild(helpSection(section));
     list.scrollTop = 0;
   },
@@ -151,7 +151,7 @@ function helpSection(section) {
 function helpRow(row) {
   const line = el('div', 'hp-row');
   const keys = el('div', 'hp-keys');
-  keys.appendChild(el('kbd', '', row.keys));
+  keys.appendChild(el('kbd', '', keyNames(row.keys)));
   line.append(keys, el('div', 'hp-text', row.text));
   return line;
 }

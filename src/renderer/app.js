@@ -77,7 +77,7 @@ function getTerm(id) {
       ork.write(id, '\x1b\r'); // newline in Claude Code's prompt
       return false;
     }
-    if (e.metaKey) return false; // ⌘ shortcuts belong to the app menu
+    if (Keys.appShortcut(e, ork.platform)) return false; // ⌘ shortcuts (Ctrl+Shift on Windows) belong to the app menu
     return true;
   });
   term.textarea && term.textarea.addEventListener('focus', () => setFocused(id, { fromTerm: true }));
@@ -437,7 +437,7 @@ function sessionRow(s, num) {
     renameSessionMenu(s.id, row);
   };
   row.onclick = (e) => {
-    if (e.metaKey) {
+    if (Keys.commandClick(e, ork.platform)) {
       if (S.selected.has(s.id)) S.selected.delete(s.id);
       else S.selected.add(s.id);
       renderList();
@@ -2247,6 +2247,10 @@ async function boot() {
   if (localStorage.getItem('sidebar') === 'off') $('#app').classList.add('no-sidebar');
   const init = await ork.call('initial');
   applyLanguage(init.lang);
+  if (IS_WINDOWS) {
+    document.body.classList.add('win32'); // room for Windows' window buttons (styles.css)
+    useWindowsNames(document.body);
+  }
   sidebarButtonTitle();
   savedUi = init.ui || {};
   if (!init.savedCount) restored = true;
