@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+const { UNPLUGGED } = require('./helpers/fakeProgram');
 const { transition } = require('../src/main/states');
 const { cleanMessage, summarizeTool } = require('../src/main/text');
 const spaces = require('../src/main/spaces');
@@ -282,12 +283,12 @@ test('a session on an unplugged disk is kept: not started, still saved as runnin
   const m = new SessionManager({ claude: '/usr/bin/true', PATH: process.env.PATH, settingsPath: '/dev/null', inboxDir: '/tmp' });
   clearInterval(m.gitTimer);
   clearInterval(m.remoteTimer);
-  const id = m.restore({ id: 'ssd1', cwd: '/Volumes/OrkestraTestNoSuchDisk/Projects/Game', alive: true });
+  const id = m.restore({ id: 'ssd1', cwd: UNPLUGGED.folder, alive: true });
   const s = m.sessions.get(id);
   assert.equal(s.pty, null, 'claude is not started');
-  assert.equal(m.snapshot().sessions[0].unpluggedDisk, 'OrkestraTestNoSuchDisk');
+  assert.equal(m.snapshot().sessions[0].unpluggedDisk, UNPLUGGED.disk);
   assert.equal(m.saved()[0].alive, true, 'starts again on the next launch once the disk is back');
-  assert.deepEqual(m.restart(id), { ok: false, reason: '💾 OrkestraTestNoSuchDisk takılı değil.' });
+  assert.deepEqual(m.restart(id), { ok: false, reason: `💾 ${UNPLUGGED.disk} takılı değil.` });
 });
 
 test('last use: a prompt marks when a session was last used, and it is saved for the next launch', () => {

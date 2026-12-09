@@ -3,6 +3,7 @@
 // configured job runs before its text.
 const test = require('node:test');
 const assert = require('node:assert');
+const { UNPLUGGED } = require('./helpers/fakeProgram');
 const Schedule = require('../src/renderer/schedule');
 
 const at = (hours, minutes) => new Date(2026, 11, 3, hours, minutes, 0, 0).getTime();
@@ -164,13 +165,13 @@ test('queue: a job set for later is not sent before its time', () => {
 
 test("queue: jobs wait while the project's disk is unplugged, and stay in the queue", () => {
   const { m, s } = managerWith('t9');
-  s.cwd = '/Volumes/OrkestraTestDiskNotThere/Projects/Game';
+  s.cwd = UNPLUGGED.folder;
   s.pty = { write() {} };
   s.state = 'idle';
   m.enqueue('t9', 'morning job');
   const result = m.sendQueued('t9', { force: true });
   assert.equal(result.ok, false);
-  assert.match(result.reason, /OrkestraTestDiskNotThere/);
+  assert.ok(result.reason.includes(UNPLUGGED.disk), result.reason);
   assert.deepEqual(s.queue.map((q) => q.text), ['morning job']);
   s.pty = null;
   clearTimeout(m._pending);

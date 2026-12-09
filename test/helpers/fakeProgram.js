@@ -37,4 +37,9 @@ function runHook(hook, kind, { input = '', env = {} } = {}) {
 // File modes mean nothing on Windows: a check of 0o600 there is skipped.
 const CHECKS_FILE_MODES = !WINDOWS;
 
-module.exports = { writeFakeProgram, runHook, CHECKS_FILE_MODES, WINDOWS };
+// A project folder on an external disk that is not plugged in, and that disk's name as Podium shows it.
+const UNPLUGGED = WINDOWS
+  ? { folder: 'Q:\\Projects\\Game', disk: 'Q:' }
+  : { folder: '/Volumes/OrkestraTestNoSuchDisk/Projects/Game', disk: 'OrkestraTestNoSuchDisk' };
+
+module.exports = { writeFakeProgram, runHook, CHECKS_FILE_MODES, UNPLUGGED, WINDOWS };

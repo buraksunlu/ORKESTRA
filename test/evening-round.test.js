@@ -36,7 +36,7 @@ function fakeVault({ due = 0, claudeExit = 0, statusAfter = 'ok' } = {}) {
   fs.writeFileSync(path.join(vault, 'claude-code.txt'), String(claudeExit));
   fs.writeFileSync(path.join(vault, 'heartbeat-after.json'), JSON.stringify({ evening_round: { status: statusAfter } }));
   const claude = writeFakeProgram(vault, 'claude', FAKE_CLAUDE);
-  const log = () => (fs.existsSync(path.join(vault, 'marker.log')) ? fs.readFileSync(path.join(vault, 'marker.log'), 'utf8').trim().split('\n') : []);
+  const log = () => (fs.existsSync(path.join(vault, 'marker.log')) ? fs.readFileSync(path.join(vault, 'marker.log'), 'utf8').trim().split(/\r?\n/) : []);
   return { vault, claude, log };
 }
 
