@@ -41,7 +41,35 @@ function allTranscripts(root) {
   return out;
 }
 
+// Case folding that works for Turkish and English alike: I/ı/İ/i all match each other (same length kept).
+const fold = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i');
+
+// A case-insensitive pattern for `query` in which the Turkish and English i's (i, ı, I, İ) all match each other,
+// as fold() does. Lowercasing whole files to compare them was about 50 times slower than grep.
+function queryPattern(query) {
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const anyI = '[iI\u0131\u0130]'; // i, I, dotless ı, dotted İ (escaped: the i18n check reads Turkish letters as UI text)
+  return new RegExp(escaped.replace(new RegExp(anyI, 'g'), anyI), 'iu');
+}
+
+// The files that mention `query`, read one by one in JS. Used on Windows, which has no /usr/bin/grep.
+async function scanFiles(query, files) {
+  const pattern = queryPattern(query);
+  const found = [];
+  for (const file of files) {
+    let text;
+    try {
+      text = await fs.promises.readFile(file, 'utf8');
+    } catch {
+      continue; // gone since the list was made
+    }
+    if (pattern.test(text)) found.push(file);
+  }
+  return found;
+}
+
 function grepFiles(query, files) {
+  if (process.platform === 'win32') return scanFiles(query, files);
   if (!files.length) return Promise.resolve([]);
   return new Promise((resolve) => {
     execFile('/usr/bin/grep', ['-l', '-i', '-F', '--', query, ...files], { maxBuffer: 8 * 1024 * 1024, timeout: 30000 }, (err, out) => {
@@ -51,8 +79,6 @@ function grepFiles(query, files) {
   });
 }
 
-// Case folding that works for Turkish and English alike: I/ı/İ/i all match each other (same length kept).
-const fold = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i');
 
 function snippet(text, q, width = 90) {
   const flat = text.replace(/\s+/g, ' ');
@@ -107,4 +133,4 @@ async function searchConversations(query, { root = PROJECTS, limit = 30, hitsPer
   return out;
 }
 
-module.exports = { searchConversations, snippet, allTranscripts };
+module.exports = { scanFiles, searchConversations, snippet, allTranscripts };
