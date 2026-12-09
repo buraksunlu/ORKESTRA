@@ -8,6 +8,7 @@
 const SETTING_SECTIONS = [
   { id: 'appearance', title: () => translate('Tema ve görünüm'), icon: 'palette' },
   { id: 'general', title: () => translate('Genel'), icon: 'settings' },
+  { id: 'learn', title: () => translate('Öğren'), icon: 'help' }, // the guided tour (tour.js)
   { id: 'brain', title: () => translate('İkinci beyin'), icon: 'saveDay' },
   { id: 'phone', title: () => translate('Telefon'), icon: 'remote' },
   { id: 'permissions', title: () => translate('İzinler'), icon: 'lock', macOnly: true }, // macOS's privacy settings
@@ -24,6 +25,18 @@ const SETTINGS = [
     label: () => translate('Tema'),
     help: () => translate('Renkler, yazı, köşeler, liste sıklığı ve terminal birlikte değişir. Durum renkleri her temada aynı anlamdadır.'),
     kind: 'theme',
+  },
+  {
+    section: 'learn',
+    label: () => translate('Karşılama'),
+    help: () => translate('Podium’u altı perdede, gerçek pencerenin üstünde öğreten tur. İlk açılışta da gelir.'),
+    kind: 'tourWelcome',
+  },
+  {
+    section: 'learn',
+    label: () => translate('Perdeler'),
+    help: () => translate('Birini seç, kaldığın yerden ya da baştan oynat. İkinci beyin ve telefon perdeleri kurulumu da gösterir.'),
+    kind: 'tour',
   },
   {
     section: 'phone',
@@ -264,8 +277,9 @@ function renderSettingsMenu() {
 // A setting's label and help on the left and its control on the right; the theme cards take the full width
 // under the text.
 function settingRow(setting) {
-  const wide = setting.kind === 'theme';
+  const wide = setting.kind === 'theme' || setting.kind === 'tour';
   const row = el('div', `st-row${wide ? ' wide' : ''}`);
+  row.dataset.kind = setting.kind; // the tour points at a setting by its kind (tourChapters.js)
   const text = el('div', 'st-text');
   text.append(el('div', 'st-label', setting.label()), el('div', 'st-help muted', setting.help()));
   row.append(text, settingControl(setting));
@@ -284,6 +298,8 @@ function settingControl(setting) {
   if (setting.kind === 'voiceSetup') return voiceSetupControl();
   if (setting.kind === 'permission') return permissionControl(setting.permission);
   if (setting.kind === 'folderAccess') return folderAccessControl();
+  if (setting.kind === 'tourWelcome') return tourWelcomeControl();
+  if (setting.kind === 'tour') return tourActsControl();
   return choiceControl(setting);
 }
 
@@ -487,6 +503,28 @@ function microphoneState(microphone) {
   if (microphone === 'granted') return { on: true, text: translate('✓ Açık') };
   if (microphone === 'not-determined') return { on: false, text: translate('Henüz sorulmadı'), button: translate('İzin iste') };
   return { on: false, text: translate('Kapalı'), button: translate('Sistem Ayarları’nda aç') };
+}
+
+// Settings → Learn (tour.js): the welcome stage, and every act with its state and a button to play it.
+function tourWelcomeControl() {
+  const button = el('button', 'btn primary', translate('Karşılamayı aç'));
+  button.onclick = () => tourWelcome();
+  return button;
+}
+
+function tourActsControl() {
+  const list = el('div', 'st-tour-acts');
+  TOUR_CHAPTERS.forEach((chapter, index) => {
+    const done = tourDoneIds().includes(chapter.id);
+    const line = el('div', 'st-tour-act');
+    line.append(el('span', 'st-tour-num', String(index + 1)), el('span', 'st-tour-title', chapter.title()), el('span', 'st-tour-text muted', chapter.summary()));
+    line.appendChild(el('span', done ? 'st-permission on' : 'st-tour-len muted', done ? translate('✓ bitti') : translate('{m} dk', { m: chapter.minutes })));
+    const play = el('button', 'btn', done ? translate('Tekrar') : translate('Başlat'));
+    play.onclick = () => startTourChapter(chapter.id);
+    line.appendChild(play);
+    list.appendChild(line);
+  });
+  return list;
 }
 
 // Limited access: one line per folder, its state and, when it is not on, the button that asks for it.
