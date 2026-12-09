@@ -93,13 +93,13 @@ Windows it asks `electron-updater` instead of Homebrew. The Mac keeps Homebrew.
 | Leave the Mac alone, separate conversion for Windows | No change on the Mac, but Windows' voice code would never run anywhere before release. |
 | The user installs whisper and points Settings at it | Less code, one more setup step for the user. |
 
-Picked: JS conversion everywhere. Chromium decodes what the phones record (AAC in mp4 from an iPhone, Opus in webm
-from Android) with `decodeAudioData`. An `OfflineAudioContext` at 16 kHz mono resamples it, and the samples are
-written as 16-bit WAV. This runs in a renderer, so main hands the recording to a renderer and gets the WAV back.
-The Linux phone server keeps its own path (`src/server`, unchanged). On Windows, `whisper-cli.exe` comes from the
-official whisper.cpp GitHub release (x64 zip). It is downloaded into the data folder the first time the user
-turns voice on, after a consent dialog naming the file, its source and its size, the same way the model is fetched
-today.
+Picked: JS conversion everywhere. On reading the code this turned out to be mostly in place already: the phone
+and the window record 16 kHz mono WAV in JS (`shared/micRecorder.js`). `afconvert` only re-encodes a WAV that is
+already right. So `voice.js` runs afconvert only for input that is not a WAV (an old phone page), and both systems
+take the same path for every current recording. On Windows, `whisper-cli.exe` comes from the official whisper.cpp
+GitHub release (x64 zip). Settings offers to download what is missing: the binary on Windows, and the model on
+both systems, which today the user fetches by hand. A dialog names each file, its source and its size before
+anything is downloaded.
 
 ## Everything else that has to change
 
