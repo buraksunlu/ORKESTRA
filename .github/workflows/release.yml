@@ -107,13 +107,40 @@ jobs:
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/Podium-Setup-*.exe dist/Podium-Setup-*.exe.blockmap dist/latest.yml
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release upload "$GITHUB_REF_NAME" "dist/Podium-Setup-$VERSION.exe" "dist/Podium-Setup-$VERSION.exe.blockmap" dist/latest.yml
 
-      - name: Keep the installer (run by hand)
+      # Nobody else runs the Windows build before a release, so a run by hand installs it here and opens it: with an
+      # npm-installed claude (a claude.cmd), a new session in the home folder, and a picture of the window after.
+      - name: Install and open the app (run by hand)
         if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          $setup = Get-ChildItem dist/Podium-Setup-*.exe | Where-Object { $_.Name -notlike '*uninstaller*' } | Select-Object -First 1
+          Start-Process -Wait -FilePath $setup.FullName -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Podium.exe | Select-Object -First 1
+          Write-Output "installed: $($exe.FullName)"
+          $env:ORKESTRA_DATA = "$env:RUNNER_TEMP\podium-data"
+          $env:ORKESTRA_SNAPSHOT = "$env:RUNNER_TEMP\podium-shot.png"
+          $env:ORKESTRA_SNAPSHOT_DELAY = '30000'
+          $env:ORKESTRA_SNAPSHOT_JS_AT = '8000'
+          $homeFolder = $env:USERPROFILE -replace '\\', '/'
+          $env:ORKESTRA_SNAPSHOT_JS = "ork.call('newSession', { cwd: '$homeFolder' }).then((id) => show(id))"
+          $app = Start-Process -FilePath $exe.FullName -PassThru
+          for ($i = 0; $i -lt 90 -and -not (Test-Path $env:ORKESTRA_SNAPSHOT); $i++) { Start-Sleep 1 }
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem -Recurse $env:ORKESTRA_DATA | Select-Object FullName, Length
+          Get-Content "$env:ORKESTRA_DATA\claude-settings.json" | Select-Object -First 8
+          if (-not (Test-Path $env:ORKESTRA_SNAPSHOT)) { throw 'no picture of the window' }
+
+      - name: Keep the installer and the picture (run by hand)
+        if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: podium-windows
           path: |
             dist/Podium-Setup-*.exe
             dist/latest.yml
+            ${{ runner.temp }}/podium-shot.png
