@@ -1109,6 +1109,7 @@ const calls = {
     return mgr.create({ cwd, name: translate('Geçici'), temporary: true });
   },
   restart: (id) => mgr.restart(id),
+  relaunch: (id) => mgr.relaunch(id),
   // ---- worktrees (parallel agents in one repository) ----
   repoView: (id) => repoView(id),
   landWorktree: (id) => mgr.land(id),

@@ -381,6 +381,21 @@ class SessionManager extends EventEmitter {
     return { ok: true };
   }
 
+  // ↻: Claude closes and opens again on the same conversation (--resume). Refused while Claude works or asks,
+  // so no turn is cut off halfway. A stopped session simply starts.
+  relaunch(id) {
+    const s = this.sessions.get(id);
+    if (!s) return { ok: false, reason: translate('Oturum bulunamadı.') };
+    if (!s.pty) return this.restart(id);
+    if (s.state === 'running' || s.state === 'ask') return { ok: false, reason: translate('Claude çalışırken yeniden başlatılamaz, bitmesini bekle.') };
+    s.respawn = transcriptExists(s.claudeId) ? 'resume' : 'new';
+    try {
+      s.pty.kill();
+    } catch {}
+    this._changed();
+    return { ok: true };
+  }
+
   _newRecord({ id, claudeId, cwd, liveCwd = null, worktree = null, name = null, model = null, effort = null, lastMsg = null, lastAt = null, usedAt = null, queue = null, queuePaused = false }) {
     return {
       id,
