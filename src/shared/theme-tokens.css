@@ -22,8 +22,8 @@
   --red: #ff6366;
   --accent: #a28fff;
   --term-bg: #110f17;
-  --mono: Menlo, 'SF Mono', ui-monospace, monospace;
-  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  --mono: Menlo, 'SF Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
   --r-small: 4px;
   --r-control: 6px;
   --r-row: 7px;
@@ -42,8 +42,8 @@
   --line: #24272c; --line-strong: #31353c; --input: #0d0e10; --term-bg: #0f1012;
   --text: #e6e8eb; --text-2: #b3b8c0; --muted: #868c96; --faint: #5d636c;
   --accent: #6aa6ff;
-  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
-  --mono: 'SF Mono', ui-monospace, Menlo, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
   --r-small: 2px; --r-control: 4px; --r-row: 4px; --r-card: 6px;
   --row-pad: 5px;
 }
@@ -54,8 +54,8 @@
   --line: #183037; --line-strong: #234049; --input: #081418; --term-bg: #0a171b;
   --text: #dff3f1; --text-2: #a6c8c5; --muted: #7aa09d; --faint: #557673;
   --accent: #48c7f0;
-  --sans: ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif;
-  --mono: 'SF Mono', ui-monospace, Menlo, monospace;
+  --sans: ui-rounded, 'SF Pro Rounded', -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
   --r-small: 6px; --r-control: 9px; --r-row: 11px; --r-card: 14px;
   --row-pad: 9px;
 }
@@ -66,8 +66,8 @@
   --line: #2e1f28; --line-strong: #3d2a35; --input: #140d11; --term-bg: #160e13;
   --text: #f2e4ea; --text-2: #cdb3bf; --muted: #9c8290; --faint: #6f5966;
   --accent: #ff8cc6;
-  --sans: 'Avenir Next', -apple-system, sans-serif;
-  --mono: Menlo, 'SF Mono', ui-monospace, monospace;
+  --sans: 'Avenir Next', -apple-system, 'Segoe UI', sans-serif;
+  --mono: Menlo, 'SF Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --r-small: 5px; --r-control: 8px; --r-row: 9px; --r-card: 12px;
   --row-pad: 7px;
 }
@@ -79,8 +79,8 @@
   --line: #1f1f1f; --line-strong: #2e2e2e; --input: #050505; --term-bg: #050505;
   --text: #f5f5f5; --text-2: #bdbdbd; --muted: #8a8a8a; --faint: #5c5c5c;
   --accent: #f2f2f2;
-  --sans: 'SF Mono', ui-monospace, Menlo, monospace;
-  --mono: 'SF Mono', ui-monospace, Menlo, monospace;
+  --sans: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
+  --mono: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
   --r-small: 0; --r-control: 2px; --r-row: 2px; --r-card: 3px;
   --row-pad: 6px;
 }

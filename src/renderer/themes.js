@@ -21,7 +21,7 @@ const THEMES = [
     name: 'Podium',
     about: () => translate('Mora çalan koyu tonlar, dengeli köşeler. Varsayılan.'),
     terminal: {
-      fontFamily: "Menlo, 'SF Mono', monospace",
+      fontFamily: "Menlo, 'SF Mono', 'Cascadia Mono', Consolas, monospace",
       lineHeight: 1.25,
       cursorStyle: 'block',
       cursorBlink: true,
@@ -36,7 +36,7 @@ const THEMES = [
     name: 'Graphite',
     about: () => translate('Nötr çelik grisi, mavi vurgu, keskin köşeler ve sık liste.'),
     terminal: {
-      fontFamily: "'SF Mono', Menlo, monospace",
+      fontFamily: "'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace",
       lineHeight: 1.15,
       cursorStyle: 'bar',
       cursorBlink: false,
@@ -51,7 +51,7 @@ const THEMES = [
     name: 'Lagoon',
     about: () => translate('Derin deniz mavisi, yuvarlak yazı ve köşeler, ferah liste.'),
     terminal: {
-      fontFamily: "'SF Mono', Menlo, monospace",
+      fontFamily: "'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace",
       lineHeight: 1.35,
       cursorStyle: 'bar',
       cursorBlink: true,
@@ -66,7 +66,7 @@ const THEMES = [
     name: 'Dusk',
     about: () => translate('Sıcak mürdüm tonları, gül rengi vurgu, Avenir yazı ve yumuşak köşeler.'),
     terminal: {
-      fontFamily: "Menlo, 'SF Mono', monospace",
+      fontFamily: "Menlo, 'SF Mono', 'Cascadia Mono', Consolas, monospace",
       lineHeight: 1.3,
       cursorStyle: 'underline',
       cursorBlink: true,
@@ -81,7 +81,7 @@ const THEMES = [
     name: 'Mono',
     about: () => translate('Yalnız siyah ve griler; renk sadece durumlarda. Her yer mono yazı, köşeler kare.'),
     terminal: {
-      fontFamily: "'SF Mono', Menlo, monospace",
+      fontFamily: "'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace",
       lineHeight: 1.2,
       cursorStyle: 'block',
       cursorBlink: false,
