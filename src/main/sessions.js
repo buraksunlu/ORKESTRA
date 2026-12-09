@@ -16,12 +16,12 @@ const { unpluggedDisk } = require('./disks');
 const { forwardSlashes, spawnCommand } = require('./claudeEnv');
 const { translate } = require('../shared/i18n');
 
-// What a queued job may run just before its own text.
 // A path as the hook script reads it: on Windows bash gets forward slashes (C:/Users/...), elsewhere as it is.
 function hookPath(file) {
   return process.platform === 'win32' ? forwardSlashes(file) : file;
 }
 
+// What a queued job may run just before its own text.
 const BEFORE_COMMANDS = { clear: '/clear', compact: '/compact' };
 // After a job's model switch restarts Claude, its prompt box needs a moment before anything is typed into it.
 const RESTART_GRACE_MS = 5000;
