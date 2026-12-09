@@ -2076,16 +2076,16 @@ document.addEventListener('keydown', (e) => {
 
 // ------------------------------------------------------------------ menu commands
 
-// ⌘V in a text field. A screenshot pasted into the queue box goes in as its saved path, as in a terminal,
-// so Claude attaches it when the job is sent. Other fields take text only.
+// ⌘V in a text field. A screenshot pasted into a queue box (the new job, or a job being edited) goes in as its
+// saved path, as in a terminal, so Claude attaches it when the job is sent. Other fields take text only.
 async function pasteIntoField(clip) {
   const text = clip && clip.text;
   if (text) return document.execCommand('insertText', false, text);
-  const inQueueBox = document.activeElement.classList.contains('q-input');
-  if (!clip || !clip.image || !inQueueBox) return;
+  const queueBox = ['q-input', 'q-edit'].find((name) => document.activeElement.classList.contains(name));
+  if (!clip || !clip.image || !queueBox) return;
   const imagePath = await ork.call('saveClipboardImage').catch(() => null);
   if (!imagePath) return toast(translate('Panodaki görsel okunamadı.'));
-  insertImagePath('.q-input', imagePath);
+  insertImagePath(`.${queueBox}`, imagePath);
 }
 
 // Types a saved image's path into a queue text box. The box is looked up again by `selector`: a state update
