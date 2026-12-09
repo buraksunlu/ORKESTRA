@@ -58,6 +58,12 @@ const SETTINGS = [
   },
   {
     section: 'phone',
+    label: () => translate('Ses için gerekenler'),
+    help: () => translate('Sesli mesajı yazıya döken whisper ve modeli. Ses bu bilgisayardan çıkmaz.'),
+    kind: 'voiceSetup',
+  },
+  {
+    section: 'phone',
     label: () => translate('Eşlemeyi sıfırla'),
     help: () => translate('Yeni bir eşleme kodu üretir. Eşlenmiş telefonlar bağlanamaz, yeniden eşlenmeleri gerekir.'),
     kind: 'phoneReset',
@@ -267,6 +273,7 @@ function settingControl(setting) {
   if (setting.kind === 'update') return updateControl();
   if (setting.kind === 'phoneLink') return phoneLinkControl();
   if (setting.kind === 'phoneReset') return phoneResetControl();
+  if (setting.kind === 'voiceSetup') return voiceSetupControl();
   if (setting.kind === 'permission') return permissionControl(setting.permission);
   return choiceControl(setting);
 }
@@ -408,6 +415,36 @@ function phoneResetControl() {
     toast(translate('Yeni eşleme kodu hazır.'));
   };
   return button;
+}
+
+// "Ready", or a button that downloads what voice messages miss after naming each file, where it comes from and its
+// size (main.js installVoice). Progress shows in the toasts main sends.
+function voiceSetupControl() {
+  const wrap = el('div', 'st-setup');
+  ork.call('voicePlan').then((items) => fillVoiceSetup(wrap, items));
+  return wrap;
+}
+
+function fillVoiceSetup(wrap, items) {
+  if (!items.length) {
+    wrap.appendChild(el('span', 'st-permission on', translate('Hazır')));
+    return;
+  }
+  const total = items.reduce((sum, item) => sum + (item.bytes || 0), 0);
+  const button = el('button', 'btn primary', translate('İndir (~{size})', { size: megabytes(total) }));
+  button.onclick = async () => {
+    const list = items.map((item) => `• ${item.name} (${megabytes(item.bytes)})\n  ${item.url}`).join('\n');
+    if (!window.confirm(translate('Şunlar indirilecek:\n\n{list}\n\nDevam edilsin mi?', { list }))) return;
+    button.disabled = true;
+    const result = await ork.call('installVoice');
+    toast(result.ok ? translate('Sesli mesaj hazır.') : translate('İndirme yarıda kaldı: {error}', { error: result.error }));
+    modalSettings.render();
+  };
+  wrap.appendChild(button);
+}
+
+function megabytes(bytes) {
+  return `${Math.max(1, Math.round((bytes || 0) / 1e6))} MB`;
 }
 
 // A permission's state and the button that leads to it. Asked again whenever the section is drawn, and when the

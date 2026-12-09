@@ -30,6 +30,7 @@ const appUpdate = require('./appUpdate');
 const { projectDir, isInside } = require('./dayDigest');
 const phoneServer = require('./phoneServer');
 const { createPhoneCalls } = require('./phoneCalls');
+const voiceInstall = require('./voiceInstall');
 const { waitingNotice, limitNotice } = require('./phoneNotice');
 const { createPhonePush } = require('./phonePush');
 const serverTranscripts = require('./serverTranscripts');
@@ -914,6 +915,26 @@ async function resetPhoneToken() {
 // Only while the phone connection is on in Settings.
 const phonePush = createPhonePush(DATA, () => !!phone);
 
+// ---------------------------------------------------------------- voice download (voiceInstall.js)
+
+let voiceDownload = null; // the download under way, so a second press joins it
+// Downloads what voice messages miss, telling the window how far it got about once a second.
+function installVoice() {
+  if (voiceDownload) return voiceDownload;
+  let toldAt = 0;
+  const progress = ({ name, received, bytes }) => {
+    if (Date.now() - toldAt < 1000) return;
+    toldAt = Date.now();
+    const percent = bytes ? Math.floor((received / bytes) * 100) : null;
+    send('notice', percent === null ? translate('⬇ {name} iniyor…', { name }) : translate('⬇ {name} iniyor: %{percent}', { name, percent }));
+  };
+  voiceDownload = voiceInstall
+    .plan(DATA)
+    .then((items) => voiceInstall.install(DATA, items, progress))
+    .finally(() => (voiceDownload = null));
+  return voiceDownload;
+}
+
 // ---------------------------------------------------------------- IPC
 
 // The phone's calls (phoneCalls.js), which the window uses too. Allow / Deny from the phone is passed to the window
@@ -939,6 +960,9 @@ const calls = {
   installAppUpdate: () => installAppUpdate(),
   restartForUpdate: () => restartForUpdate(),
   openUpdateLog: () => shell.openPath(UPDATE_LOG_FILE),
+  // Settings → voice messages (voiceInstall.js): what is missing, and downloading it once the user agrees.
+  voicePlan: () => voiceInstall.plan(DATA),
+  installVoice: () => installVoice(),
   // The phone's Projects page: the folders in ~/Projects, and a new session in one. No cloning here: Claude Code
   // asks whether to trust a new folder in the window, where the phone cannot answer.
   projects: () => projects.listProjects(PROJECTS_DIR, mgr.list()),
