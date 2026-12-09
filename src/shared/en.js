@@ -275,7 +275,7 @@ const I18N_EN = {
   'sıcak, {cacheLeftMin} dk kaldı': 'warm, {cacheLeftMin} min left',
   'soğuk': 'cold',
   'bilinmiyor': 'unknown',
-  'Sıkıştır (/compact) · ⌘⇧K\nContext: {context} · uyarı eşiği: {threshold}\nSağ tık: eşiği değiştir': 'Compact (/compact) · ⌘⇧K\nContext: {context} · warning threshold: {threshold}\nRight-click: change the threshold',
+  'Sıkıştır (/compact) · ⌘⇧K\nContext: {context} · uyarı eşiği: {threshold}\nSağ tık: eşiği değiştir ya da yeniden başlat': 'Compact (/compact) · ⌘⇧K\nContext: {context} · warning threshold: {threshold}\nRight-click: change the threshold or restart',
   'kapalı': 'off',
   'Kuyrukta {n} iş{pausedNote} · ⌘⇧L': { one: '{n} task in queue{pausedNote} · ⌘⇧L', other: '{n} tasks in queue{pausedNote} · ⌘⇧L' },
   ' (duraklatıldı)': ' (paused)',
@@ -927,6 +927,22 @@ const I18N_EN = {
   "Karşılamayı aç": "Open the welcome",
   "Tekrar": "Again",
   "Başlat": "Start",
+  // Restart, restart all, the cold-cache marker (flow.js)
+  "Claude çalışırken yeniden başlatılamaz, bitmesini bekle.": "Claude is working; it can be restarted once it finishes.",
+  "↻ {name}: yeniden başlatılıyor…": "↻ {name}: restarting…",
+  "Ekrandaki {count} oturum yeniden başlatılsın mı? Her biri aynı konuşmayla açılır; çalışanlar atlanır.": "Restart the {count} sessions on screen? Each opens again on the same conversation; working ones are skipped.",
+  "↻ {restarted} oturum yeniden başlatıldı.": "↻ {restarted} sessions restarted.",
+  "Cache soğudu: sonraki mesaj bütün konuşmayı yeniden okur. Tıkla: yeniden başlat, temizle ya da sıkıştır.": "The cache went cold: the next message reads the whole conversation again. Click: restart, clear or compact.",
+  "Cache soğudu": "The cache went cold",
+  "Yeniden başlat": "Restart",
+  "aynı konuşma, Claude baştan açılır": "same conversation, Claude starts again",
+  "Temizle (/clear)": "Clear (/clear)",
+  "yeni konuşma: en ucuz, en temiz": "a new conversation: cheapest, cleanest",
+  "konuşmanın özetiyle devam": "go on from a summary of the conversation",
+  "Uzun bir aradan sonra cevaplar kötüleşiyorsa çoğu zaman konuşma uzamıştır: temizlemek ya da sıkıştırmak yeniden başlatmaktan çok işe yarar.": "When answers get worse after a long pause, the conversation has usually grown long: clearing or compacting helps far more than a restart.",
+  "Claude kapanıp aynı konuşmayla açılır": "Claude closes and opens again on the same conversation",
+  "Ekrandaki bütün oturumları yeniden başlat: her biri aynı konuşmayla açılır": "Restart every session on screen: each opens again on the same conversation",
+  "Ekrandaki bütün oturumları yeniden başlat": "Restart every session on screen",
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

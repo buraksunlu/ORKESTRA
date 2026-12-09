@@ -738,7 +738,106 @@ async function clearAllOnScreen() {
 
 $('#btn-clear-all').onclick = clearAllOnScreen;
 
-function compactMenu(anchor) {
+// ---- restart: Claude closes and opens again on the same conversation (--resume)
+
+// Why a session cannot be restarted now, or '' when it can. Unlike /clear nothing waits in the queue: a restart
+// in the middle of a turn would cut it off, and text in the prompt box would be lost.
+function relaunchProblem(s) {
+  if (!s) return translate('Oturum bulunamadı.');
+  if (s.state === 'running' || s.state === 'ask') return translate('Claude çalışırken yeniden başlatılamaz, bitmesini bekle.');
+  if (s.alive && promptDraft(s.id)) return translate('Yazı kutusunda gönderilmemiş metin var; önce onu gönder ya da sil.');
+  return '';
+}
+
+async function relaunchSession(id) {
+  const s = S.byId.get(id);
+  const problem = relaunchProblem(s);
+  if (problem) return toast(problem, 5000);
+  const r = await ork.call('relaunch', id);
+  if (!r.ok) return toast(r.reason, 5000);
+  toast(translate('↻ {name}: yeniden başlatılıyor…', { name: s.name }), 3000);
+}
+
+// ↻ in the sidebar: restart every session on screen, once confirmed. Working ones are skipped and named.
+async function relaunchAllOnScreen() {
+  const sessions = S.visible.map((id) => S.byId.get(id)).filter((s) => s && s.alive);
+  if (!sessions.length) return toast(translate('Ekranda açık oturum yok.'));
+  const question = translate('Ekrandaki {count} oturum yeniden başlatılsın mı? Her biri aynı konuşmayla açılır; çalışanlar atlanır.', { count: sessions.length });
+  if (!window.confirm(question)) return;
+  let restarted = 0;
+  const skipped = [];
+  for (const s of sessions) {
+    const r = relaunchProblem(s) ? { ok: false } : await ork.call('relaunch', s.id);
+    if (r.ok) restarted += 1;
+    else skipped.push(s.name);
+  }
+  let text = translate('↻ {restarted} oturum yeniden başlatıldı.', { restarted });
+  if (skipped.length) text += ' ' + translate('Atlananlar: {names}.', { names: skipped.join(', ') });
+  toast(text, 6000);
+}
+
+$('#btn-restart-all').onclick = relaunchAllOnScreen;
+
+// A session whose prompt cache ran out while Claude waited: its next message re-reads the whole conversation at
+// full price. Shown as ❄ on the pane, so a long pause is noticed before the next prompt.
+function cacheWentCold(s) {
+  if (!s.alive || (s.state !== 'done' && s.state !== 'idle')) return false;
+  const st = s.status || {};
+  const advice = Advice.advise(st.ctx, st.cache);
+  return !!advice && advice.cold;
+}
+
+function coldButton(s) {
+  const b = el('button', 'coldbtn', '❄');
+  b.title = translate('Cache soğudu: sonraki mesaj bütün konuşmayı yeniden okur. Tıkla: yeniden başlat, temizle ya da sıkıştır.');
+  b.onmousedown = (e) => e.stopPropagation();
+  b.onclick = (e) => {
+    e.stopPropagation();
+    coldMenu(b, s.id);
+  };
+  return b;
+}
+
+// What to do with a cold session. A restart keeps the conversation; /clear and /compact make it smaller,
+// which is what helps when long context gives worse answers.
+function coldMenu(anchor, id) {
+  closeModelMenu();
+  const box = el('div', 'popover');
+  box.appendChild(el('div', 'pop-title', translate('Cache soğudu')));
+  const choices = [
+    ['↻ ' + translate('Yeniden başlat'), translate('aynı konuşma, Claude baştan açılır'), () => relaunchSession(id)],
+    ['🧹 ' + translate('Temizle (/clear)'), translate('yeni konuşma: en ucuz, en temiz'), () => clearSession(id)],
+    ['🗜 ' + translate('Sıkıştır (/compact)'), translate('konuşmanın özetiyle devam'), () => compactSession(id)],
+  ];
+  for (const [name, sub, action] of choices) {
+    const item = el('div', 'pop-item');
+    item.append(el('div', 'pi-name', name), el('div', 'pi-sub', sub));
+    item.onclick = () => {
+      closeModelMenu();
+      action();
+    };
+    box.appendChild(item);
+  }
+  box.appendChild(el('div', 'pop-note', translate('Uzun bir aradan sonra cevaplar kötüleşiyorsa çoğu zaman konuşma uzamıştır: temizlemek ya da sıkıştırmak yeniden başlatmaktan çok işe yarar.')));
+  document.body.appendChild(box);
+  const r = anchor.getBoundingClientRect();
+  box.style.left = `${Math.max(8, Math.min(window.innerWidth - 300 - 8, r.left))}px`;
+  box.style.top = `${r.bottom + 6}px`;
+  modelMenu = box;
+}
+
+// The cache runs out while nothing else happens, so no state update redraws the pane: check twice a minute.
+setInterval(() => {
+  for (const id of S.visible) {
+    const s = S.byId.get(id);
+    const pane = panes.get(id);
+    if (!s || !pane) continue;
+    const showsCold = !!pane.querySelector('.pane-head .coldbtn');
+    if (showsCold !== cacheWentCold(s)) renderHead(id);
+  }
+}, 30000);
+
+function compactMenu(anchor, sessionId) {
   closeModelMenu();
   const box = el('div', 'popover');
   box.appendChild(el('div', 'pop-title', translate('Context uyarı eşiği')));
@@ -752,6 +851,15 @@ function compactMenu(anchor) {
     box.appendChild(it);
   }
   box.appendChild(el('div', 'pop-note', translate('Bağlam doldukça model eski ayrıntıları daha zor takip eder. Eşiği geçince düğme turuncu yanar; tıklayınca /compact atılır (Claude çalışıyorsa iş bitince).')));
+  if (sessionId) {
+    const restart = el('div', 'pop-item');
+    restart.append(el('div', 'pi-name', '↻ ' + translate('Yeniden başlat')), el('div', 'pi-sub', translate('Claude kapanıp aynı konuşmayla açılır')));
+    restart.onclick = () => {
+      closeModelMenu();
+      relaunchSession(sessionId);
+    };
+    box.appendChild(restart);
+  }
   document.body.appendChild(box);
   const r = anchor.getBoundingClientRect();
   box.style.left = `${Math.max(8, Math.min(window.innerWidth - 300 - 8, r.left))}px`;
@@ -773,13 +881,14 @@ function headExtras(head, s) {
     b.title = `${adv.tip}\nContext: %${ctx} · Cache: ${cache}`;
     head.appendChild(b);
   }
+  if (cacheWentCold(s)) head.appendChild(coldButton(s));
   let cls = 'cbtn';
   if (s.compacting) cls += ' busy';
   else if (ctx != null && warn && ctx >= warn) cls += ctx >= Math.max(80, warn + 25) ? ' hot' : ' warm';
   const c = el('button', cls);
   c.innerHTML = COMPACT_ICON; // static markup, no data in it
   c.appendChild(document.createTextNode(s.compacting ? ' …' : ctx != null ? ` ${ctx}%` : ''));
-  c.title = translate('Sıkıştır (/compact) · ⌘⇧K\nContext: {context} · uyarı eşiği: {threshold}\nSağ tık: eşiği değiştir', { context: ctx != null ? ctx + '%' : translate('bilinmiyor'), threshold: warn ? '%' + warn : translate('kapalı') });
+  c.title = translate('Sıkıştır (/compact) · ⌘⇧K\nContext: {context} · uyarı eşiği: {threshold}\nSağ tık: eşiği değiştir ya da yeniden başlat', { context: ctx != null ? ctx + '%' : translate('bilinmiyor'), threshold: warn ? '%' + warn : translate('kapalı') });
   c.onclick = (e) => {
     e.stopPropagation();
     compactSession(s.id);
@@ -787,7 +896,7 @@ function headExtras(head, s) {
   c.oncontextmenu = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    compactMenu(c);
+    compactMenu(c, s.id);
   };
   head.appendChild(c);
   const clear = setIcon(el('button', 'clbtn'), 'eraser');
