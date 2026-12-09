@@ -21,7 +21,7 @@ test('on Windows the hook runs through Git Bash, double-quoted with forward slas
 });
 
 test('the Mac settings file is unchanged', () => {
-  const settings = buildSettings('/h.sh');
+  const settings = buildSettings('/h.sh', { platform: 'darwin' });
   assert.equal(settings.statusLine.command, "'/h.sh' status");
   assert.equal(settings.hooks.Stop[0].hooks[0].command, "'/h.sh' stop");
 });

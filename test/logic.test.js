@@ -176,7 +176,7 @@ test('hook script copies stdin into the inbox, prints nothing, and is silent wit
 });
 
 test('settings quote a hook path with spaces', () => {
-  const s = buildSettings('/Users/x/Library/Application Support/Orkestra/hook.sh');
+  const s = buildSettings('/Users/x/Library/Application Support/Orkestra/hook.sh', { platform: 'darwin' });
   assert.equal(s.statusLine.command, "'/Users/x/Library/Application Support/Orkestra/hook.sh' status");
   assert.ok(s.hooks.Notification[0].matcher.includes('permission_prompt'));
   assert.ok(!s.hooks.Notification[0].matcher.includes('idle_prompt'));

@@ -2,6 +2,7 @@
 // Tests for the worktree flow: the pure decisions first, then the git commands against a throwaway repository.
 const test = require('node:test');
 const assert = require('node:assert');
+const path = require('path');
 const W = require('../src/main/worktrees');
 
 test('worktree list: main first, branches and detached heads', () => {
@@ -9,11 +10,17 @@ test('worktree list: main first, branches and detached heads', () => {
     'worktree /r\nHEAD aaa\nbranch refs/heads/main\n\n' +
     'worktree /r/.claude/worktrees/a\nHEAD bbb\nbranch refs/heads/wt-a\n\n' +
     'worktree /r/x\nHEAD ccc\ndetached\n';
+  // Paths come back in the system's own form (on Windows, backslashes).
   assert.deepEqual(W.parseWorktreeList(out), [
-    { path: '/r', branch: 'main', isMain: true },
-    { path: '/r/.claude/worktrees/a', branch: 'wt-a', isMain: false },
-    { path: '/r/x', branch: null, isMain: false },
+    { path: path.normalize('/r'), branch: 'main', isMain: true },
+    { path: path.normalize('/r/.claude/worktrees/a'), branch: 'wt-a', isMain: false },
+    { path: path.normalize('/r/x'), branch: null, isMain: false },
   ]);
+});
+
+test('worktree list: Windows paths from git (C:/...) become the system\'s own', () => {
+  const out = 'worktree C:/Users/a/repo\nHEAD aaa\nbranch refs/heads/main\n';
+  assert.equal(W.parseWorktreeList(out)[0].path, path.normalize('C:/Users/a/repo'));
 });
 
 test('shared files: between worktrees and with the main branch', () => {
@@ -64,7 +71,6 @@ test('land prompt names the main branch and forbids merging into it', () => {
 
 const fs = require('fs');
 const os = require('os');
-const path = require('path');
 const { execFileSync } = require('child_process');
 
 // Commits made by the tests (and by `git merge` in a worktree) need an identity.

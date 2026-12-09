@@ -116,12 +116,12 @@ test('finding the live session of a member: by id, then by conversation id', () 
 // ---- hooks -----------------------------------------------------------------------------------------
 
 test('settings forward PermissionRequest so the asking tool is known before the notification', () => {
-  const s = buildSettings('/h.sh');
+  const s = buildSettings('/h.sh', { platform: 'darwin' });
   assert.match(s.hooks.PermissionRequest[0].hooks[0].command, /permreq$/);
 });
 
 test("sessions Orkestra starts do not push through Claude Code's own mobile notifications", () => {
-  const s = buildSettings('/h.sh');
+  const s = buildSettings('/h.sh', { platform: 'darwin' });
   assert.equal(s.taskCompleteNotifEnabled, false);
   assert.equal(s.inputNeededNotifEnabled, false);
   assert.equal(s.agentPushNotifEnabled, false);
