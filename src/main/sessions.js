@@ -23,6 +23,13 @@ function handedInByClaude(text) {
   return HANDED_IN_TAGS.some((tag) => start.startsWith(tag));
 }
 
+// How a new session starts Claude: a saved conversation again, a copy of one, or a new one.
+function startMode(resumeId, forkOf) {
+  if (resumeId) return 'resume';
+  if (forkOf) return 'fork';
+  return 'new';
+}
+
 // A path as the hook script reads it: on Windows bash gets forward slashes (C:/Users/...), elsewhere as it is.
 function hookPath(file) {
   return process.platform === 'win32' ? forwardSlashes(file) : file;
@@ -110,7 +117,8 @@ class SessionManager extends EventEmitter {
 
   // ---- creation ----------------------------------------------------------
 
-  create({ cwd, worktree = null, resumeId = null, name = null, model = null, effort = null, temporary = false }) {
+  // `forkOf`: a conversation to start from as a copy (claude --fork-session); the copy gets its own id.
+  create({ cwd, worktree = null, resumeId = null, forkOf = null, name = null, model = null, effort = null, temporary = false }) {
     if (resumeId) {
       const open = this.list().find((s) => s.claudeId === resumeId || s.id === resumeId);
       if (open) return open.id;
@@ -118,9 +126,10 @@ class SessionManager extends EventEmitter {
     const id = resumeId || crypto.randomUUID();
     const s = this._newRecord({ id, claudeId: id, cwd, worktree, name, model, effort, usedAt: Date.now() });
     s.temporary = temporary;
+    s.forkOf = forkOf;
     this.sessions.set(id, s);
     this.order.push(id);
-    this._spawn(s, resumeId ? 'resume' : 'new');
+    this._spawn(s, startMode(resumeId, forkOf));
     return id;
   }
 
@@ -202,6 +211,22 @@ class SessionManager extends EventEmitter {
     s.queue = orderQueue(s.queue);
     this._changed();
     return item.id;
+  }
+
+  // ⑂ on a queued job: the job runs now in a copy of this conversation, while this session's turn goes on (a
+  // long task should not hold up a quick one). The copy is a new session that has the job as its first queued
+  // job, so the queue sends it as soon as Claude is ready. Same folder: both may change the same files.
+  forkQueued(id, itemId) {
+    const s = this.sessions.get(id);
+    const item = s && s.queue.find((q) => q.id === itemId);
+    if (!item) return { ok: false, reason: translate('İş kuyrukta yok.') };
+    // Claude names the record as it starts but writes it only with the first message.
+    if (!s.transcriptPath || !fs.existsSync(s.transcriptPath)) return { ok: false, reason: translate('Bu oturumda henüz konuşma yok; kopyalanacak bir şey yok.') };
+    const forkId = this.create({ cwd: s.liveCwd || s.cwd, forkOf: s.claudeId, name: `${s.name} ⑂`, model: item.model || s.model, effort: item.effort || s.effort });
+    this.sessions.get(forkId).queue = [{ id: crypto.randomUUID(), text: item.text }];
+    s.queue = s.queue.filter((q) => q.id !== itemId);
+    this._changed();
+    return { ok: true, id: forkId };
   }
 
   dequeue(id, itemId) {
@@ -412,6 +437,9 @@ class SessionManager extends EventEmitter {
     let cwd = s.liveCwd || s.cwd;
     if (mode === 'resume') {
       args.push('--resume', s.claudeId);
+    } else if (mode === 'fork') {
+      // The copy starts with everything the conversation said, under its own id; the original is left alone.
+      args.push('--resume', s.forkOf, '--fork-session', '--session-id', s.claudeId);
     } else {
       args.push('--session-id', s.claudeId);
       // A worktree is only created on the very first start; later starts run inside it.

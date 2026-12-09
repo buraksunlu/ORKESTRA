@@ -1168,6 +1168,8 @@ const calls = {
   answer: (id, allow) => mgr.answer(id, !!allow),
   // ---- search and preferences
   search: (q) => searchConversations(q),
+  // ⑂ on a queued job: the job runs now in a copy of the conversation (sessions.js forkQueued). Window only for now.
+  forkQueued: (id, itemId) => mgr.forkQueued(id, itemId),
   // The queue window's "See all": every prompt of the session's current conversation (promptHistory.js).
   sessionPrompts: (id) => {
     const session = mgr.sessions.get(id);

@@ -412,6 +412,15 @@ function withSingleSpaces(text) {
   return text.replace(/\s+/g, ' ');
 }
 
+// ⑂ on a queued job (sessions.js forkQueued): a copy of the conversation opens next to this one and runs it now.
+async function forkJob(id, itemId) {
+  const result = await ork.call('forkQueued', id, itemId);
+  if (!result.ok) return toast(result.reason, 5000);
+  closeModelMenu();
+  pendingShow = result.id; // shown once the session list has it, like a new session
+  toast(translate('⑂ Fork açıldı; iş, Claude hazır olunca hemen gönderilir.'), 4000);
+}
+
 // The ≡ button and ⌘⇧L: open the session's queue, or close it when it is already open.
 function toggleQueue(id, anchor) {
   if (modelMenu && modelMenu.dataset.queueFor === id) return closeModelMenu();
@@ -552,6 +561,7 @@ function openQueue(id, anchor) {
       } else {
         if (editable) b('✎', translate('Düzenle (çift tık)'), () => startEdit(q));
         if (editable) b('⚙', translate('İşin ayarları: zaman, model, önce /clear ya da /compact, sonra duraklat'), () => startConfigure(q));
+        if (editable) b('⑂', translate('Fork: bu işi şimdi, konuşmanın bir kopyasında yap (bu oturum kendi işine devam eder)'), () => forkJob(id, q.id));
         b('×', translate('Kuyruktan çıkar'), () => ork.call('dequeue', id, q.id));
       }
       // Open rows keep their buttons shown; the others show them only under the mouse.

@@ -191,3 +191,48 @@ test('the weekly reset is said as a weekday and a clock time, with the days and 
     delete global.translate;
   }
 });
+
+// A conversation record Claude Code has written, as the fork tests need one.
+function recordFile() {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'podium-fork-')), 'conversation.jsonl');
+  fs.writeFileSync(file, '{}\n');
+  return file;
+}
+
+test('queue: fork starts a copy of the conversation that runs the job now, and the job leaves this queue', () => {
+  const { m, s } = managerWith('t8');
+  const spawned = [];
+  m._spawn = (session, mode) => spawned.push({ id: session.id, mode, forkOf: session.forkOf, cwd: session.cwd });
+  s.claudeId = 'conversation-1';
+  s.transcriptPath = recordFile();
+  s.name = 'Alpha';
+  s.model = 'opus';
+  const long = m.enqueue('t8', 'long refactor');
+  const quick = m.enqueue('t8', 'fix the typo in README');
+
+  const result = m.forkQueued('t8', quick);
+  assert.equal(result.ok, true);
+  assert.deepEqual(s.queue.map((q) => q.id), [long], 'the job left the queue it was in');
+  const fork = m.sessions.get(result.id);
+  assert.deepEqual(spawned, [{ id: result.id, mode: 'fork', forkOf: 'conversation-1', cwd: '/tmp' }]);
+  assert.equal(fork.name, 'Alpha ⑂');
+  assert.equal(fork.model, 'opus');
+  assert.deepEqual(fork.queue.map((q) => q.text), ['fix the typo in README'], 'its first job, sent once it is ready');
+  clearTimeout(m._pending);
+});
+
+test('queue: a session with no conversation yet, or a job already gone, cannot be forked', () => {
+  const { m, s } = managerWith('t9');
+  m._spawn = () => assert.fail('spawned');
+  const job = m.enqueue('t9', 'job');
+  assert.equal(m.forkQueued('t9', job).ok, false, 'nothing said yet: nothing to copy');
+  s.transcriptPath = '/records/not-written-yet.jsonl';
+  assert.equal(m.forkQueued('t9', job).ok, false, 'Claude names the record before it writes it');
+  s.transcriptPath = recordFile();
+  assert.equal(m.forkQueued('t9', 'gone').ok, false);
+  assert.equal(s.queue.length, 1);
+  clearTimeout(m._pending);
+});
