@@ -1,8 +1,11 @@
 'use strict';
 // Parallel agents in git worktrees: which files they share, whether a branch can be landed on the main
 // branch, and the git commands that read worktree state, land a branch (fast-forward only) and remove one.
+const path = require('path');
 
 // `git worktree list --porcelain`: blocks separated by blank lines; the first block is the main folder.
+// Git writes C:/Users/... on Windows; the paths are made the system's own (C:\\Users\\...) so they compare
+// equal to a session's folder. On the Mac path.normalize leaves git's paths as they are.
 function parseWorktreeList(porcelain) {
   const blocks = String(porcelain || '')
     .split(/\n\s*\n/)
@@ -13,7 +16,7 @@ function parseWorktreeList(porcelain) {
     const pathLine = lines.find((line) => line.startsWith('worktree '));
     const branchLine = lines.find((line) => line.startsWith('branch '));
     return {
-      path: pathLine ? pathLine.slice('worktree '.length) : '',
+      path: pathLine ? path.normalize(pathLine.slice('worktree '.length)) : '',
       branch: branchLine ? branchLine.slice('branch '.length).replace(/^refs\/heads\//, '') : null,
       isMain: index === 0,
     };
@@ -126,8 +129,9 @@ async function worktreeState(entry, mainBranch) {
 // The repository `dir` belongs to: its main folder, the branch open there, and every other worktree.
 // null when `dir` is not in a git repository.
 async function repoInfo(dir) {
-  const commonDir = await gitOutput(dir, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  if (!commonDir) return null;
+  const gitCommonDir = await gitOutput(dir, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+  if (!gitCommonDir) return null;
+  const commonDir = path.normalize(gitCommonDir);
   const list = parseWorktreeList(await gitOutput(dir, ['worktree', 'list', '--porcelain']));
   const mainEntry = list.find((entry) => entry.isMain);
   if (!mainEntry) return null;

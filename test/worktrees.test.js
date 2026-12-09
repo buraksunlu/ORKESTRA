@@ -82,7 +82,7 @@ function commitFile(dir, file, text) {
 
 // A repository on `main` with a.txt and b.txt, and one worktree on branch wt-a.
 function makeRepo() {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-wt-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-wt-')));
   const main = path.join(root, 'main');
   const worktree = path.join(root, 'wa');
   fs.mkdirSync(main);
