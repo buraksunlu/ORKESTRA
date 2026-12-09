@@ -1,7 +1,7 @@
 {
   "name": "podium",
   "productName": "Podium",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Run and watch several Claude Code sessions side by side, from the Mac or the phone.",
   "main": "src/main/main.js",
   "private": true,
