@@ -831,8 +831,8 @@ function updatePhone() {
   else stopPhone();
 }
 
-// Where the Tailscale command line lives: inside the Mac app, or from Homebrew.
-const TAILSCALE_PATHS = ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', '/opt/homebrew/bin/tailscale', '/usr/local/bin/tailscale'];
+// Where the Tailscale command line lives: inside the Mac app, from Homebrew, or in Program Files on Windows.
+const TAILSCALE_PATHS = ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', '/opt/homebrew/bin/tailscale', '/usr/local/bin/tailscale', 'C:\\Program Files\\Tailscale\\tailscale.exe'];
 
 // The phone's address on the user's tailnet (https://<this-mac>.<tailnet>.ts.net), or null when Tailscale is not
 // installed or not signed in. `tailscale serve --bg 7457` makes that address lead to the phone server.
