@@ -56,10 +56,12 @@ function targetPath(relative, language, values) {
   return fillIn(parts.join('/'), values);
 }
 
-// Every file under `folder`, as paths relative to it with "/" between folders.
+// Every file under `folder`, as paths relative to it with "/" between folders. Python's __pycache__ is left out:
+// running the template's scripts (tests do) leaves compiled copies next to them, which are not part of a vault.
 function templateFiles(folder, prefix = '') {
   const found = [];
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+    if (entry.name === '__pycache__') continue;
     const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) found.push(...templateFiles(path.join(folder, entry.name), relative));
     else found.push(relative);
@@ -128,7 +130,7 @@ function linkProfile(vault, language, claudeDir = path.join(os.homedir(), '.clau
   const current = readText(memoryFile);
   if (current.includes(PROFILE_IMPORT)) return;
   const newline = current && !current.endsWith('\n') ? '\n' : '';
-  fs.appendFileSync(memoryFile, `${newline}\n# How to work with me (my second brain's evening round keeps this page up to date)\n${PROFILE_IMPORT}\n`);
+  fs.appendFileSync(memoryFile, `${newline}\n# How to work with me (my second brain's daily round keeps this page up to date)\n${PROFILE_IMPORT}\n`);
 }
 
 function localDate(date) {
