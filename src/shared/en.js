@@ -410,6 +410,7 @@ const I18N_EN = {
   'Claude meşgul.': 'Claude is busy.',
   'Bekliyor.': 'Waiting.',
   'Boş mesaj.': 'Empty message.',
+  '\r\n\u001b[31mGit for Windows bulunamadı. Claude Code onsuz çalışmıyor: git-scm.com\u001b[0m\r\n': '\r\n\u001b[31mGit for Windows was not found. Claude Code does not run without it: git-scm.com\u001b[0m\r\n',
   '\r\n\u001b[31mclaude bulunamadı. PATH içinde `claude` olmalı.\u001b[0m\r\n': '\r\n\u001b[31mclaude not found. `claude` must be on the PATH.\u001b[0m\r\n',
   '\r\n\u001b[31mclaude başlatılamadı: {message}\u001b[0m\r\n': '\r\n\u001b[31mcould not start claude: {message}\u001b[0m\r\n',
   'Ajanın turu bir hatayla bitti.': 'The agent\'s turn ended with an error.',

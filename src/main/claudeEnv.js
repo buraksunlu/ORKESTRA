@@ -5,10 +5,12 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execFileSync } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
 
 // Apps started from the Dock get a bare PATH. Ask the login shell for the real one (nvm, Homebrew...).
-function loginShellPath() {
+// Windows has no login shell to ask, and an app started there already has the user's whole PATH.
+function loginShellPath(platform = process.platform) {
+  if (platform === 'win32') return process.env.PATH || '';
   const shell = process.env.SHELL || '/bin/zsh';
   try {
     const out = execFileSync(shell, ['-ilc', 'printf "__ORK__%s__ORK__" "$PATH"'], {
@@ -24,16 +26,75 @@ function loginShellPath() {
     .join(':');
 }
 
-function findClaude(PATH) {
-  for (const dir of PATH.split(':')) {
-    if (!dir) continue;
-    const p = path.join(dir, 'claude');
-    try {
-      fs.accessSync(p, fs.constants.X_OK);
-      return p;
-    } catch {}
+function isExecutable(file) {
+  try {
+    fs.accessSync(file, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The claude program on PATH. On Windows the native installer gives claude.exe and npm gives claude.cmd; Windows
+// has no execute bit, so being there is enough.
+function findClaude(PATH, platform = process.platform, exists = platform === 'win32' ? fs.existsSync : isExecutable) {
+  const windows = platform === 'win32';
+  const separator = windows ? ';' : ':';
+  const names = windows ? ['claude.exe', 'claude.cmd'] : ['claude'];
+  const join = windows ? path.win32.join : path.posix.join;
+  for (const name of names) {
+    for (const dir of PATH.split(separator)) {
+      if (!dir) continue;
+      const candidate = join(dir, name);
+      if (exists(candidate)) return candidate;
+    }
   }
   return null;
+}
+
+// Git Bash on Windows, which runs the hook script. Claude Code itself needs Git for Windows, so wherever claude
+// runs this is there. Looked for where Claude Code looks: its own variable, next to git.exe, the default install.
+function findGitBash(env = process.env, exists = fs.existsSync, platform = process.platform) {
+  if (platform !== 'win32') return null;
+  if (env.CLAUDE_CODE_GIT_BASH_PATH && exists(env.CLAUDE_CODE_GIT_BASH_PATH)) return env.CLAUDE_CODE_GIT_BASH_PATH;
+  for (const dir of String(env.PATH || '').split(';')) {
+    if (!dir || !exists(path.win32.join(dir, 'git.exe'))) continue;
+    // git.exe sits in Git\cmd (or Git\bin); bash.exe in Git\bin.
+    const bash = path.win32.join(dir, '..', 'bin', 'bash.exe');
+    if (exists(bash)) return bash;
+  }
+  const defaultBash = 'C:\\Program Files\\Git\\bin\\bash.exe';
+  return exists(defaultBash) ? defaultBash : null;
+}
+
+// A Windows path as bash and cmd.exe both read it inside double quotes: C:\Users\a → C:/Users/a.
+function forwardSlashes(file) {
+  return String(file || '').replace(/\\/g, '/');
+}
+
+// One argument as Windows programs split their command line: quoted when it has a space, a quote or is empty.
+function windowsQuote(arg) {
+  const text = String(arg);
+  if (text && !/[\s"]/.test(text)) return text;
+  const escaped = text.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1');
+  return `"${escaped}"`;
+}
+
+// Windows cannot start a batch file directly, and an npm-installed claude is claude.cmd: it goes through cmd.exe.
+// `/s /c "<line>"` is how Node itself runs a shell command: cmd takes away only the outer quotes and keeps the
+// line as it is, so quoted arguments (an empty one, a prompt with spaces) arrive whole. `verbatim` tells the caller
+// not to quote these arguments again (child_process's windowsVerbatimArguments; for node-pty, pass them joined).
+function spawnCommand(claude, args, platform = process.platform) {
+  if (platform !== 'win32' || !/\.cmd$/i.test(claude)) return { file: claude, args, verbatim: false };
+  const line = [claude, ...args].map(windowsQuote).join(' ');
+  return { file: 'cmd.exe', args: ['/d', '/s', '/c', `"${line}"`], verbatim: true };
+}
+
+// Stops a program started with spawnCommand. On Windows a claude.cmd runs under cmd.exe, and killing cmd.exe
+// would leave claude itself running: the whole tree is ended with taskkill.
+function stopProcess(child, platform = process.platform) {
+  if (platform !== 'win32' || !child.pid) return child.kill();
+  execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], () => {});
 }
 
 // Runs for the status line and for every hook. Copies Claude Code's JSON into the inbox and prints nothing,
@@ -69,10 +130,18 @@ function q(s) {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
-function buildSettings(hookPath) {
-  const cmd = (kind) => ({ type: 'command', command: `${q(hookPath)} ${kind}` });
+// The command Claude Code runs for one kind of event. On the Mac: the script itself. On Windows: Git Bash running
+// it. Claude Code has been seen to run hook commands with bash on one Windows and with cmd.exe on another, so the
+// command is written the way both read it: double quotes, forward slashes.
+function hookCommand(hookPath, kind, { platform = process.platform, bashPath = null } = {}) {
+  if (platform !== 'win32') return `${q(hookPath)} ${kind}`;
+  return `"${forwardSlashes(bashPath || 'bash')}" "${forwardSlashes(hookPath)}" ${kind}`;
+}
+
+function buildSettings(hookPath, { platform = process.platform, bashPath = null } = {}) {
+  const cmd = (kind) => ({ type: 'command', command: hookCommand(hookPath, kind, { platform, bashPath }) });
   return {
-    statusLine: { type: 'command', command: `${q(hookPath)} status`, padding: 0, refreshInterval: 15 },
+    statusLine: { ...cmd('status'), padding: 0, refreshInterval: 15 },
     // Podium tells the user itself (Mac notifications, and pushes to the phone app: webPush.js), so the
     // sessions it starts do not also push through Claude Code's own mobile notifications. Claude Code started
     // in another terminal keeps the user's own settings.
@@ -103,12 +172,13 @@ function prepare(dataDir) {
   const hookPath = path.join(dataDir, 'hook.sh');
   const settingsPath = path.join(dataDir, 'claude-settings.json');
   const inboxDir = path.join(dataDir, 'inbox');
+  const bashPath = findGitBash();
   fs.mkdirSync(inboxDir, { recursive: true });
   fs.writeFileSync(hookPath, HOOK_SCRIPT, { mode: 0o755 });
   fs.chmodSync(hookPath, 0o755);
-  fs.writeFileSync(settingsPath, JSON.stringify(buildSettings(hookPath), null, 2));
+  fs.writeFileSync(settingsPath, JSON.stringify(buildSettings(hookPath, { bashPath }), null, 2));
   const PATH = loginShellPath();
-  return { hookPath, settingsPath, inboxDir, PATH, claude: findClaude(PATH) };
+  return { hookPath, settingsPath, inboxDir, PATH, bashPath, claude: findClaude(PATH) };
 }
 
-module.exports = { prepare, buildSettings, loginShellPath, findClaude, HOOK_SCRIPT };
+module.exports = { prepare, buildSettings, hookCommand, loginShellPath, findClaude, findGitBash, forwardSlashes, spawnCommand, windowsQuote, stopProcess, HOOK_SCRIPT };

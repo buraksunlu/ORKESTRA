@@ -13,9 +13,15 @@ const { transcriptExists, interruptedSince } = require('./history');
 const { gitInfo } = require('./git');
 const worktrees = require('./worktrees');
 const { unpluggedDisk } = require('./disks');
+const { forwardSlashes, spawnCommand } = require('./claudeEnv');
 const { translate } = require('../shared/i18n');
 
 // What a queued job may run just before its own text.
+// A path as the hook script reads it: on Windows bash gets forward slashes (C:/Users/...), elsewhere as it is.
+function hookPath(file) {
+  return process.platform === 'win32' ? forwardSlashes(file) : file;
+}
+
 const BEFORE_COMMANDS = { clear: '/clear', compact: '/compact' };
 // After a job's model switch restarts Claude, its prompt box needs a moment before anything is typed into it.
 const RESTART_GRACE_MS = 5000;
@@ -381,6 +387,12 @@ class SessionManager extends EventEmitter {
       this._apply(s, { type: 'exit', code: -1 });
       return;
     }
+    // On Windows the hook runs in Git Bash (claudeEnv.js); without it Claude Code does not start either.
+    if (process.platform === 'win32' && !this.ctx.bashPath) {
+      this.emit('data', s.id, translate('\r\n\x1b[31mGit for Windows bulunamadı. Claude Code onsuz çalışmıyor: git-scm.com\x1b[0m\r\n'));
+      this._apply(s, { type: 'exit', code: -1 });
+      return;
+    }
     if (s.pendingCwd) {
       s.cwd = s.pendingCwd;
       s.liveCwd = null;
@@ -416,14 +428,16 @@ class SessionManager extends EventEmitter {
       COLORTERM: 'truecolor',
       LANG: env.LANG || 'en_US.UTF-8',
       ORKESTRA_SESSION: s.id,
-      ORKESTRA_INBOX: inboxDir,
-      ORKESTRA_CONTEXT: contextFile,
-      ORKESTRA_SHARED: sharedFile,
+      ORKESTRA_INBOX: hookPath(inboxDir),
+      ORKESTRA_CONTEXT: hookPath(contextFile),
+      ORKESTRA_SHARED: hookPath(sharedFile),
     });
 
     let p;
     try {
-      p = pty.spawn(claude, args, { name: 'xterm-256color', cols: s.cols || 120, rows: s.rows || 32, cwd, env });
+      const command = spawnCommand(claude, args);
+      // node-pty takes a string as the command line as it is (Windows); the cmd.exe line is already quoted.
+      p = pty.spawn(command.file, command.verbatim ? command.args.join(' ') : command.args, { name: 'xterm-256color', cols: s.cols || 120, rows: s.rows || 32, cwd, env });
     } catch (e) {
       this.emit('data', s.id, translate('\r\n\x1b[31mclaude başlatılamadı: {message}\x1b[0m\r\n', { message: e.message }));
       this._apply(s, { type: 'exit', code: -1 });

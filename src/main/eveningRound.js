@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const { spawnCommand } = require('./claudeEnv');
 
 const CHECK_EVERY_MS = 15 * 60 * 1000;
 const LIMIT_CEILING = 85; // no round while the 5-hour usage limit is used more than this (%); it waits for a reset
@@ -63,7 +64,9 @@ function limitTooHigh(limits, now = Date.now()) {
 // Runs a program and resolves with its exit code (or -1 when it could not start).
 function exitCodeOf(program, args, options) {
   return new Promise((resolve) => {
-    const child = spawn(program, args, { ...options, stdio: 'ignore' });
+    // claude.cmd on Windows goes through cmd.exe (claudeEnv.js); anything else starts as it is.
+    const command = spawnCommand(program, args);
+    const child = spawn(command.file, command.args, { ...options, stdio: 'ignore', windowsVerbatimArguments: command.verbatim });
     child.on('error', () => resolve(-1));
     child.on('close', (code) => resolve(code === null ? -1 : code));
   });

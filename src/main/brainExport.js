@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const { spawnCommand, stopProcess } = require('./claudeEnv');
 const { readConversation, sortOutWork, workByDay, planCalls, commitsFor, digestText, temporaryFolders, shorten } = require('./dayDigest');
 const { projectNotes } = require('./vaultProjects');
 
@@ -167,10 +168,11 @@ function noteModel(chosen) {
 function askClaude({ claude, PATH, env, prompt, cwd, model, signal }) {
   const args = ['-p', '--model', noteModel(model), '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '', '--output-format', 'json'];
   return new Promise((resolve, reject) => {
-    const child = spawn(claude, args, { cwd, env: { ...env, PATH } });
+    const command = spawnCommand(claude, args); // claude.cmd on Windows goes through cmd.exe (claudeEnv.js)
+    const child = spawn(command.file, command.args, { cwd, env: { ...env, PATH }, windowsVerbatimArguments: command.verbatim });
     let out = '';
     let err = '';
-    const stop = () => child.kill();
+    const stop = () => stopProcess(child);
     const timer = setTimeout(stop, CALL_TIMEOUT_MS);
     const finish = () => {
       clearTimeout(timer);
