@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 470" width="1280" height="470" role="img" aria-label="A day with Podium: at 06:00 the daily round files yesterday's work into the notes; at 09:00 one shortcut brings the workspace back; at 11:30 three agents work on one project in their own worktrees; at 13:10 a permission is allowed from the phone; at 18:30 jobs are queued for the night; at 02:10 the usage limit resets and the session continues by itself, while the server keeps working when the Mac sleeps">
+  <!-- A day of work with Podium, as a timeline for the README. Sample times only. -->
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+      .text { fill: #e2e0ee; }
+      .text2 { fill: #b0abc4; }
+      .muted { fill: #857f9b; }
+      .card { fill: #16141f; stroke: #2c2840; stroke-width: 1.5; }
+      .stem { stroke: #3a3552; stroke-width: 1.5; }
+    </style>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1d1830"/>
+      <stop offset=".62" stop-color="#15121f"/>
+      <stop offset="1" stop-color="#0a0b14"/>
+    </linearGradient>
+    <linearGradient id="daylight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f1c655"/>
+      <stop offset=".45" stop-color="#a28fff"/>
+      <stop offset=".75" stop-color="#7b6cff"/>
+      <stop offset="1" stop-color="#5fb9ff"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="470" rx="18" fill="url(#backdrop)"/>
+  <text x="40" y="52" class="sans text" font-size="24" font-weight="700">A day with Podium</text>
+  <text x="40" y="80" class="sans muted" font-size="15">sample times · nothing here needs you at the desk except the work itself</text>
+
+  <!-- the night: the server keeps going while the Mac sleeps -->
+  <rect x="842" y="400" width="398" height="38" rx="19" fill="#13182a" stroke="#2a3552" stroke-dasharray="6 6"/>
+  <text x="1041" y="424" class="sans" font-size="14.5" fill="#8fc8ff" text-anchor="middle">☁️ Mac asleep? A Podium server keeps the sessions going</text>
+
+  <!-- the line of the day -->
+  <line x1="50" y1="250" x2="1230" y2="250" stroke="url(#daylight)" stroke-width="4" stroke-linecap="round"/>
+  <circle r="7" fill="#fff" opacity=".85" filter="url(#soft)">
+    <animate attributeName="cx" values="50;1230" dur="9s" repeatCount="indefinite"/>
+    <animate attributeName="cy" values="250;250" dur="9s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- 06:00 above -->
+  <line x1="130" y1="250" x2="130" y2="212" class="stem"/>
+  <circle cx="130" cy="250" r="8" fill="#f1c655"/>
+  <text x="130" y="282" class="mono" font-size="15" fill="#f1c655" text-anchor="middle">06:00</text>
+  <rect x="32" y="108" width="196" height="104" rx="12" class="card"/>
+  <text x="50" y="140" class="sans text" font-size="17" font-weight="700">🧠 Yesterday, filed</text>
+  <text x="50" y="168" class="sans text2" font-size="14.5">the daily round turns</text>
+  <text x="50" y="190" class="sans text2" font-size="14.5">notes into wiki pages</text>
+
+  <!-- 09:00 below -->
+  <line x1="325" y1="250" x2="325" y2="300" class="stem"/>
+  <circle cx="325" cy="250" r="8" fill="#d9b86a"/>
+  <text x="325" y="232" class="mono" font-size="15" fill="#d9b86a" text-anchor="middle">09:00</text>
+  <rect x="227" y="300" width="196" height="104" rx="12" class="card"/>
+  <text x="245" y="332" class="sans text" font-size="17" font-weight="700">🗂 Back in one key</text>
+  <text x="245" y="360" class="sans text2" font-size="14.5"><tspan class="mono" fill="#a28fff">⌘⌥1</tspan> restores the</text>
+  <text x="245" y="382" class="sans text2" font-size="14.5">workspace and layout</text>
+
+  <!-- 11:30 above -->
+  <line x1="520" y1="250" x2="520" y2="212" class="stem"/>
+  <circle cx="520" cy="250" r="8" fill="#b9a2f0"/>
+  <text x="520" y="282" class="mono" font-size="15" fill="#b9a2f0" text-anchor="middle">11:30</text>
+  <rect x="422" y="108" width="196" height="104" rx="12" class="card"/>
+  <text x="440" y="140" class="sans text" font-size="17" font-weight="700">⎇ Three agents</text>
+  <text x="440" y="168" class="sans text2" font-size="14.5">one project, three</text>
+  <text x="440" y="190" class="sans text2" font-size="14.5">worktrees, no clashes</text>
+
+  <!-- 13:10 below -->
+  <line x1="715" y1="250" x2="715" y2="300" class="stem"/>
+  <circle cx="715" cy="250" r="8" fill="#f2a86a">
+    <animate attributeName="r" values="8;11;8" dur="1.6s" repeatCount="indefinite"/>
+  </circle>
+  <text x="715" y="232" class="mono" font-size="15" fill="#f2a86a" text-anchor="middle">13:10</text>
+  <rect x="617" y="300" width="196" height="104" rx="12" class="card" stroke="#f2a86a"/>
+  <text x="635" y="332" class="sans text" font-size="17" font-weight="700">📱 Allow from lunch</text>
+  <text x="635" y="360" class="sans text2" font-size="14.5">a permission waits;</text>
+  <text x="635" y="382" class="sans text2" font-size="14.5">tap <tspan fill="#85df5e">Allow</tspan> on the phone</text>
+
+  <!-- 18:30 above -->
+  <line x1="910" y1="250" x2="910" y2="212" class="stem"/>
+  <circle cx="910" cy="250" r="8" fill="#8c7cff"/>
+  <text x="910" y="282" class="mono" font-size="15" fill="#8c7cff" text-anchor="middle">18:30</text>
+  <rect x="812" y="108" width="196" height="104" rx="12" class="card"/>
+  <text x="830" y="140" class="sans text" font-size="17" font-weight="700">≡ Queue the night</text>
+  <text x="830" y="168" class="sans text2" font-size="14.5">jobs that wait for</text>
+  <text x="830" y="190" class="sans text2" font-size="14.5">the limit to reset</text>
+
+  <!-- 02:10 above, the last stop -->
+  <line x1="1120" y1="250" x2="1120" y2="212" class="stem"/>
+  <circle cx="1120" cy="250" r="8" fill="#5fb9ff"/>
+  <text x="1120" y="282" class="mono" font-size="15" fill="#5fb9ff" text-anchor="middle">02:10</text>
+  <rect x="1030" y="108" width="200" height="104" rx="12" class="card" stroke="#2f5a86"/>
+  <text x="1048" y="140" class="sans text" font-size="17" font-weight="700">▶ Work goes on</text>
+  <text x="1048" y="168" class="sans text2" font-size="14.5">limit resets, the session</text>
+  <text x="1048" y="190" class="sans text2" font-size="14.5">continues by itself</text>
+  <text x="1232" y="56" font-size="24" text-anchor="end">☀️ → 🌙</text>
+</svg>

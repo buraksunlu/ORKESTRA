@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560" role="img" aria-label="The second brain loop: your Claude sessions become session notes that Podium writes into the vault's inbox; every morning the daily round closes the previous day and turns the notes into project notes and a decision log, wiki pages, the daily note behind the Today card, and a page about how you like to work; every new session then starts with the project's card">
+  <!-- The second-brain loop for the README. Sample names only. -->
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+      .text { fill: #e2e0ee; }
+      .text2 { fill: #b0abc4; }
+      .muted { fill: #857f9b; }
+      .card { fill: #16141f; stroke: #2c2840; stroke-width: 1.5; }
+      .out { fill: #15131d; stroke: #3a3358; stroke-width: 1.2; }
+      .flow { fill: none; stroke: #a28fff; stroke-width: 2; stroke-dasharray: 7 7; }
+      .flowGreen { fill: none; stroke: #85df5e; stroke-width: 2; stroke-dasharray: 7 7; }
+    </style>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1630"/>
+      <stop offset="1" stop-color="#0d0c12"/>
+    </linearGradient>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#a28fff"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#85df5e"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="560" rx="18" fill="url(#backdrop)"/>
+  <text x="40" y="52" class="sans text" font-size="24" font-weight="700">🧠 A second brain that writes itself</text>
+  <text x="40" y="80" class="sans muted" font-size="15">you never fill anything in · your Claude conversations are its only source · it lives in your own folder (e.g. an Obsidian vault)</text>
+
+  <!-- the flows, under the boxes; the dashes move -->
+  <path class="flow" d="M290 222 C 325 222, 330 160, 356 160" marker-end="url(#arrowViolet)">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+  <path class="flow" d="M630 160 H 696" marker-end="url(#arrowViolet)">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+  <path class="flow" d="M970 160 C 996 160, 998 142, 1024 142" marker-end="url(#arrowViolet)">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+  <path class="flowGreen" d="M1024 400 C 1000 400, 1000 412, 974 412" marker-end="url(#arrowGreen)">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+  <path class="flowGreen" d="M356 412 C 240 412, 165 380, 165 290" marker-end="url(#arrowGreen)">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+
+  <line x1="1016" y1="142" x2="1016" y2="400" stroke="#3a3358" stroke-width="2"/>
+
+  <!-- 1: your sessions -->
+  <rect x="40" y="168" width="250" height="114" rx="14" class="card"/>
+  <text x="60" y="202" class="sans text" font-size="18" font-weight="700">💬 Your sessions</text>
+  <text x="60" y="230" class="sans text2" font-size="14.5">you work with Claude as usual;</text>
+  <text x="60" y="252" class="sans text2" font-size="14.5">your corrections and choices</text>
+  <text x="60" y="274" class="sans text2" font-size="14.5">count the most</text>
+
+  <!-- 2: session notes -->
+  <rect x="360" y="104" width="270" height="114" rx="14" class="card"/>
+  <text x="380" y="138" class="sans text" font-size="18" font-weight="700">📝 Session notes</text>
+  <text x="380" y="166" class="sans text2" font-size="14.5">Podium writes them on 🧠, before</text>
+  <text x="380" y="188" class="sans text2" font-size="14.5">a compact, after /clear and on quit</text>
+  <text x="380" y="210" class="mono muted" font-size="13">→ 00-Inbox</text>
+
+  <!-- 3: the daily round -->
+  <rect x="700" y="104" width="270" height="114" rx="14" class="card" stroke="#f1c655"/>
+  <text x="720" y="138" class="sans text" font-size="18" font-weight="700">🌅 Daily round</text>
+  <text x="950" y="138" class="mono" font-size="14" fill="#f1c655" text-anchor="end">06:00</text>
+  <text x="720" y="166" class="sans text2" font-size="14.5">every morning it closes yesterday:</text>
+  <text x="720" y="188" class="sans text2" font-size="14.5">reads the notes, scans the projects,</text>
+  <text x="720" y="210" class="sans text2" font-size="14.5">files everything, commits to git</text>
+
+  <!-- 4: what the round writes -->
+  <rect x="1028" y="104" width="212" height="76" rx="12" class="out"/>
+  <text x="1044" y="134" class="sans text" font-size="15" font-weight="700">📂 Project notes</text>
+  <text x="1044" y="158" class="sans text2" font-size="13.5">next step · decision log</text>
+  <rect x="1028" y="190" width="212" height="76" rx="12" class="out"/>
+  <text x="1044" y="220" class="sans text" font-size="15" font-weight="700">📚 Wiki</text>
+  <text x="1044" y="244" class="sans text2" font-size="13.5">projects · concepts · tech</text>
+  <rect x="1028" y="276" width="212" height="76" rx="12" class="out"/>
+  <text x="1044" y="306" class="sans text" font-size="15" font-weight="700">📅 Today card</text>
+  <text x="1044" y="330" class="sans text2" font-size="13.5">the day · open questions</text>
+  <rect x="1028" y="362" width="212" height="76" rx="12" class="out"/>
+  <text x="1044" y="392" class="sans text" font-size="15" font-weight="700">🪞 "For Claude" page</text>
+  <text x="1044" y="416" class="sans text2" font-size="13.5">how you like to work</text>
+
+  <!-- 5: new sessions start informed -->
+  <rect x="360" y="350" width="610" height="124" rx="14" class="card" stroke="#85df5e"/>
+  <text x="380" y="384" class="sans text" font-size="18" font-weight="700">🚀 Every new session starts informed</text>
+  <text x="380" y="412" class="sans text2" font-size="14.5">Claude gets the project's card before your first word:</text>
+  <rect x="380" y="426" width="112" height="28" rx="14" fill="#1e2a1c"/>
+  <text x="436" y="445" class="sans" font-size="13" fill="#85df5e" text-anchor="middle">next step</text>
+  <rect x="500" y="426" width="134" height="28" rx="14" fill="#1e2a1c"/>
+  <text x="567" y="445" class="sans" font-size="13" fill="#85df5e" text-anchor="middle">unfinished work</text>
+  <rect x="642" y="426" width="120" height="28" rx="14" fill="#1e2a1c"/>
+  <text x="702" y="445" class="sans" font-size="13" fill="#85df5e" text-anchor="middle">project rules</text>
+  <rect x="770" y="426" width="180" height="28" rx="14" fill="#1e2a1c"/>
+  <text x="860" y="445" class="sans" font-size="13" fill="#85df5e" text-anchor="middle">lessons that fit it</text>
+
+  <!-- weekly -->
+  <text x="40" y="520" class="sans muted" font-size="14.5">Weekly: <tspan class="text2">/kontrol</tspan> checks every open item against git, and a layer health table shows any part of the vault that stopped growing.</text>
+</svg>

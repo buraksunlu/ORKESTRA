@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 330" width="1280" height="330" role="img" aria-label="The four states a session row shows: done with a green glow and Claude's last message, needs you with an orange glow and Approve and Reject buttons, running with a yellow dot and a background command, and paused at a usage limit with the time it resumes">
+  <!-- The four session states for the README, drawn as sidebar rows. Sample names only. -->
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+      .text { fill: #e2e0ee; }
+      .text2 { fill: #b0abc4; }
+      .muted { fill: #857f9b; }
+    </style>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1630"/>
+      <stop offset="1" stop-color="#0d0c12"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="330" rx="18" fill="url(#backdrop)"/>
+
+  <!-- ============ done ============ -->
+  <g transform="translate(40 60)">
+    <rect x="0" y="0" width="275" height="120" rx="12" fill="#85df5e" opacity=".35" filter="url(#glow)">
+      <animate attributeName="opacity" values=".2;.45;.2" dur="3s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="0" y="0" width="275" height="120" rx="12" fill="#14171a" stroke="#85df5e" stroke-width="2"/>
+    <circle cx="24" cy="30" r="6" fill="#85df5e"/>
+    <text x="40" y="36" class="sans text" font-size="19" font-weight="700">Alpha</text>
+    <rect x="200" y="16" width="58" height="26" rx="13" fill="#1f3a1c"/>
+    <text x="229" y="34" class="sans" font-size="14" fill="#85df5e" text-anchor="middle">done</text>
+    <text x="24" y="68" class="mono text2" font-size="14">main · ✏️ 3</text>
+    <text x="24" y="98" class="sans text2" font-size="14" font-style="italic">Tests pass, README updated.</text>
+  </g>
+  <text x="177" y="222" class="sans text" font-size="19" font-weight="700" text-anchor="middle">🟢 Done</text>
+  <text x="177" y="250" class="sans muted" font-size="15" text-anchor="middle">Claude finished; the row shows</text>
+  <text x="177" y="272" class="sans muted" font-size="15" text-anchor="middle">its last message</text>
+
+  <!-- ============ needs you ============ -->
+  <g transform="translate(345 60)">
+    <rect x="0" y="0" width="275" height="120" rx="12" fill="#f2a86a" opacity=".4" filter="url(#glow)">
+      <animate attributeName="opacity" values=".25;.55;.25" dur="1.6s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="0" y="0" width="275" height="120" rx="12" fill="#1a1612" stroke="#f2a86a" stroke-width="2"/>
+    <circle cx="24" cy="30" r="6" fill="#f2a86a"/>
+    <text x="40" y="36" class="sans text" font-size="19" font-weight="700">Backend</text>
+    <rect x="166" y="16" width="92" height="26" rx="13" fill="#3d2a17"/>
+    <text x="212" y="34" class="sans" font-size="14" fill="#f2a86a" text-anchor="middle">needs you</text>
+    <text x="24" y="68" class="mono text2" font-size="14">Bash: npm install zod</text>
+    <rect x="22" y="82" width="100" height="26" rx="6" fill="#1f3a1c"/>
+    <text x="72" y="100" class="sans" font-size="14" fill="#85df5e" text-anchor="middle">✓ Approve</text>
+    <rect x="130" y="82" width="90" height="26" rx="6" fill="#3a1c1c"/>
+    <text x="175" y="100" class="sans" font-size="14" fill="#ff7b7b" text-anchor="middle">✕ Reject</text>
+  </g>
+  <text x="482" y="222" class="sans text" font-size="19" font-weight="700" text-anchor="middle">🟠 Needs you</text>
+  <text x="482" y="250" class="sans muted" font-size="15" text-anchor="middle">a permission or a question waits;</text>
+  <text x="482" y="272" class="sans muted" font-size="15" text-anchor="middle">answer it right from the row</text>
+
+  <!-- ============ running ============ -->
+  <g transform="translate(650 60)">
+    <rect x="0" y="0" width="275" height="120" rx="12" fill="#14151a" stroke="#2c2a3a" stroke-width="1.5"/>
+    <circle cx="24" cy="30" r="6" fill="#f1c655">
+      <animate attributeName="opacity" values="1;.35;1" dur="1.2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="40" y="36" class="sans text" font-size="19" font-weight="700">Docs</text>
+    <text x="258" y="35" class="sans" font-size="14" fill="#f1c655" text-anchor="end">running</text>
+    <text x="24" y="68" class="mono text2" font-size="14">docs/api · ⎇ 2</text>
+    <text x="24" y="98" class="sans" font-size="14" fill="#f1c655">◌ 1 command in background</text>
+  </g>
+  <text x="787" y="222" class="sans text" font-size="19" font-weight="700" text-anchor="middle">🟡 Running</text>
+  <text x="787" y="250" class="sans muted" font-size="15" text-anchor="middle">Claude works, or a command it</text>
+  <text x="787" y="272" class="sans muted" font-size="15" text-anchor="middle">started still runs in the background</text>
+
+  <!-- ============ paused at a limit ============ -->
+  <g transform="translate(955 60)">
+    <rect x="0" y="0" width="275" height="120" rx="12" fill="#14151a" stroke="#2c2a3a" stroke-width="1.5"/>
+    <circle cx="24" cy="30" r="6" fill="#5fb9ff"/>
+    <text x="40" y="36" class="sans text" font-size="19" font-weight="700">Beta</text>
+    <text x="24" y="68" class="mono text2" font-size="14">main</text>
+    <text x="24" y="98" class="sans" font-size="14" fill="#5fb9ff">⏸ limit · resumes at 15:10</text>
+  </g>
+  <text x="1092" y="222" class="sans text" font-size="19" font-weight="700" text-anchor="middle">⏸ Paused at a limit</text>
+  <text x="1092" y="250" class="sans muted" font-size="15" text-anchor="middle">"continue" goes out by itself</text>
+  <text x="1092" y="272" class="sans muted" font-size="15" text-anchor="middle">a minute after the reset</text>
+</svg>

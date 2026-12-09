@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 450" width="1280" height="450" role="img" aria-label="Parallel agents on one project: two agents work on their own branches in their own git worktrees; when both change the same file, both panes show a shared file warning; merging into main first has the agent bring main into its branch and run the tests, then main moves forward with a fast-forward only">
+  <!-- Parallel agents in git worktrees, for the README. Sample branch and file names only. -->
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+      .text { fill: #e2e0ee; }
+      .text2 { fill: #b0abc4; }
+      .muted { fill: #857f9b; }
+      .main { stroke: #a28fff; stroke-width: 4; fill: none; stroke-linecap: round; }
+      .laneA { stroke: #85df5e; stroke-width: 3; fill: none; stroke-linecap: round; }
+      .laneB { stroke: #f1c655; stroke-width: 3; fill: none; stroke-linecap: round; }
+    </style>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1630"/>
+      <stop offset="1" stop-color="#0d0c12"/>
+    </linearGradient>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#a28fff"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#85df5e"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="450" rx="18" fill="url(#backdrop)"/>
+  <text x="40" y="52" class="sans text" font-size="24" font-weight="700">⎇ Parallel agents, one project</text>
+  <text x="40" y="80" class="sans muted" font-size="15">each agent in its own git worktree and branch · nothing is pushed</text>
+
+  <!-- main -->
+  <path class="main" d="M60 150 H1110"/>
+  <text x="60" y="132" class="mono" font-size="15" fill="#a28fff">main</text>
+  <circle cx="120" cy="150" r="7" fill="#a28fff"/>
+  <circle cx="440" cy="150" r="7" fill="#a28fff"/>
+  <!-- main after the fast-forward -->
+  <circle cx="1110" cy="150" r="9" fill="#0d0c12" stroke="#85df5e" stroke-width="3"/>
+  <text x="1110" y="124" class="sans" font-size="14" fill="#85df5e" text-anchor="middle">main moves forward</text>
+  <text x="1110" y="104" class="mono" font-size="13" fill="#85df5e" text-anchor="middle">merge --ff-only</text>
+
+  <!-- agent 1: feat/signup -->
+  <path class="laneA" d="M180 150 C 210 150, 210 240, 250 240 H900"/>
+  <circle cx="180" cy="150" r="6" fill="#a28fff"/>
+  <circle cx="330" cy="240" r="6" fill="#85df5e"/>
+  <circle cx="520" cy="240" r="6" fill="#85df5e"/>
+  <circle cx="900" cy="240" r="7" fill="#85df5e"/>
+  <rect x="320" y="254" width="208" height="30" rx="8" fill="#16231a" stroke="#2f5a2a"/>
+  <text x="336" y="274" class="sans" font-size="14" fill="#85df5e">🟢 Agent 1 · <tspan class="mono">feat/signup</tspan></text>
+
+  <!-- agent 2: feat/api -->
+  <path class="laneB" d="M260 150 C 290 150, 290 340, 330 340 H760"/>
+  <circle cx="260" cy="150" r="6" fill="#a28fff"/>
+  <circle cx="440" cy="340" r="6" fill="#f1c655"/>
+  <circle cx="620" cy="340" r="6" fill="#f1c655"/>
+  <circle cx="760" cy="340" r="6" fill="#f1c655">
+    <animate attributeName="opacity" values="1;.35;1" dur="1.2s" repeatCount="indefinite"/>
+  </circle>
+  <rect x="330" y="354" width="182" height="30" rx="8" fill="#2a2515" stroke="#5a4b22"/>
+  <text x="346" y="374" class="sans" font-size="14" fill="#f1c655">🟡 Agent 2 · <tspan class="mono">feat/api</tspan></text>
+
+  <!-- the shared file warning between the two lanes -->
+  <path d="M520 248 L620 332" stroke="#f2a86a" stroke-width="2" stroke-dasharray="5 5" fill="none">
+    <animate attributeName="stroke-dashoffset" values="20;0" dur="1s" repeatCount="indefinite"/>
+  </path>
+  <rect x="580" y="262" width="246" height="30" rx="15" fill="#3d2a17"/>
+  <text x="703" y="282" class="sans" font-size="14" fill="#f2a86a" text-anchor="middle">⚠ shared file <tspan class="mono">src/api/client.js</tspan></text>
+
+  <!-- merging agent 1 into main: two steps -->
+  <path d="M760 152 C 800 160, 800 232, 840 236" stroke="#a28fff" stroke-width="2" fill="none" stroke-dasharray="6 6" marker-end="url(#arrowViolet)"/>
+  <text x="735" y="196" class="sans text2" font-size="13.5" text-anchor="end">① the agent brings main in,</text>
+  <text x="735" y="214" class="sans text2" font-size="13.5" text-anchor="end">fixes conflicts, runs the tests</text>
+  <path d="M908 236 C 980 228, 1040 170, 1098 154" class="laneA" stroke-dasharray="7 7" marker-end="url(#arrowGreen)">
+    <animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+  <text x="1000" y="250" class="sans text2" font-size="13.5">② only a clean result moves</text>
+  <text x="1000" y="268" class="sans text2" font-size="13.5">main: never half merged</text>
+
+  <!-- footer -->
+  <text x="40" y="424" class="sans muted" font-size="14.5">The ⎇ button on a pane opens a new agent · <tspan class="text2">Merge into main</tspan> lands it · <tspan class="text2">Delete</tspan> asks first when work would be lost</text>
+</svg>
