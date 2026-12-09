@@ -73,11 +73,13 @@ async function download(url, target, onBytes) {
   fs.renameSync(partial, target);
 }
 
-// Windows' own tar (since Windows 10) opens zip files.
+// Windows' own tar (since Windows 10) opens zip files. Named by its full path: Git's GNU tar, when it comes first on
+// the PATH, cannot.
 function unzip(zipFile, intoFolder) {
   fs.mkdirSync(intoFolder, { recursive: true });
+  const tar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
   return new Promise((resolve, reject) => {
-    execFile('tar', ['-xf', zipFile, '-C', intoFolder], { windowsHide: true }, (error) => (error ? reject(error) : resolve()));
+    execFile(tar, ['-xf', zipFile, '-C', intoFolder], { windowsHide: true }, (error) => (error ? reject(error) : resolve()));
   });
 }
 
