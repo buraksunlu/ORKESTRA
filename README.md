@@ -8,13 +8,14 @@
 
 **Conduct all your Claude Code sessions from one window, and from your pocket.**
 
-A macOS app that runs several [Claude Code](https://claude.com/claude-code) sessions side by side,<br>
+A macOS and Windows app that runs several [Claude Code](https://claude.com/claude-code) sessions side by side,<br>
 shows at a glance which one is done or waiting for you, and lets you answer them from your phone,<br>
 even while your Mac sleeps and a small server of your own keeps the work going.
 
 ![Release](https://img.shields.io/github/v/release/buraksunlu/podium?color=a28fff&label=release)
 ![Homebrew](https://img.shields.io/badge/brew-install%20--cask-fbb040?logo=homebrew&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-111?logo=apple&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-x64%20beta-0078d4?logo=windows&logoColor=white)
 ![Phone](https://img.shields.io/badge/phone-iPhone%20%7C%20Android-85df5e)
 ![Claude Code](https://img.shields.io/badge/for-Claude%20Code-d97757)
 ![Languages](https://img.shields.io/badge/UI-Türkçe%20%7C%20English-5fb9ff)
@@ -24,6 +25,8 @@ even while your Mac sleeps and a small server of your own keeps the work going.
 ```bash
 brew tap buraksunlu/podium && brew trust buraksunlu/podium && brew install --cask podium
 ```
+
+<sub>On Windows: download <b>Podium-Setup.exe</b> from <a href="https://github.com/buraksunlu/podium/releases/latest">the latest release</a> (beta, see <a href="#-windows-beta">Windows</a>).</sub>
 
 </div>
 
@@ -71,6 +74,8 @@ Every session is a row that glows. You never open a terminal just to find out wh
 
 ## 📦 Install
 
+### 🍎 macOS
+
 **You need:** a Mac with Apple Silicon · [Homebrew](https://brew.sh) · the `claude` command, installed and logged in.
 
 ```bash
@@ -82,6 +87,18 @@ brew install --cask podium
 - **First launch.** Podium is signed with its own certificate but not notarized by Apple, so the first time macOS says it cannot check the app. Open **System Settings → Privacy & Security** and click **Open Anyway**. Once.
 - **Updates, like any app.** When a new version is out, the bottom bar says **⬆ New version: v0.3.0**. Click it: Homebrew installs it in the background, and Podium restarts as soon as no session is working. Conversations pick up where they left off. (`brew upgrade --cask podium` works too.)
 - **One permission worth giving.** Turn on Full Disk Access for Podium (**⚙ Settings → Permissions** shows the state and opens the right pane). Claude sessions run inside Podium, so without it macOS keeps asking whenever a session touches your Desktop, Documents or Photos.
+
+### 🪟 Windows (beta)
+
+**You need:** Windows 10 or 11 (x64) · [Git for Windows](https://git-scm.com/download/win) · the `claude` command, installed and logged in. Claude Code itself needs Git for Windows, so if `claude` runs, you have it.
+
+1. Download **`Podium-Setup-x.y.z.exe`** from [the latest release](https://github.com/buraksunlu/podium/releases/latest) and run it. It installs for your user only; no administrator rights.
+2. **First launch.** The installer is not signed yet, so Windows says **"Windows protected your PC"**. Click **More info → Run anyway**. Once.
+3. **Updates.** When a new version is out, the bottom bar says so. Click it: the new version downloads in the background and installs as soon as no session is working, then Podium opens again.
+
+> **The Windows build is new.** It runs the same code as the Mac, and its tests pass on Windows, but it has not been tried on many real machines yet. If something does not work, please [open an issue](https://github.com/buraksunlu/podium/issues): it helps a lot.
+
+On Windows, shortcuts use **Ctrl+Shift** where the Mac uses **⌘** (⌘N → Ctrl+Shift+N, ⌘⇧D → Ctrl+Alt+Shift+D), so plain Ctrl+C and the other Ctrl keys stay with Claude in the terminal. Digits stay on Ctrl (Ctrl+1 … Ctrl+9). Voice messages download what they need from **⚙ Settings → Phone**. Your data lives in `%APPDATA%\Podium`.
 
 <details>
 <summary><b>Coming from Orkestra?</b></summary>
@@ -416,7 +433,7 @@ Run several agents on one project, each in its own git worktree and branch.
 
 <br>
 
-- **Voice input.** The mic button on a pane's bar, or <kbd>⌘⇧R</kbd> for the focused pane, records; press again and the text is typed into that session's prompt without Enter, so you can read and correct it first. <kbd>Esc</kbd> drops the recording. While recording, four bars on the button show how loud the mic hears you, its tooltip names the mic in use, and a mic that hears nothing at all is reported. It needs `brew install whisper-cpp` and a whisper model in `~/Library/Application Support/Orkestra/whisper/`. The model is told the names of your sessions and words like *commit*, *push* or *deploy*, so they come out right. The audio never leaves the Mac.
+- **Voice input.** The mic button on a pane's bar, or <kbd>⌘⇧R</kbd> for the focused pane, records; press again and the text is typed into that session's prompt without Enter, so you can read and correct it first. <kbd>Esc</kbd> drops the recording. While recording, four bars on the button show how loud the mic hears you, its tooltip names the mic in use, and a mic that hears nothing at all is reported. On the Mac it needs `brew install whisper-cpp`; the whisper model (and on Windows whisper itself) downloads from **⚙ Settings → Phone → What voice needs**, after it tells you what and how big. The model is told the names of your sessions and words like *commit*, *push* or *deploy*, so they come out right. The audio never leaves the Mac.
 - **Permissions (⚙ Settings → Permissions).** Shows whether Podium has Full Disk Access and the microphone, and opens the right System Settings pane. Claude sessions run inside Podium, so with Full Disk Access macOS stops asking about the Desktop, Documents and Photos every time a session looks there.
 - **Updates (⚙ Settings → Update).** A Homebrew install checks GitHub Releases a few times a day; a build from source watches its source folder. Either way the bottom bar says when there is something new, and **Update** installs it in the background and restarts once no session is working or asking. Every release is signed with the same certificate, so macOS keeps the permissions you gave.
 
@@ -425,6 +442,8 @@ Run several agents on one project, each in its own git worktree and branch.
 ---
 
 ## ⌨️ Shortcuts
+
+On Windows read **Ctrl+Shift** for ⌘ and **Ctrl+Alt+Shift** for ⌘⇧; ⌘ with a digit, comma, plus or minus is plain **Ctrl** ([why](#-windows-beta)).
 
 <table>
 <tr>
