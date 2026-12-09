@@ -1,7 +1,8 @@
 'use strict';
 // Publishes a new Podium version: `npm run release -- 0.3.0`. Sets the version, commits and tags it, pushes,
 // waits for .github/workflows/release.yml to build and publish the zip, then points the Homebrew cask in the
-// homebrew-podium repository at it, so `brew upgrade` and the app's own Update button find it.
+// homebrew-podium repository at it, so `brew upgrade` and the app's own Update button find it. Last it waits for
+// the Windows installer, which the same workflow adds to the release a little later.
 // Needs a clean main branch and the gh command, logged in.
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -76,6 +77,18 @@ function updateCask(repository, version, checksum) {
   console.log(`release: ${tap} now installs ${version}`);
 }
 
+// The Windows installer and latest.yml (what the Windows app's updater reads), once the workflow has added them.
+function waitForWindowsInstaller(repository, version) {
+  const wanted = [`Podium-Setup-${version}.exe`, 'latest.yml'];
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < WAIT_LIMIT_MS) {
+    const names = run('gh', ['release', 'view', `v${version}`, '--repo', repository, '--json', 'assets', '--jq', '.assets[].name']).split('\n');
+    if (wanted.every((name) => names.includes(name))) return console.log(`release: Windows installer ${wanted[0]} is on the release`);
+    execFileSync('sleep', [String(WAIT_STEP_MS / 1000)]);
+  }
+  return fail(`no Windows installer after ${WAIT_LIMIT_MS / 60000} minutes: see the Actions tab`);
+}
+
 function main() {
   const version = process.argv[2];
   checkReady(version);
@@ -84,6 +97,7 @@ function main() {
   setVersion(version);
   tagAndPush(version);
   updateCask(repository, version, waitForChecksum(repository, version));
+  waitForWindowsInstaller(repository, version);
 }
 
 main();

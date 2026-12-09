@@ -1,18 +1,22 @@
 # Builds, signs and publishes Podium when a version tag (v0.2.0) is pushed: the app as a zip on GitHub Releases,
 # with its SHA-256 next to it, which the Homebrew cask (homebrew-podium) points at. build/release.js pushes the
-# tag and then updates the cask. The signing certificate is Podium's own (self-signed, no personal details),
+# tag and then updates the cask. A second job then adds the Windows installer and latest.yml (which the Windows
+# app's updater reads) to the same release. Run by hand (workflow_dispatch), only the Windows installer is built,
+# kept as the run's artifact: a check that it builds, with nothing published. The signing certificate is Podium's own (self-signed, no personal details),
 # kept in the repository's secrets; the same one every release, so macOS keeps the app's privacy grants.
 name: Release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   release:
+    if: github.event_name == 'push'
     runs-on: macos-latest # Apple Silicon, like the app; GitHub retires the numbered images over time
     steps:
       - uses: actions/checkout@v4
@@ -66,3 +70,50 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" Podium-*-arm64.zip Podium-*-arm64.zip.sha256 --title "Podium $GITHUB_REF_NAME" --generate-notes --verify-tag
+
+  windows:
+    needs: release
+    # Runs after the Mac job made the release; by hand, on its own.
+    if: always() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: The tag matches package.json
+        if: github.event_name == 'push'
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then echo "tag $GITHUB_REF_NAME but package.json says $VERSION"; exit 1; fi
+
+      - run: npm ci
+
+      - run: npm test
+
+      # Not signed: Windows shows "Windows protected your PC" on first launch (README: More info → Run anyway).
+      - name: Build the installer
+        env:
+          ORKESTRA_RELEASE: '1'
+        run: npm run dist:win
+
+      - name: Publish
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/Podium-Setup-*.exe dist/Podium-Setup-*.exe.blockmap dist/latest.yml
+
+      - name: Keep the installer (run by hand)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: podium-windows
+          path: |
+            dist/Podium-Setup-*.exe
+            dist/latest.yml
