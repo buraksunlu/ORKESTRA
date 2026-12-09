@@ -127,7 +127,7 @@ jobs:
           $env:ORKESTRA_SNAPSHOT_DELAY = '30000'
           $env:ORKESTRA_SNAPSHOT_JS_AT = '8000'
           $homeFolder = $env:USERPROFILE -replace '\\', '/'
-          $env:ORKESTRA_SNAPSHOT_JS = "ork.call('newSession', { cwd: '$homeFolder' }).then((id) => show(id))"
+          $env:ORKESTRA_SNAPSHOT_JS = "ork.call('newSession', { cwd: '$homeFolder' }).then((id) => { pendingShow = id; })"
           $app = Start-Process -FilePath $exe.FullName -PassThru
           for ($i = 0; $i -lt 90 -and -not (Test-Path $env:ORKESTRA_SNAPSHOT); $i++) { Start-Sleep 1 }
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
