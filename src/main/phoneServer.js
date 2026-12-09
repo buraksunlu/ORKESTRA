@@ -1,5 +1,5 @@
 'use strict';
-// The phone's door into Orkestra: a small web server that serves the phone app and lets it call the same
+// The phone's door into Podium: a small web server that serves the phone app and lets it call the same
 // functions as the window. It has no Electron in it, so the same file can run on its own on a server later.
 //
 // Routes:
@@ -117,7 +117,7 @@ function readBody(request) {
 // URL prefix → folder of files to serve, snapshot: () => the session list sent on every new stream.
 function createPhoneServer({ token, calls, allowedCalls, staticFolders, snapshot }) {
   const streams = new Set();
-  // The streams of an Orkestra server following this Mac (server/macLink.js): it sends the phone this Mac's notices.
+  // The streams of a Podium server following this Mac (server/macLink.js): it sends the phone this Mac's notices.
   const followers = new Set();
   // The address each following server gave (X-Orkestra-Server), so the phone app here can point to it.
   const serverUrls = new Map();
@@ -196,7 +196,7 @@ function createPhoneServer({ token, calls, allowedCalls, staticFolders, snapshot
     broadcast(channel, data) {
       for (const stream of streams) writeEvent(stream, channel, data);
     },
-    // The address of an Orkestra server following this Mac, or null.
+    // The address of a Podium server following this Mac, or null.
     serverUrl() {
       const urls = [...serverUrls.values()];
       return urls.length ? urls[urls.length - 1] : null;

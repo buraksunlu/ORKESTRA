@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- What the phone app shows instead of a white page when Orkestra cannot be reached: the service worker (sw.js)
+<!-- What the phone app shows instead of a white page when Podium cannot be reached: the service worker (sw.js)
      keeps this page and serves it when opening the app fails. Self-contained, as nothing else may load. -->
 <html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d0c12">
-  <title>Orkestra</title>
+  <title>Podium</title>
   <style>
     html, body { margin: 0; height: 100%; background: #0d0c12; color: #e2e0ee; font: 15px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
     main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 28px calc(32px + env(safe-area-inset-bottom)); text-align: center; }
@@ -36,10 +36,10 @@
       </svg>
     </div>
     <h1 id="title">Bağlantı yok</h1>
-    <p class="lead" id="lead">Orkestra'ya şu an ulaşılamıyor.</p>
+    <p class="lead" id="lead">Podium'a şu an ulaşılamıyor.</p>
     <ul>
       <li><span class="dot"></span><span id="check-tailscale"><b>Tailscale</b> bu telefonda açık mı?</span></li>
-      <li><span class="dot"></span><span id="check-host"><b>Orkestra</b> Mac'te ya da sunucuda çalışıyor mu?</span></li>
+      <li><span class="dot"></span><span id="check-host"><b>Podium</b> Mac'te ya da sunucuda çalışıyor mu?</span></li>
     </ul>
     <button id="reload" type="button">↻ Yenile</button>
     <a class="server" id="server" target="_blank" rel="noopener">Sunucu uygulamasını aç</a>
@@ -47,12 +47,12 @@
   </main>
   <script>
     'use strict';
-    // English unless the phone is in Turkish, as the app itself does before it hears from Orkestra.
+    // English unless the phone is in Turkish, as the app itself does before it hears from Podium.
     const ENGLISH = {
       title: 'No connection',
-      lead: 'Orkestra cannot be reached right now.',
+      lead: 'Podium cannot be reached right now.',
       'check-tailscale': 'Is <b>Tailscale</b> running on this phone?',
-      'check-host': 'Is <b>Orkestra</b> running on the Mac or the server?',
+      'check-host': 'Is <b>Podium</b> running on the Mac or the server?',
       reload: '↻ Reload',
       server: 'Open the server app',
       retry: 'Trying again by itself…',
@@ -75,7 +75,7 @@
       server.style.display = 'block';
     }
 
-    // Asks quietly every few seconds; once Orkestra answers again, the app opens by itself.
+    // Asks quietly every few seconds; once Podium answers again, the app opens by itself.
     setInterval(async () => {
       try {
         const response = await fetch('/manifest.webmanifest', { cache: 'no-store' });

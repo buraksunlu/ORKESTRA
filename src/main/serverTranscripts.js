@@ -1,5 +1,5 @@
 'use strict';
-// Brings the conversation records of an Orkestra server (a VPS, src/server) to this Mac, so the second-brain notes
+// Brings the conversation records of a Podium server (a VPS, src/server) to this Mac, so the second-brain notes
 // ("🧠 Günü kaydet", brainExport.js) cover the work done there too. The vault stays on the Mac only. The records
 // are copied into <data>/server-transcripts/<folder>/<id>.jsonl, the same layout as ~/.claude/projects, and grow
 // by only the bytes the Mac lacks. The server's address and its phone token are in <data>/server.json:

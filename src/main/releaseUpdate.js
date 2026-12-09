@@ -1,5 +1,5 @@
 'use strict';
-// Updates for an Orkestra installed with Homebrew (`brew install --cask …/orkestra/orkestra`): asks GitHub for the
+// Updates for a Podium installed with Homebrew (`brew install --cask …/orkestra/orkestra`): asks GitHub for the
 // latest release, and installs it with `brew upgrade --cask orkestra`. An app built from its source folder updates
 // from there instead (appUpdate.js). No Electron in here.
 const { execFile } = require('child_process');
@@ -32,7 +32,7 @@ function isNewer(candidate, current) {
 async function latestRelease(repository) {
   try {
     const response = await fetch(`https://api.github.com/repos/${repository}/releases/latest`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Orkestra' },
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Podium' },
       signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
     });
     if (!response.ok) return null;

@@ -201,7 +201,7 @@ function showUnpaired() {
   const screen = $('#list-screen');
   screen.textContent = '';
   const box = el('div', 'unpaired');
-  box.append(el('div', 'unpaired-title', translate('Bu telefon eşleşmemiş')), el('div', 'unpaired-help', translate("Mac'te Orkestra → Ayarlar → Telefon'daki QR kodunu bu telefonun kamerasıyla okut.")));
+  box.append(el('div', 'unpaired-title', translate('Bu telefon eşleşmemiş')), el('div', 'unpaired-help', translate("Mac'te Podium → Ayarlar → Telefon'daki QR kodunu bu telefonun kamerasıyla okut.")));
   screen.appendChild(box);
 }
 

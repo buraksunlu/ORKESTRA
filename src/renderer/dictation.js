@@ -43,7 +43,7 @@ async function startDictation(id) {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: DICTATION_AUDIO });
   } catch {
-    return toast(translate('Mikrofon izni yok: Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon → Orkestra.'), 6000);
+    return toast(translate('Mikrofon izni yok: Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon → Podium.'), 6000);
   }
   const track = stream.getAudioTracks()[0];
   Object.assign(dictation, { sessionId: id, stream, startedAt: Date.now(), level: 0, heardAny: false, warned: false, micName: track ? track.label : '' });

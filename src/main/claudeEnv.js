@@ -39,12 +39,12 @@ function findClaude(PATH) {
 // Runs for the status line and for every hook. Copies Claude Code's JSON into the inbox and prints nothing,
 // so the terminal shows no status line and the hooks never change Claude's behaviour. Two deliberate exceptions,
 // both context Claude Code adds to the conversation:
-// - when a new conversation starts (startup, /clear), the project summary Orkestra prepared in the file
+// - when a new conversation starts (startup, /clear), the project summary Podium prepared in the file
 //   ORKESTRA_CONTEXT names (sessionContext.js); resume and compact get nothing, their conversation has it;
 // - with a typed message, what other sessions on the same project finished since the last one, from the file
 //   ORKESTRA_SHARED names (sharedLog.js). The file is taken away as it is printed, so each line comes once.
 const HOOK_SCRIPT = `#!/bin/bash
-# Orkestra: forwards Claude Code status line and hook JSON to the app. Prints nothing (except a new
+# Podium: forwards Claude Code status line and hook JSON to the app. Prints nothing (except a new
 # conversation's project summary and other sessions' finished turns), always exits 0.
 kind="$1"
 if [ -z "$ORKESTRA_SESSION" ] || [ -z "$ORKESTRA_INBOX" ] || [ ! -d "$ORKESTRA_INBOX" ]; then
@@ -73,7 +73,7 @@ function buildSettings(hookPath) {
   const cmd = (kind) => ({ type: 'command', command: `${q(hookPath)} ${kind}` });
   return {
     statusLine: { type: 'command', command: `${q(hookPath)} status`, padding: 0, refreshInterval: 15 },
-    // Orkestra tells the user itself (Mac notifications, and pushes to the phone app: webPush.js), so the
+    // Podium tells the user itself (Mac notifications, and pushes to the phone app: webPush.js), so the
     // sessions it starts do not also push through Claude Code's own mobile notifications. Claude Code started
     // in another terminal keeps the user's own settings.
     taskCompleteNotifEnabled: false,

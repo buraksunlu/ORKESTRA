@@ -1,5 +1,5 @@
 'use strict';
-// The server's link to the Mac's Orkestra, so one phone app shows both. The server follows the Mac's session list
+// The server's link to the Mac's Podium, so one phone app shows both. The server follows the Mac's session list
 // (the /events stream of the Mac's phone server, over Tailscale) and passes on the phone's calls for the Mac's
 // sessions. The Mac's address and its phone token are in <data>/mac.json: { "url": "https://<mac>.ts.net",
 // "token": "…" }, readable by the user only. While the Mac is closed or asleep the link says so and tries again

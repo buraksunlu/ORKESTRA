@@ -1,5 +1,5 @@
 'use strict';
-// /clear sent by Orkestra (the 🧹 buttons, a queued job's "before" step): the session must come back from busy.
+// /clear sent by Podium (the 🧹 buttons, a queued job's "before" step): the session must come back from busy.
 const test = require('node:test');
 const assert = require('node:assert');
 
@@ -14,7 +14,7 @@ function managerWith(id) {
   return { m, s };
 }
 
-test('a /clear typed by Orkestra settles once Claude reports the new conversation (no Stop comes)', () => {
+test('a /clear typed by Podium settles once Claude reports the new conversation (no Stop comes)', () => {
   const { m, s } = managerWith('t2');
   s.alive = true;
   s.pty = { write() {} };

@@ -85,7 +85,7 @@ test('the small model is used only when the large one is missing', () => {
 test('the prompt holds the vocabulary and each session name once', () => {
   const { vocabularyPrompt } = require('../src/main/voice');
   const prompt = vocabularyPrompt(['Weekboard', 'Weekboard', 'Orkestra', '', 'Crown-The-Pawn']);
-  assert.match(prompt, /^Claude, Orkestra, commit/);
+  assert.match(prompt, /^Claude, Podium, Orkestra, commit/);
   assert.equal(prompt.split('Weekboard').length, 2);
   assert.equal(prompt.split('Orkestra').length, 2);
   assert.match(prompt, /Crown-The-Pawn\.$/);

@@ -28,7 +28,7 @@ const SETTINGS = [
   {
     section: 'phone',
     label: () => translate('Telefondan kontrol'),
-    help: () => translate('Oturumları telefondan izle, prompt yaz, modeli değiştir, izinleri cevapla. Mac açık ve uyanık olmalı. Orkestra yalnız bu Mac içinde dinler; telefon ona Tailscale ile, kendi özel ağın üzerinden ulaşır.'),
+    help: () => translate('Oturumları telefondan izle, prompt yaz, modeli değiştir, izinleri cevapla. Mac açık ve uyanık olmalı. Podium yalnız bu Mac içinde dinler; telefon ona Tailscale ile, kendi özel ağın üzerinden ulaşır.'),
     kind: 'toggle',
     read: () => !!S.prefs.phone,
     write: async (value) => {
@@ -65,7 +65,7 @@ const SETTINGS = [
   {
     section: 'permissions',
     label: () => translate('Tam Disk Erişimi'),
-    help: () => translate('Claude oturumları Orkestra’nın içinde çalıştığı için macOS, bir oturum Masaüstü, Belgeler ya da Fotoğraflar’a her dokunduğunda Orkestra adına sorar. Tam Disk Erişimi açıkken bu sorular hiç gelmez. macOS bunu yalnız Sistem Ayarları’ndan açtırır: listede Orkestra’yı aç, sorarsa Orkestra’yı yeniden başlat.'),
+    help: () => translate('Claude oturumları Podium’un içinde çalıştığı için macOS, bir oturum Masaüstü, Belgeler ya da Fotoğraflar’a her dokunduğunda Podium adına sorar. Tam Disk Erişimi açıkken bu sorular hiç gelmez. macOS bunu yalnız Sistem Ayarları’ndan açtırır: listede Podium’u aç, sorarsa Podium’u yeniden başlat.'),
     kind: 'permission',
     permission: 'fullDisk',
   },
@@ -78,7 +78,7 @@ const SETTINGS = [
   },
   {
     section: 'update',
-    label: () => translate('Orkestra güncellemesi'),
+    label: () => translate('Podium güncellemesi'),
     help: () => translate('Yeni sürüm çıkınca (Homebrew ile kurulduysa) ya da kaynak klasörde yeni commit olunca alt barda haber verir. Güncelle, yenisini kurar ve hiçbir oturum çalışmıyorken yeniden başlatır.'),
     kind: 'update',
   },
@@ -139,7 +139,7 @@ const SETTINGS = [
   {
     section: 'brain',
     label: () => translate('Yeni ikinci beyin kur'),
-    help: () => translate('Boş bir ikinci beyin (kasa) kurar: klasörler, not kuralları, akşam turu, ajanlar ve betikler. Not başlıkları Orkestra\'nın dilinde olur. Kurulunca aşağıdaki üç klasör ayarı kendiliğinden dolar.'),
+    help: () => translate('Boş bir ikinci beyin (kasa) kurar: klasörler, not kuralları, akşam turu, ajanlar ve betikler. Not başlıkları Podium\'un dilinde olur. Kurulunca aşağıdaki üç klasör ayarı kendiliğinden dolar.'),
     kind: 'setup',
   },
   {
@@ -188,7 +188,7 @@ const SETTINGS = [
   {
     section: 'general',
     label: () => translate('Aynı projedeki oturumlar birbirini görsün'),
-    help: () => translate('Bir oturum işini bitirince, aynı projede açık diğer oturumlar bunu bir sonraki mesajlarıyla öğrenir (en fazla 5 satır). Kayıt Orkestra\'nın kendi klasöründe tutulur, 2 günde silinir.'),
+    help: () => translate('Bir oturum işini bitirince, aynı projede açık diğer oturumlar bunu bir sonraki mesajlarıyla öğrenir (en fazla 5 satır). Kayıt Podium\'un kendi klasöründe tutulur, 2 günde silinir.'),
     kind: 'toggle',
     read: () => S.prefs.sharedLog !== false,
     write: (value) => ork.call('setPref', 'sharedLog', value),

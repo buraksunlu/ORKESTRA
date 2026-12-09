@@ -1,5 +1,5 @@
 'use strict';
-// Esc while Claude works: Claude Code stops the turn without a Stop hook, so Orkestra reads the conversation
+// Esc while Claude works: Claude Code stops the turn without a Stop hook, so Podium reads the conversation
 // record to see it, and the session must come back from busy (or /compact and /clear wait forever).
 const test = require('node:test');
 const assert = require('node:assert');

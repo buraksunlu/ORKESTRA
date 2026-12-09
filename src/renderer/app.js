@@ -1340,7 +1340,7 @@ function updateAction() {
 
 function confirmAndInstallUpdate(update) {
   if (update.kind === 'release') return confirmReleaseUpdate(update);
-  let question = translate('Orkestra kaynak klasörden yeniden kurulsun mu? Kurulum arka planda sürer. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.');
+  let question = translate('Podium kaynak klasörden yeniden kurulsun mu? Kurulum arka planda sürer. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.');
   if (update.uncommitted) question += '\n\n' + translate('Dikkat: kaynakta commit\'lenmemiş {count} dosya var; onlar da kuruluma girer.', { count: update.uncommitted });
   if (window.confirm(question)) ork.call('installAppUpdate');
 }
@@ -1350,12 +1350,12 @@ function confirmReleaseUpdate(update) {
     if (window.confirm(translate('Bu kopya Homebrew ile kurulmamış. v{version} sürüm sayfası açılsın mı?', { version: update.version }))) ork.call('installAppUpdate');
     return;
   }
-  const question = translate('Orkestra v{version} kurulsun mu? Homebrew ile arka planda iner. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.', { version: update.version });
+  const question = translate('Podium v{version} kurulsun mu? Homebrew ile arka planda iner. Bitince, hiçbir oturum çalışmıyorken uygulama yeniden başlar; konuşmalar kaldığı yerden devam eder.', { version: update.version });
   if (window.confirm(question)) ork.call('installAppUpdate');
 }
 
 function confirmRestartForUpdate() {
-  if (window.confirm(translate('Orkestra yeni sürümle şimdi yeniden başlatılsın mı?'))) ork.call('restartForUpdate');
+  if (window.confirm(translate('Podium yeni sürümle şimdi yeniden başlatılsın mı?'))) ork.call('restartForUpdate');
 }
 
 function retryFailedUpdate() {

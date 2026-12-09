@@ -58,7 +58,7 @@ function landingCheck({ dirty, merging, mainIsAncestor, mainFolderBranch, mainBr
   return { ok: true };
 }
 
-// What the agent in the worktree is asked to do before ORKESTRA lands its branch.
+// What the agent in the worktree is asked to do before Podium lands its branch.
 function LAND_PROMPT(mainBranch) {
   return [
     translate('Bu worktree\'deki işini ana dala hazırla:'),

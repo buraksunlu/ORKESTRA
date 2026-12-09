@@ -1,5 +1,5 @@
 'use strict';
-// Starting the vault's evening round from Orkestra (eveningRound.js), with a fake round_marker.py and a fake
+// Starting the vault's evening round from Podium (eveningRound.js), with a fake round_marker.py and a fake
 // claude: the vault's script decides, two rounds never overlap, and a broken round is marked failed.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -70,7 +70,7 @@ test('the 5-hour limit blocks a round past 85%, unless its window has already re
   assert.equal(limitTooHigh(null, now), false);
 });
 
-test('the round runs on Sonnet with narrow tools and without Orkestra settings (no hooks inside it)', () => {
+test('the round runs on Sonnet with narrow tools and without Podium settings (no hooks inside it)', () => {
   const args = roundArgs();
   assert.deepEqual(args.slice(0, 2), ['-p', 'Run the evening round per 90-AI/skills/scheduled-run.md, runner=orkestra']);
   assert.equal(args[args.indexOf('--model') + 1], 'sonnet');
@@ -80,7 +80,7 @@ test('the round runs on Sonnet with narrow tools and without Orkestra settings (
   assert.match(args[args.length - 1], /Bash\(python3:\*\),Bash\(git:\*\),Bash\(mv -n:\*\)/);
 });
 
-test('not due (the script exits 1): no round starts, and Orkestra never calls start itself', async () => {
+test('not due (the script exits 1): no round starts, and Podium never calls start itself', async () => {
   const setup = fakeVault({ due: 1 });
   const round = checks(setup);
   assert.equal(await round.check(), 'not-due');

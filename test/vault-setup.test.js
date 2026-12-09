@@ -1,5 +1,5 @@
 'use strict';
-// Setting up a new second-brain vault (vaultSetup.js): what lands in it for each language, that Orkestra can
+// Setting up a new second-brain vault (vaultSetup.js): what lands in it for each language, that Podium can
 // read what the template writes, and the optional link into ~/.claude (a temporary folder here).
 const test = require('node:test');
 const assert = require('node:assert');
@@ -94,7 +94,7 @@ test('without the link nothing is written to the Claude folder', () => {
   assert.deepEqual(fs.readdirSync(claudeDir), []);
 });
 
-test("Orkestra reads an English vault's day notes, questions and session notes", () => {
+test("Podium reads an English vault's day notes, questions and session notes", () => {
   const { vault, inbox } = setupVault({ place: place(), language: 'en' });
   const words = WORDS.en;
   const dayNote = `## ${words.AI_SESSIONS}\n- [[Alpha – ${words.PROJECT_NOTE}]] – work\n\n## ${words.DAY_SUMMARY}\n- Alpha: shipped\n\n## ${words.TOMORROW}\n- test it\n\n## ${words.SYSTEM_NOTES}\n- news\n`;

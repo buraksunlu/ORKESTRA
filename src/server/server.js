@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Orkestra without a window, for a server (a VPS) that keeps working while the Mac is off. The same sessions
+// Podium without a window, for a server (a VPS) that keeps working while the Mac is off. The same sessions
 // (sessions.js), hooks (claudeEnv.js, inbox.js), phone app (phoneServer.js, phoneCalls.js) and phone notifications
 // (phonePush.js) as the window app, plus the two jobs the window does there: sending queued jobs (queueRunner.js)
 // and checking the permission dialog before Allow / Deny (screenWatch.js).

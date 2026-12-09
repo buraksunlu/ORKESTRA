@@ -140,7 +140,7 @@ function worktreeActions(popup, view, item) {
 async function landWorktree(item) {
   const result = item.sessionId ? await ork.call('landWorktree', item.sessionId) : await ork.call('landWorktreePath', item.path);
   if (!result.ok) return toast(result.reason || translate('Ana dala alınamadı.'), 5000);
-  toast(translate('⏳ Ajan ana dalı kendi dalına alıyor; bitince ORKESTRA ana dala ekleyecek.'), 5000);
+  toast(translate('⏳ Ajan ana dalı kendi dalına alıyor; bitince Podium ana dala ekleyecek.'), 5000);
 }
 
 // Safe removal first; when git refuses (unlanded or uncommitted work), ask before forcing it.

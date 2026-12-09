@@ -47,7 +47,9 @@ function currentLanguage() {
   return I18n.resolveLanguage(pref('language'), app.getPreferredSystemLanguages());
 }
 
-app.setName('Orkestra');
+app.setName('Podium');
+// The data folder keeps the app's first name: sessions, settings and the phone's pairing stay where they were.
+app.setPath('userData', path.join(app.getPath('appData'), 'Orkestra'));
 // Development aid (ORKESTRA_SNAPSHOT): keep painting while the test window sits behind other windows.
 if (process.env.ORKESTRA_SNAPSHOT) {
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
@@ -84,7 +86,7 @@ function createWindow() {
     y: b.y,
     minWidth: 900,
     minHeight: 500,
-    title: 'Orkestra',
+    title: 'Podium',
     backgroundColor: windowBackground(pref('theme')), // the theme's --bg, so the window opens in the same color
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 14, y: 14 },
@@ -332,7 +334,7 @@ function writeBrainState(progress) {
   fs.writeFileSync(BRAIN_STATE_FILE, JSON.stringify(progress));
 }
 
-// Where the conversation records of an Orkestra server (a VPS) are copied, to be saved into notes like the Mac's own.
+// Where the conversation records of a Podium server (a VPS) are copied, to be saved into notes like the Mac's own.
 const SERVER_TRANSCRIPTS = path.join(DATA, 'server-transcripts');
 const SERVER_SAVE_EVERY_MS = 2 * 60 * 60 * 1000;
 
@@ -562,7 +564,7 @@ function trayMenu() {
     { label: translate('Claude çalışırken uykuyu engelle'), type: 'checkbox', checked: pref('keepAwake'), click: (m) => calls.setPref('keepAwake', m.checked) },
     { label: translate('Limit dolunca sıfırlanınca devam et'), type: 'checkbox', checked: pref('autoResume'), click: (m) => calls.setPref('autoResume', m.checked) },
     { type: 'separator' },
-    { label: translate('Orkestra’yı göster'), click: showWindow },
+    { label: translate('Podium’u göster'), click: showWindow },
     {
       label: translate('Yeni oturum…'),
       click: () => {
@@ -582,7 +584,7 @@ function setupTray() {
   if (img.isEmpty()) return;
   img.setTemplateImage(true);
   tray = new Tray(img);
-  tray.setToolTip('Orkestra');
+  tray.setToolTip('Podium');
   tray.on('click', () => tray.popUpContextMenu(trayMenu()));
   tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
   updateTray();
@@ -643,7 +645,7 @@ function waitingBody(s) {
   return asking || s.askMsg || translate('Claude izin ya da cevap bekliyor');
 }
 
-// A notification for the phone. While an Orkestra server follows this Mac it sends it, from the one app the phone
+// A notification for the phone. While a Podium server follows this Mac it sends it, from the one app the phone
 // opens for both, so it comes once; otherwise it goes from here.
 function pushToPhone(message, options) {
   if (phone && phone.tellFollowers('notice', { message, options })) return;
@@ -1241,8 +1243,8 @@ function menu() {
   }
   const template = [
     {
-      label: 'Orkestra',
-      submenu: [{ role: 'about', label: translate('Orkestra hakkında') }, { type: 'separator' }, { label: translate('Ayarlar…'), accelerator: 'CmdOrCtrl+,', click: cmd('settings') }, { type: 'separator' }, { role: 'hide', label: translate('Gizle') }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit', label: translate('Çık') }],
+      label: 'Podium',
+      submenu: [{ role: 'about', label: translate('Podium hakkında') }, { type: 'separator' }, { label: translate('Ayarlar…'), accelerator: 'CmdOrCtrl+,', click: cmd('settings') }, { type: 'separator' }, { role: 'hide', label: translate('Gizle') }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit', label: translate('Çık') }],
     },
     {
       label: translate('Oturum'),

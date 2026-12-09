@@ -1,6 +1,6 @@
 'use strict';
-// Settings → Permissions: which macOS privacy permissions Orkestra holds, and the way to the System Settings pane
-// for each. Claude Code sessions run under Orkestra, so macOS asks Orkestra each time one of them touches the
+// Settings → Permissions: which macOS privacy permissions Podium holds, and the way to the System Settings pane
+// for each. Claude Code sessions run under Podium, so macOS asks Podium each time one of them touches the
 // Desktop, Documents or Photos; Full Disk Access answers all of those at once. macOS lets only the user turn it
 // on, in System Settings, so here it is read and the pane is opened, never changed.
 const fs = require('fs');

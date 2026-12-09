@@ -1,5 +1,5 @@
 'use strict';
-// Tells whether the installed Orkestra is behind its source folder, and rebuilds it from there.
+// Tells whether the installed Podium is behind its source folder, and rebuilds it from there.
 // `npm run dist` writes src/build-info.json (build/write-build-info.js): the source folder and the commit the
 // app was built from. Only an app built that way knows where its source is.
 const { execFile, spawn } = require('child_process');

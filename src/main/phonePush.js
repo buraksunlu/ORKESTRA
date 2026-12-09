@@ -26,7 +26,7 @@ function createPhonePush(dataDir, isOn, onPhonesChange = () => {}) {
     const others = webPush.loadSubscriptions(phonesFile).filter((saved) => saved.endpoint !== clean.endpoint);
     savePhones([...others, clean]);
     if (!greet) return { ok: true };
-    const result = await webPush.sendPush(clean, { title: 'Orkestra', body: translate('Bildirimler açık: bir oturum bitince ya da seni beklediğinde haber vereceğim.'), url: '/' }, currentKeys());
+    const result = await webPush.sendPush(clean, { title: 'Podium', body: translate('Bildirimler açık: bir oturum bitince ya da seni beklediğinde haber vereceğim.'), url: '/' }, currentKeys());
     if (result.ok) return { ok: true };
     return { ok: false, reason: translate('Deneme bildirimi gönderilemedi: {error}', { error: result.error || 'gone' }) };
   }

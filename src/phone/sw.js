@@ -1,11 +1,11 @@
 'use strict';
 // The phone app's service worker: shows the notifications the Mac pushes (main.js pushToPhones → webPush.js) and
 // opens the session's chat when one is tapped. It keeps one page, offline.html, and shows it when opening the app
-// fails, instead of a white page; everything else goes to Orkestra as it is, as the app needs it live.
+// fails, instead of a white page; everything else goes to Podium as it is, as the app needs it live.
 
 const OFFLINE_CACHE = 'orkestra-offline-2'; // a new name when offline.html changes: the worker updates and keeps the new page
 const OFFLINE_PAGE = '/offline.html';
-// What Tailscale answers when it is on but nothing listens behind it: Orkestra closed on the Mac, or the server down.
+// What Tailscale answers when it is on but nothing listens behind it: Podium closed on the Mac, or the server down.
 const NOBODY_THERE = [502, 503, 504];
 
 self.addEventListener('install', (event) => {
@@ -39,7 +39,7 @@ async function pageOrOffline(request) {
 self.addEventListener('push', (event) => {
   const message = readMessage(event);
   const options = { body: message.body || '', tag: message.tag, icon: '/icon.png', data: { url: message.url || '/' } };
-  event.waitUntil(self.registration.showNotification(message.title || 'Orkestra', options));
+  event.waitUntil(self.registration.showNotification(message.title || 'Podium', options));
 });
 
 function readMessage(event) {

@@ -1,6 +1,6 @@
 'use strict';
 // Sets up a new second-brain vault from vaultTemplate/: the folders, rules, skills, agents and scripts that
-// Orkestra's notes, evening round, Today card and session summaries expect, with nobody's own notes in it.
+// Podium's notes, evening round, Today card and session summaries expect, with nobody's own notes in it.
 // Note headings follow the chosen language (vaultTemplate/words.json). It can also link the vault's "for
 // Claude" page into the user's global ~/.claude/CLAUDE.md, so every Claude Code session loads it.
 const fs = require('fs');

@@ -1,7 +1,7 @@
 'use strict';
-// Starts the second-brain vault's evening round from Orkestra, for the days the vault's own scheduled task
+// Starts the second-brain vault's evening round from Podium, for the days the vault's own scheduled task
 // misses. The vault's round_marker.py decides whether a round is due; the round records its own start and
-// finish. Orkestra only marks a round "failed" when its `claude -p` broke and left the marker on "running".
+// finish. Podium only marks a round "failed" when its `claude -p` broke and left the marker on "running".
 // It also starts the vault's weekly check (/kontrol) when the vault's kontrol_marker.py says it is due. Both share
 // one slot: they edit the same project notes, so only one of them runs at a time, and the daily round goes first.
 const fs = require('fs');
@@ -37,7 +37,7 @@ function markerScript(vault) {
   return path.join(vault, '90-AI', 'scripts', 'round_marker.py');
 }
 
-// Only vaults that have the weekly check ship this script; without it Orkestra never starts one.
+// Only vaults that have the weekly check ship this script; without it Podium never starts one.
 function kontrolMarkerScript(vault) {
   return path.join(vault, '90-AI', 'scripts', 'kontrol_marker.py');
 }
@@ -70,7 +70,7 @@ function exitCodeOf(program, args, options) {
 }
 
 function roundArgs(prompt = ROUND_PROMPT) {
-  // No Orkestra --settings: its hooks (notes, shared log, project summary) must not run inside the round.
+  // No Podium --settings: its hooks (notes, shared log, project summary) must not run inside the round.
   // The prompt comes first: --allowedTools takes every value after it, so a prompt there would be read as a tool.
   return ['-p', prompt, '--model', ROUND_MODEL, '--strict-mcp-config', '--permission-mode', 'acceptEdits', '--allowedTools', ROUND_TOOLS.join(',')];
 }
@@ -78,7 +78,7 @@ function roundArgs(prompt = ROUND_PROMPT) {
 // The checks, every CHECK_EVERY_MS and once at start. tools: { claude, PATH, env }; vault() and limits() give
 // the current values; onChange() is called when a round starts or ends. Returns { check, running, stop }.
 function startRoundChecks({ vault, limits, tools, onChange = () => {} }) {
-  let round = null; // the round Orkestra started, while it runs; two rounds never overlap
+  let round = null; // the round Podium started, while it runs; two rounds never overlap
   const env = { ...tools.env, PATH: tools.PATH };
 
   async function check() {
@@ -94,7 +94,7 @@ function startRoundChecks({ vault, limits, tools, onChange = () => {} }) {
   }
 
   // The weekly check, when no round is due. The vault decides (a week passed, external disks plugged in, no
-  // round running); Orkestra records the attempt first, so a check that breaks is not retried every 15 minutes.
+  // round running); Podium records the attempt first, so a check that breaks is not retried every 15 minutes.
   async function startKontrolIfDue(folder) {
     const marker = kontrolMarkerScript(folder);
     if (!fs.existsSync(marker)) return 'not-due';

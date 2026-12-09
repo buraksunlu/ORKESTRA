@@ -50,7 +50,7 @@ async function turnOn() {
   if (!canPush()) return showToast(translate('Bildirimler için Safari’de Paylaş → Ana Ekrana Ekle ile uygulamayı ekle ve oradan aç.'));
   // Asked first, while the tap still counts: the iPhone shows its question only right after a tap.
   const permission = await Notification.requestPermission();
-  if (permission !== 'granted') return showToast(translate('Bildirim izni yok: Ayarlar → Bildirimler → Orkestra’dan açabilirsin.'));
+  if (permission !== 'granted') return showToast(translate('Bildirim izni yok: Ayarlar → Bildirimler → Podium’dan açabilirsin.'));
   showToast(translate('Bildirimler açılıyor…'));
   try {
     const subscription = await subscribe();

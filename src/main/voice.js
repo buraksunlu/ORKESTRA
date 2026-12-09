@@ -28,7 +28,7 @@ const MADE_UP_TEXTS = ['thank you', 'thanks for watching', 'altyazı mk', 'izled
 const AUDIO_EXTENSIONS = { 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.aac', 'audio/mpeg': '.mp3', 'audio/wav': '.wav' };
 // Words said to Claude in Turkish speech that whisper would otherwise spell as Turkish ("komit", "puş"). Given to
 // whisper as the text that came before, they make it write them as they are written in code.
-const VOCABULARY = ['Claude', 'Orkestra', 'commit', 'push', 'pull', 'branch', 'merge', 'deploy', 'test', 'bug', 'fix', 'terminal', 'prompt', 'session', 'README'];
+const VOCABULARY = ['Claude', 'Podium', 'Orkestra', 'commit', 'push', 'pull', 'branch', 'merge', 'deploy', 'test', 'bug', 'fix', 'terminal', 'prompt', 'session', 'README'];
 const MOST_NAMES = 20;
 
 function whisperCli() {

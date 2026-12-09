@@ -1,6 +1,6 @@
 'use strict';
 // A shared record for sessions working on the same project at once. Each finished turn adds one line to the
-// project's log in Orkestra's data folder (never the vault), and is queued for the project's other sessions:
+// project's log in Podium's data folder (never the vault), and is queued for the project's other sessions:
 // hook.sh hands their queue to Claude with their next message (UserPromptSubmit additionalContext).
 const fs = require('fs');
 const path = require('path');
@@ -67,7 +67,7 @@ function appendTurn(sharedDir, projectDir, entry) {
 }
 
 function hookOutput(lines) {
-  const text = ['Orkestra: other sessions working on this project finished these turns since your last message:', ...lines.map((line) => `- ${line}`)].join('\n');
+  const text = ['Podium: other sessions working on this project finished these turns since your last message:', ...lines.map((line) => `- ${line}`)].join('\n');
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } });
 }
 

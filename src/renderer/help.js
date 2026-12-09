@@ -1,10 +1,10 @@
 'use strict';
-// The shortcuts window (? at the bottom left): Orkestra's own shortcuts, the keys for typing in a terminal pane, and
+// The shortcuts window (? at the bottom left): Podium's own shortcuts, the keys for typing in a terminal pane, and
 // Claude Code's keys, message prefixes and common commands. Loaded after settings.js; uses $, el, S, terms and
 // closeModelMenu from app.js.
 
 // Claude Code's ⌥ shortcuts (⌥P, ⌥T, ⌥B ...) are left out on purpose: the terminal has macOptionIsMeta off so the
-// Turkish keyboard can type @ # { [ with ⌥, which means those shortcuts never reach Claude in Orkestra.
+// Turkish keyboard can type @ # { [ with ⌥, which means those shortcuts never reach Claude in Podium.
 
 const KEY_LEGEND = '⌘ Command · ⌃ Control · ⌥ Option · ⇧ Shift';
 
@@ -38,7 +38,7 @@ function orkestraShortcuts() {
   ];
 }
 
-// Typing in a pane: Orkestra's own keys first, then the editing keys of Claude's input box.
+// Typing in a pane: Podium's own keys first, then the editing keys of Claude's input box.
 function terminalShortcuts() {
   return [
     { keys: '⇧Enter', text: translate('Yeni satır (göndermeden)') },
@@ -110,7 +110,7 @@ function claudeCommands() {
 // Built each time the window opens, so the texts come in the current language.
 function helpSections() {
   return [
-    { title: 'Orkestra', rows: orkestraShortcuts() },
+    { title: 'Podium', rows: orkestraShortcuts() },
     { title: translate('Terminalde yazarken'), rows: terminalShortcuts() },
     { title: translate('Claude Code: kısayollar'), rows: claudeShortcuts() },
     { title: translate('Claude Code: mesajın başına'), rows: claudePrefixes() },

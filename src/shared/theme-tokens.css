@@ -33,7 +33,7 @@
 
 /* ---------------------------------------------------------------- themes (themes.js)
    Each block sets every token, its type and its corners, so a theme is a whole look and not only a palette. The
-   default (Orkestra) is the :root block at the top. A block applies to the element that carries the attribute,
+   default (Podium) is the :root block at the top. A block applies to the element that carries the attribute,
    which is <html> for the window and a preview card in the settings. The accents stay clear of the state colors. */
 
 /* Graphite: neutral steel greys, a blue accent, sharp corners and a compact list. */

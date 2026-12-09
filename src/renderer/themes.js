@@ -18,7 +18,7 @@ const ANSI_COLORS = {
 const THEMES = [
   {
     id: 'orkestra',
-    name: 'Orkestra',
+    name: 'Podium',
     about: () => translate('Mora çalan koyu tonlar, dengeli köşeler. Varsayılan.'),
     terminal: {
       fontFamily: "Menlo, 'SF Mono', monospace",

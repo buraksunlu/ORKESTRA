@@ -1,5 +1,5 @@
 'use strict';
-// Quick switcher under the ORKESTRA title (⌘K): one box to reach a workspace, a session, a project,
+// Quick switcher under the PODIUM title (⌘K): one box to reach a workspace, a session, a project,
 // or a search through every conversation. Loaded after app.js, extras.js and flow.js.
 
 const finder = { items: [], active: 0, projects: null, projectsAt: 0 };

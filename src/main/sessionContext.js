@@ -59,13 +59,13 @@ function noteSummary(text, relativePath) {
   if (!lines.length) lines = body;
   const updatedField = UPDATED_FIELDS.find((name) => fields[name]);
   const updated = updatedField ? `, last updated ${fields[updatedField]}` : '';
-  const header = `Orkestra: summary of this project's session note in the user's second-brain vault (${relativePath}${updated}). It says where the work stood; check the code before relying on it.`;
+  const header = `Podium: summary of this project's session note in the user's second-brain vault (${relativePath}${updated}). It says where the work stood; check the code before relying on it.`;
   return [header, '', ...limitLines(lines)].join('\n').trim();
 }
 
 // The vault's own card for `cwd` ('' when it has no project there), or null when the vault has no card script
 // or the script failed, so the caller falls back to the summary below. The script stays silent inside an
-// Orkestra session (ORKESTRA_SESSION) so that a global hook does not add the same card twice; Orkestra asks it
+// Podium session (ORKESTRA_SESSION) so that a global hook does not add the same card twice; Podium asks it
 // from its own process, where that variable must not leak in.
 function vaultCard(cwd, vault, PATH) {
   const script = path.join(vault, VAULT_CARD_SCRIPT);
