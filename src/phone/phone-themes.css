@@ -1,0 +1,148 @@
+/* The phone's style rules for the seven themes that change more than colours, on top of their tokens
+   (../shared/theme-tokens.css): the same textures, frames and headings the window gets (src/renderer/theme-styles.css),
+   fitted to the phone's list, chat and pages. Every rule starts with :root[data-theme=…], so it follows the page's
+   theme and never reaches the Settings page's theme swatches, which carry their own data-theme. The state colours
+   keep their meaning: these rules never touch the avatar rings, the badges or the state lines. */
+
+/* ================================================================ Neon */
+
+:root[data-theme="neon"] body { background: radial-gradient(120% 50% at 50% 0%, rgba(255, 79, 216, 0.18), transparent 60%), linear-gradient(180deg, #0a0614 0%, #14061f 100%); }
+/* The horizon grid, fixed at the bottom of the screen, under everything. */
+:root[data-theme="neon"] body::before {
+  content: '';
+  position: fixed;
+  left: -50%;
+  right: -50%;
+  bottom: 0;
+  height: 38%;
+  background-image: linear-gradient(rgba(255, 79, 216, 0.36) 1px, transparent 1px), linear-gradient(90deg, rgba(52, 231, 255, 0.28) 1px, transparent 1px);
+  background-size: 40px 40px;
+  transform: perspective(300px) rotateX(62deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+  pointer-events: none;
+}
+:root[data-theme="neon"] :is(.list-head h1, .page-title) { font-family: 'Avenir Next Condensed', 'Avenir Next', sans-serif; text-transform: uppercase; letter-spacing: 0.08em; background: linear-gradient(90deg, #ff4fd8, #34e7ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme="neon"] :is(.sheet-label, .chat-name) { font-family: 'Avenir Next Condensed', 'Avenir Next', sans-serif; text-transform: uppercase; letter-spacing: 0.1em; }
+:root[data-theme="neon"] .row { border-bottom-color: rgba(255, 79, 216, 0.14); }
+:root[data-theme="neon"] .chip.sel, :root[data-theme="neon"] .seg-btn.sel { background: linear-gradient(90deg, rgba(255, 79, 216, 0.3), rgba(52, 231, 255, 0.12)); box-shadow: 0 0 10px rgba(255, 79, 216, 0.3); }
+:root[data-theme="neon"] .chat-head { background: #0c0618; border-bottom: 1px solid; border-image: linear-gradient(90deg, #ff4fd8, #34e7ff) 1; }
+:root[data-theme="neon"] .bubble.user { background: linear-gradient(135deg, rgba(255, 79, 216, 0.45), rgba(138, 60, 255, 0.45)); box-shadow: 0 0 14px rgba(255, 79, 216, 0.25); }
+:root[data-theme="neon"] .bubble.claude { box-shadow: inset 0 0 0 1px rgba(52, 231, 255, 0.25); }
+:root[data-theme="neon"] :is(.send-button, .switch.on, .primary-button, .sheet-apply) { background: linear-gradient(135deg, #ff4fd8, #8a3cff); color: #fff; box-shadow: 0 0 14px rgba(255, 79, 216, 0.45); }
+:root[data-theme="neon"] .settings-card { box-shadow: inset 0 0 0 1px rgba(255, 79, 216, 0.25), 0 0 20px rgba(255, 79, 216, 0.08); }
+
+/* ================================================================ Paper */
+
+:root[data-theme="paper"] body { background-image: radial-gradient(rgba(110, 90, 55, 0.08) 1px, transparent 1px); background-size: 4px 4px; }
+:root[data-theme="paper"] :is(.list-head h1, .page-title) { font-style: italic; letter-spacing: 0; }
+/* Small capitals, as a printed page sets its running heads. */
+:root[data-theme="paper"] .sheet-label { font-variant: small-caps; text-transform: lowercase; letter-spacing: 0.08em; font-size: 13.5px; }
+:root[data-theme="paper"] :is(.search, .chip, .seg) { background: var(--input); box-shadow: inset 0 0 0 1px var(--line-strong); }
+:root[data-theme="paper"] .chat-head { background: var(--panel); border-bottom-color: var(--line-strong); }
+:root[data-theme="paper"] .bubble.claude { background: var(--input); box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme="paper"] .settings-card { background: var(--input); box-shadow: inset 0 0 0 1px var(--line-strong); }
+:root[data-theme="paper"] .toast { box-shadow: 0 8px 24px rgba(60, 45, 20, 0.2); }
+
+/* ================================================================ Phosphor */
+
+:root[data-theme="phosphor"] body { background: radial-gradient(ellipse at center, #04200d 0%, #010702 72%); text-shadow: 0 0 3px rgba(138, 245, 166, 0.45); }
+/* Scanlines over the whole page; they never take a tap. */
+:root[data-theme="phosphor"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.24) 0, rgba(0, 0, 0, 0.24) 1px, transparent 1px, transparent 3px);
+}
+:root[data-theme="phosphor"] :is(.list-head h1, .page-title, .sheet-label) { text-transform: uppercase; letter-spacing: 0.08em; }
+:root[data-theme="phosphor"] :is(.list-head h1, .page-title)::before { content: '> '; color: var(--accent); }
+:root[data-theme="phosphor"] :is(.bubble, .chip, .search, .seg, .settings-card, .composer-input) { border-radius: 0; }
+:root[data-theme="phosphor"] .bubble.claude { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
+:root[data-theme="phosphor"] .bubble.user { background: transparent; box-shadow: inset 0 0 0 1px var(--accent); }
+/* Chosen things answer in inverse video, as a terminal menu did. */
+:root[data-theme="phosphor"] :is(.chip.sel, .seg-btn.sel, .send-button, .switch.on) { background: var(--text); color: #010702; text-shadow: none; border-radius: 0; }
+:root[data-theme="phosphor"] .chat-head { background: #000; border-bottom: 3px double var(--line-strong); }
+
+/* ================================================================ Glass */
+
+:root[data-theme="glass"] body {
+  background:
+    radial-gradient(70% 45% at 10% 5%, rgba(64, 224, 208, 0.34), transparent 60%),
+    radial-gradient(60% 50% at 95% 25%, rgba(140, 90, 255, 0.36), transparent 60%),
+    radial-gradient(80% 50% at 50% 105%, rgba(40, 120, 255, 0.3), transparent 65%),
+    #070a14;
+  background-attachment: fixed;
+}
+/* The rows float as cards with room between them. */
+:root[data-theme="glass"] .row { margin: 0 12px 8px; border: 1px solid var(--line); border-radius: 16px; background: rgba(20, 26, 46, 0.5); backdrop-filter: blur(20px) saturate(140%); }
+:root[data-theme="glass"] :is(.chat-head, .composer) { background: rgba(12, 16, 30, 0.6); backdrop-filter: blur(24px) saturate(140%); }
+:root[data-theme="glass"] .settings-card { backdrop-filter: blur(20px); }
+:root[data-theme="glass"] :is(.send-button, .switch.on, .primary-button, .sheet-apply) { background: linear-gradient(135deg, #6ff0e6, #8a7dff); color: #071018; }
+
+/* ================================================================ Brutalist */
+
+:root[data-theme="brutalist"] :is(.list-head h1, .page-title, .sheet-label, .chat-name) { font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text); }
+:root[data-theme="brutalist"] .row { margin: 0 16px 10px 12px; border: 2px solid var(--line-strong); box-shadow: 5px 5px 0 #2e2e2e; }
+:root[data-theme="brutalist"] .row:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #2e2e2e; }
+:root[data-theme="brutalist"] :is(.bubble, .search, .chip, .seg, .composer-input, .settings-card) { border-radius: 0; border: 2px solid var(--line-strong); }
+:root[data-theme="brutalist"] .bubble.user { box-shadow: 4px 4px 0 var(--accent); }
+:root[data-theme="brutalist"] .bubble.claude { box-shadow: 4px 4px 0 #2e2e2e; }
+:root[data-theme="brutalist"] :is(.chip.sel, .seg-btn.sel) { background: var(--accent); color: #fff; font-weight: 800; border-radius: 0; }
+:root[data-theme="brutalist"] :is(.send-button, .switch, .switch-knob) { border-radius: 0; }
+:root[data-theme="brutalist"] .send-button { box-shadow: 3px 3px 0 var(--line-strong); }
+:root[data-theme="brutalist"] .chat-head { border-bottom: 3px solid var(--line-strong); }
+:root[data-theme="brutalist"] .composer { border-top: 3px solid var(--line-strong); }
+:root[data-theme="brutalist"] .settings-card { box-shadow: 6px 6px 0 var(--accent); }
+
+/* ================================================================ Blueprint */
+
+:root[data-theme="blueprint"] body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  background-attachment: fixed;
+}
+:root[data-theme="blueprint"] :is(.list-head h1, .page-title, .sheet-label, .chat-name) { text-transform: uppercase; letter-spacing: 0.14em; }
+:root[data-theme="blueprint"] .row { border-bottom-style: dashed; border-bottom-color: var(--line-strong); }
+:root[data-theme="blueprint"] :is(.bubble, .settings-card, .search) { outline: 1px dashed rgba(234, 243, 255, 0.25); outline-offset: 3px; }
+:root[data-theme="blueprint"] :is(.chat-head) { border-bottom-style: dashed; border-bottom-color: var(--line-strong); }
+:root[data-theme="blueprint"] .composer { background-color: var(--panel); border-top-style: dashed; border-top-color: var(--line-strong); }
+
+/* ================================================================ Liquid */
+
+/* A soft, colourful wallpaper under clear glass. */
+:root[data-theme="liquid"] body {
+  background:
+    radial-gradient(70% 40% at 10% 5%, rgba(120, 200, 255, 0.85), transparent 70%),
+    radial-gradient(60% 40% at 95% 20%, rgba(255, 170, 215, 0.8), transparent 70%),
+    radial-gradient(80% 45% at 80% 100%, rgba(255, 205, 130, 0.8), transparent 70%),
+    radial-gradient(70% 45% at 5% 95%, rgba(175, 160, 255, 0.8), transparent 70%),
+    #e4e9f4;
+  background-attachment: fixed;
+}
+/* The glass: clear, blurred, with a lit top edge. Rows float as separate pieces. */
+:root[data-theme="liquid"] :is(.row, .settings-card, .search, .bubble.claude) {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 6px 18px rgba(30, 40, 80, 0.1);
+}
+:root[data-theme="liquid"] .row { margin: 0 12px 8px; border: 0; border-radius: 20px; }
+:root[data-theme="liquid"] .row:active { background: rgba(255, 255, 255, 0.75); }
+:root[data-theme="liquid"] .settings-card { border-radius: 22px; }
+:root[data-theme="liquid"] .search { border-radius: 999px; }
+:root[data-theme="liquid"] :is(.chip, .seg) { background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+:root[data-theme="liquid"] .seg { border-radius: 999px; }
+:root[data-theme="liquid"] .seg-btn { border-radius: 999px; }
+:root[data-theme="liquid"] :is(.chip.sel, .seg-btn.sel) { background: #fff; color: var(--text); box-shadow: 0 2px 8px rgba(30, 40, 80, 0.15); }
+:root[data-theme="liquid"] :is(.chat-head, .composer) { background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(30px) saturate(190%); border-color: rgba(255, 255, 255, 0.6); }
+:root[data-theme="liquid"] .composer-input { background: rgba(255, 255, 255, 0.7); border-color: rgba(255, 255, 255, 0.8); color: var(--text); }
+:root[data-theme="liquid"] .bubble.user { background: linear-gradient(180deg, #3d9bff, #0a7aff); color: #fff; }
+:root[data-theme="liquid"] :is(.send-button, .primary-button, .sheet-apply) { background: linear-gradient(180deg, #3d9bff, #0a7aff); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 12px rgba(10, 122, 255, 0.35); }
+:root[data-theme="liquid"] .bell { background: rgba(255, 255, 255, 0.5); border-color: rgba(255, 255, 255, 0.8); box-shadow: inset 0 1px 0 #fff; }
+:root[data-theme="liquid"] :is(.sheet, .toast) { background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(40px) saturate(190%); border-color: rgba(255, 255, 255, 0.7); }
