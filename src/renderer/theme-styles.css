@@ -1,0 +1,223 @@
+/* Style rules of the six newer themes, on top of their tokens (../shared/theme-tokens.css): each one changes the
+   window's texture, frames, shadows and headings, so a theme feels different and not only coloured differently.
+   Window rules start with :root[data-theme=…], so they follow the window's theme and never reach the preview
+   cards in the settings, which carry their own data-theme; each theme's card has a small rule set of its own.
+   Pane borders keep the colours styles.css gives them (focus, done, waiting): these rules set widths and shadows,
+   never a pane's border colour. */
+
+/* ================================================================ Neon */
+
+:root[data-theme="neon"] body {
+  background: radial-gradient(120% 60% at 50% 0%, rgba(255, 79, 216, 0.16), transparent 60%), linear-gradient(180deg, #0a0614 0%, #14061f 100%);
+}
+/* The horizon grid: lines running to a vanishing point, under the panes. */
+:root[data-theme="neon"] #stage { overflow: hidden; }
+:root[data-theme="neon"] #stage::before {
+  content: '';
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: 0;
+  height: 55%;
+  background-image: linear-gradient(rgba(255, 79, 216, 0.38) 1px, transparent 1px), linear-gradient(90deg, rgba(52, 231, 255, 0.3) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: perspective(380px) rotateX(62deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+  pointer-events: none;
+}
+:root[data-theme="neon"] #grid { position: relative; z-index: 1; }
+:root[data-theme="neon"] #empty { z-index: 1; }
+:root[data-theme="neon"] #sidebar { background: linear-gradient(180deg, #150a29, #0c0618); border-right-color: rgba(255, 79, 216, 0.28); box-shadow: 1px 0 18px rgba(255, 79, 216, 0.1); }
+:root[data-theme="neon"] .brand-name { background: linear-gradient(90deg, #ff4fd8, #34e7ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme="neon"] :is(.sp-head, .pop-title, .np-sec, .fr-group, .st-nav-title, .st-title, .modal-title, .pane-head .pname) {
+  font-family: 'Avenir Next Condensed', 'Avenir Next', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+:root[data-theme="neon"] .row.focused { background: linear-gradient(90deg, rgba(255, 79, 216, 0.18), rgba(52, 231, 255, 0.05)); box-shadow: inset 0 0 0 1px rgba(255, 79, 216, 0.5), 0 0 14px rgba(255, 79, 216, 0.2); }
+:root[data-theme="neon"] .pane { box-shadow: 0 0 0 1px rgba(52, 231, 255, 0.06), 0 12px 30px rgba(0, 0, 0, 0.5); }
+:root[data-theme="neon"] .pane.focused { box-shadow: 0 0 0 1px var(--accent), 0 0 24px rgba(255, 79, 216, 0.38), 0 0 70px rgba(255, 79, 216, 0.12); }
+:root[data-theme="neon"] .pane-head { background: linear-gradient(90deg, rgba(255, 79, 216, 0.1), transparent 45%), var(--term-bg); border-bottom-color: rgba(255, 79, 216, 0.22); }
+:root[data-theme="neon"] #bar { background: #08040f; border-top: 1px solid; border-image: linear-gradient(90deg, #ff4fd8, #34e7ff) 1; }
+:root[data-theme="neon"] .btn.primary { background: linear-gradient(135deg, #ff4fd8, #8a3cff); border-color: transparent; color: #fff; box-shadow: 0 0 14px rgba(255, 79, 216, 0.45); }
+:root[data-theme="neon"] :is(.input, .side-q):focus { box-shadow: 0 0 0 1px var(--accent), 0 0 12px rgba(255, 79, 216, 0.35); }
+:root[data-theme="neon"] :is(.popover, .modal-card) { border-color: rgba(255, 79, 216, 0.38); box-shadow: 0 0 0 1px rgba(52, 231, 255, 0.08), 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(255, 79, 216, 0.14); }
+:root[data-theme="neon"] .gutter:hover::after { background: #34e7ff; box-shadow: 0 0 8px #34e7ff; }
+
+.st-theme[data-theme="neon"] .tp { background: linear-gradient(transparent 55%, rgba(255, 79, 216, 0.25)), repeating-linear-gradient(90deg, rgba(52, 231, 255, 0.18) 0 1px, transparent 1px 14px), var(--bg); }
+.st-theme[data-theme="neon"] .tp-term { margin: 6px; border-radius: var(--r-card); box-shadow: 0 0 0 1px var(--accent), 0 0 12px rgba(255, 79, 216, 0.45); }
+
+/* ================================================================ Paper */
+
+:root[data-theme="paper"] body { background-image: radial-gradient(rgba(110, 90, 55, 0.07) 1px, transparent 1px); background-size: 4px 4px; }
+:root[data-theme="paper"] .modal { background: rgba(60, 45, 20, 0.22); }
+:root[data-theme="paper"] .brand { font-family: Charter, Georgia, serif; letter-spacing: 1.2px; }
+/* The logo is a white figure: inked dark, so it shows on paper. */
+:root[data-theme="paper"] .brand-logo { filter: brightness(0.25); }
+/* Small capitals: lowered first, then drawn as small capitals, as a printed page sets its running heads. */
+:root[data-theme="paper"] :is(.sp-head, .pop-title, .np-sec, .fr-group) { font-variant: small-caps; text-transform: lowercase; letter-spacing: 0.08em; font-size: 12.5px; color: var(--text-2); }
+:root[data-theme="paper"] :is(.st-title, .modal-title, .empty-title) { font-style: italic; font-weight: 600; font-size: 17px; }
+:root[data-theme="paper"] .row.onscreen { background: rgba(80, 60, 30, 0.04); }
+:root[data-theme="paper"] .row.focused { background: var(--input); box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* The pane: a light header over a dark ink terminal. */
+:root[data-theme="paper"] .pane-head { background: var(--panel); color: var(--muted); }
+:root[data-theme="paper"] .pane-head .pname { font-family: var(--sans); font-size: 13.5px; }
+:root[data-theme="paper"] .pane-exited { background: var(--panel); }
+:root[data-theme="paper"] #bar { background: var(--panel); border-top-color: var(--line-strong); }
+:root[data-theme="paper"] :is(.popover, .modal-card) { box-shadow: 0 10px 30px rgba(60, 45, 20, 0.18); }
+:root[data-theme="paper"] .btn { background: var(--input); border-color: var(--line-strong); }
+:root[data-theme="paper"] .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="paper"] .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+/* Labels drawn on dark backgrounds in styles.css, redrawn as tints on paper. */
+:root[data-theme="paper"] :is(.pane.st-done .chip, .fr-badge.done, .pbtn.ok, .pane-head .rc.on) { background: color-mix(in srgb, var(--green) 14%, var(--panel)); border-color: color-mix(in srgb, var(--green) 40%, var(--panel)); }
+:root[data-theme="paper"] :is(.pane.st-ask .chip, .fr-badge.ask, .np-warn, .row .pend, .pane-head .cbtn.warm, .q-head-btn.on) { background: color-mix(in srgb, var(--orange) 13%, var(--panel)); border-color: color-mix(in srgb, var(--orange) 40%, var(--panel)); }
+:root[data-theme="paper"] .row .pend { color: #7a3d0c; }
+:root[data-theme="paper"] :is(.pbtn.no, .pane-head .cbtn.hot) { background: color-mix(in srgb, var(--red) 12%, var(--panel)); border-color: color-mix(in srgb, var(--red) 40%, var(--panel)); color: var(--red); }
+:root[data-theme="paper"] :is(.pane-head .advice.new, .wt-blocked, .pane-head .wt-landing.blocked) { color: var(--red); }
+:root[data-theme="paper"] .row .mark.cache { color: #a65a12; }
+:root[data-theme="paper"] .row .mark.cache.cold, :root[data-theme="paper"] .pane-head .coldbtn { color: #2f6aa6; }
+:root[data-theme="paper"] .pane-head .coldbtn { background: rgba(47, 106, 166, 0.1); border-color: rgba(47, 106, 166, 0.35); }
+
+.st-theme[data-theme="paper"] .tp { background-image: radial-gradient(rgba(110, 90, 55, 0.1) 1px, transparent 1px); background-size: 4px 4px; }
+.st-theme[data-theme="paper"] .tp-term { margin: 6px; border-radius: var(--r-card); }
+.st-theme[data-theme="paper"] .st-theme-name { font-style: italic; }
+
+/* ================================================================ Phosphor */
+
+:root[data-theme="phosphor"] body { background: radial-gradient(ellipse at center, #04200d 0%, #010702 72%); text-shadow: 0 0 3px rgba(138, 245, 166, 0.45); }
+/* Scanlines over the whole window, terminal included; they never take a click. */
+:root[data-theme="phosphor"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.24) 0, rgba(0, 0, 0, 0.24) 1px, transparent 1px, transparent 3px);
+}
+:root[data-theme="phosphor"] :is(.sp-head, .pop-title, .np-sec, .fr-group, .st-nav-title, .st-title, .modal-title) { text-transform: uppercase; letter-spacing: 0.08em; }
+:root[data-theme="phosphor"] :is(.sp-head > span:first-child, .pop-title, .st-title)::before { content: '> '; color: var(--accent); }
+:root[data-theme="phosphor"] .row.focused { background: rgba(138, 245, 166, 0.1); box-shadow: inset 2px 0 0 var(--accent); }
+/* Menus answer in inverse video, as a terminal menu did. */
+:root[data-theme="phosphor"] :is(.pop-item:hover, .st-nav-item.sel) { background: var(--text); color: #010702; text-shadow: none; }
+:root[data-theme="phosphor"] .st-nav-item.sel .icon { color: #010702; }
+:root[data-theme="phosphor"] .pane { border-color: var(--line-strong); }
+:root[data-theme="phosphor"] .pane.focused { border-color: var(--accent); box-shadow: 0 0 14px rgba(138, 245, 166, 0.35); }
+:root[data-theme="phosphor"] .pane-head { border-bottom-style: dashed; border-bottom-color: var(--line-strong); }
+:root[data-theme="phosphor"] #bar { background: #000; border-top: 3px double var(--line-strong); }
+:root[data-theme="phosphor"] .btn { background: transparent; border-color: var(--text-2); }
+:root[data-theme="phosphor"] :is(.btn:hover, .btn.primary) { background: var(--text); color: #010702; text-shadow: none; }
+:root[data-theme="phosphor"] :is(.input, .side-q) { caret-color: var(--accent); }
+
+.st-theme[data-theme="phosphor"] .tp { position: relative; }
+.st-theme[data-theme="phosphor"] .tp::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px); }
+.st-theme[data-theme="phosphor"] .tp-line { box-shadow: 0 0 4px rgba(138, 245, 166, 0.6); }
+
+/* ================================================================ Glass */
+
+:root[data-theme="glass"] body {
+  background:
+    radial-gradient(60% 50% at 12% 8%, rgba(64, 224, 208, 0.34), transparent 60%),
+    radial-gradient(50% 60% at 88% 18%, rgba(140, 90, 255, 0.36), transparent 60%),
+    radial-gradient(70% 60% at 60% 105%, rgba(40, 120, 255, 0.3), transparent 65%),
+    #070a14;
+}
+/* Everything floats: the side bar, the bar and the panes are separate cards with room between them. */
+:root[data-theme="glass"] #app { padding: 10px; gap: 10px; }
+:root[data-theme="glass"] :is(#sidebar, #bar) { backdrop-filter: blur(24px) saturate(140%); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+:root[data-theme="glass"] #bar { background: rgba(12, 16, 30, 0.55); }
+:root[data-theme="glass"] .side-foot { background: transparent; }
+:root[data-theme="glass"] #grid { padding: 0; }
+:root[data-theme="glass"] .split > .gutter.v { width: 14px; }
+:root[data-theme="glass"] .split > .gutter.h { height: 14px; }
+:root[data-theme="glass"] .pane { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+:root[data-theme="glass"] .pane.focused { box-shadow: 0 0 0 1px rgba(111, 240, 230, 0.35), 0 18px 50px rgba(0, 0, 0, 0.5), 0 0 40px rgba(111, 240, 230, 0.12); }
+:root[data-theme="glass"] .pane-head { background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent), var(--term-bg); }
+:root[data-theme="glass"] .row.focused { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+:root[data-theme="glass"] :is(.popover, .modal-card) { background: rgba(20, 26, 46, 0.72); backdrop-filter: blur(28px) saturate(150%); border-color: var(--line-strong); }
+:root[data-theme="glass"] .modal { background: rgba(5, 8, 18, 0.35); backdrop-filter: blur(6px); }
+:root[data-theme="glass"] .btn { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
+:root[data-theme="glass"] .btn.primary { background: linear-gradient(135deg, #6ff0e6, #8a7dff); border-color: transparent; color: #071018; font-weight: 600; }
+
+.st-theme[data-theme="glass"] .tp { background: radial-gradient(70% 80% at 10% 0%, rgba(64, 224, 208, 0.45), transparent 60%), radial-gradient(70% 80% at 100% 20%, rgba(140, 90, 255, 0.5), transparent 60%), var(--bg); gap: 5px; padding: 5px; }
+.st-theme[data-theme="glass"] :is(.tp-side, .tp-term) { border: 1px solid var(--line); border-radius: 9px; }
+.st-theme[data-theme="glass"] .tp-side { backdrop-filter: blur(8px); }
+
+/* ================================================================ Brutalist */
+
+/* Thick light frames and hard shadows with no blur; the focused pane and row cast theirs in the accent. */
+:root[data-theme="brutalist"] #sidebar { border-right: 3px solid var(--line-strong); }
+:root[data-theme="brutalist"] #bar { border-top: 3px solid var(--line-strong); }
+:root[data-theme="brutalist"] .side-foot { border-top: 2px solid var(--line-strong); }
+:root[data-theme="brutalist"] .brand { font-weight: 900; letter-spacing: 4px; }
+:root[data-theme="brutalist"] :is(.sp-head, .pop-title, .np-sec, .fr-group, .st-nav-title, .st-title, .modal-title, .empty-title, .pane-head .pname) { font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); }
+:root[data-theme="brutalist"] #grid { padding: 4px 16px 14px 10px; }
+:root[data-theme="brutalist"] .split > .gutter.v { width: 16px; }
+:root[data-theme="brutalist"] .split > .gutter.h { height: 16px; }
+:root[data-theme="brutalist"] .pane { border-width: 2px; box-shadow: 6px 6px 0 #2e2e2e; }
+:root[data-theme="brutalist"] .pane.focused { box-shadow: 6px 6px 0 var(--accent); }
+:root[data-theme="brutalist"] .pane-head { border-bottom: 2px solid var(--line-strong); background: var(--panel); }
+:root[data-theme="brutalist"] .row { margin: 0 6px 6px 0; border: 2px solid transparent; }
+:root[data-theme="brutalist"] .row.focused { background: var(--panel-2); border-color: var(--line-strong); box-shadow: 4px 4px 0 var(--accent); }
+:root[data-theme="brutalist"] :is(.btn, .quick-new) { border: 2px solid var(--line-strong); }
+:root[data-theme="brutalist"] .btn { box-shadow: 3px 3px 0 var(--line-strong); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; transition: transform 0.06s, box-shadow 0.06s; }
+:root[data-theme="brutalist"] .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--line-strong); }
+:root[data-theme="brutalist"] .btn:active { transform: translate(3px, 3px); box-shadow: none; }
+:root[data-theme="brutalist"] .btn.primary { background: var(--accent); color: #fff; }
+:root[data-theme="brutalist"] :is(.input, .side-q) { border: 2px solid var(--line-strong); }
+:root[data-theme="brutalist"] :is(.input, .side-q):focus { box-shadow: 3px 3px 0 var(--accent); }
+:root[data-theme="brutalist"] :is(.popover, .modal-card) { border: 2px solid var(--line-strong); box-shadow: 8px 8px 0 var(--accent); }
+:root[data-theme="brutalist"] .modal { background: rgba(0, 0, 0, 0.72); }
+:root[data-theme="brutalist"] ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 0; }
+
+.st-theme[data-theme="brutalist"] .tp { padding: 6px 9px 9px 6px; gap: 8px; }
+.st-theme[data-theme="brutalist"] :is(.tp-side, .tp-term) { border: 2px solid var(--line-strong); }
+.st-theme[data-theme="brutalist"] .tp-term { box-shadow: 4px 4px 0 var(--accent); }
+.st-theme[data-theme="brutalist"] .st-theme-name { text-transform: uppercase; font-weight: 900; }
+
+/* ================================================================ Blueprint */
+
+/* The drafting grid: a fine 20px grid with a stronger line every 100px, seen through the see-through side bar. */
+:root[data-theme="blueprint"] body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+:root[data-theme="blueprint"] #sidebar { background: color-mix(in srgb, var(--panel) 80%, transparent); border-right-color: var(--line-strong); }
+:root[data-theme="blueprint"] .side-foot { background: transparent; border-top-style: dashed; }
+:root[data-theme="blueprint"] :is(.sp-head, .pop-title, .np-sec, .fr-group, .st-nav-title, .st-title, .modal-title, .empty-title, .pane-head .pname) { text-transform: uppercase; letter-spacing: 0.16em; }
+:root[data-theme="blueprint"] .pane-head .pname { font-size: 11.5px; }
+/* A second, dashed line around each pane, as a drawing frames a part; the focused one gets corner ticks. */
+:root[data-theme="blueprint"] .pane { outline: 1px dashed rgba(234, 243, 255, 0.22); outline-offset: 3px; }
+:root[data-theme="blueprint"] .pane.drop-target { outline: 2px dashed var(--accent); outline-offset: -4px; }
+:root[data-theme="blueprint"] .pane.focused::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  --tick: linear-gradient(var(--accent), var(--accent));
+  background:
+    var(--tick) top left / 14px 1px no-repeat, var(--tick) top left / 1px 14px no-repeat,
+    var(--tick) top right / 14px 1px no-repeat, var(--tick) top right / 1px 14px no-repeat,
+    var(--tick) bottom left / 14px 1px no-repeat, var(--tick) bottom left / 1px 14px no-repeat,
+    var(--tick) bottom right / 14px 1px no-repeat, var(--tick) bottom right / 1px 14px no-repeat;
+}
+:root[data-theme="blueprint"] .pane-head { background: var(--panel); border-bottom-style: dashed; border-bottom-color: var(--line-strong); border-radius: var(--r-card) var(--r-card) 0 0; }
+:root[data-theme="blueprint"] .row.focused { background: rgba(159, 231, 255, 0.08); box-shadow: inset 0 0 0 1px var(--line-strong); }
+:root[data-theme="blueprint"] #bar { background: var(--input); border-top-style: dashed; border-top-color: var(--line-strong); }
+:root[data-theme="blueprint"] #bar .seg { border-right-style: dashed; }
+:root[data-theme="blueprint"] :is(.popover, .modal-card) { border: 1px dashed var(--line-strong); box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--line), 0 20px 50px rgba(0, 0, 0, 0.45); }
+:root[data-theme="blueprint"] .btn { background: transparent; border-color: var(--line-strong); text-transform: uppercase; letter-spacing: 0.1em; font-size: 11.5px; }
+:root[data-theme="blueprint"] .btn.primary { background: var(--text); border-color: var(--text); color: var(--bg); }
+:root[data-theme="blueprint"] :is(.input, .side-q) { background-color: rgba(8, 33, 80, 0.6); border-style: dashed; }
+:root[data-theme="blueprint"] :is(.input, .side-q):focus { border-style: solid; }
+
+.st-theme[data-theme="blueprint"] .tp { background-image: linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px); background-size: 10px 10px; gap: 6px; padding: 6px; }
+.st-theme[data-theme="blueprint"] .tp-side { background: color-mix(in srgb, var(--panel) 75%, transparent); }
+.st-theme[data-theme="blueprint"] .tp-term { outline: 1px dashed var(--line-strong); outline-offset: 2px; }

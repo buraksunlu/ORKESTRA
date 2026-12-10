@@ -59,3 +59,12 @@ test('no accent is one of the state colours', () => {
   for (const theme of THEMES) assert.ok(!stateColors.includes(themeTokens(theme.id)['--accent']), theme.id);
 });
 
+// The six newer themes change more than tokens: the window's texture, frames, shadows and headings.
+test('each newer theme has its own style rules for the window and its preview card', () => {
+  const rules = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'theme-styles.css'), 'utf8');
+  for (const id of ['neon', 'paper', 'phosphor', 'glass', 'brutalist', 'blueprint']) {
+    assert.ok(THEMES.some((theme) => theme.id === id), `${id} is in the list`);
+    assert.match(rules, new RegExp(`:root\\[data-theme="${id}"\\]`), `${id} window rules`);
+    assert.match(rules, new RegExp(`\\.st-theme\\[data-theme="${id}"\\]`), `${id} preview rules`);
+  }
+});
