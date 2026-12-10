@@ -23,7 +23,7 @@ function standInMac(answers = {}) {
       followers.push(request.headers['x-orkestra-follower']);
       servers.push(request.headers['x-orkestra-server']);
       response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-      response.write(`event: state\ndata: ${JSON.stringify({ sessions: [{ id: 'a1', name: 'Backend', state: 'ask' }], limits: { five: 42 }, projectsFolder: '~/Projects' })}\n\n`);
+      response.write(`event: state\ndata: ${JSON.stringify({ sessions: [{ id: 'a1', name: 'Backend', state: 'ask' }], limits: { five: 42 }, projectsFolder: '~/Projects', prefs: { theme: 'neon', keepAwake: true } })}\n\n`);
       streams.add(response);
       return;
     }
@@ -94,6 +94,7 @@ test("the Mac's sessions arrive, its calls reach it, and it goes offline when it
     await waitFor(() => link.status().connected);
     assert.deepEqual(link.sessions(), [{ id: 'mac:a1', name: 'Backend', state: 'ask', place: 'mac', offline: false }]);
     assert.deepEqual(link.limits(), { five: 42 });
+    assert.deepEqual(link.prefs(), { theme: 'neon', keepAwake: true }); // the Mac's theme, for the phone to wear
     assert.deepEqual(mac.followers, ['server']); // so the Mac leaves its notices to the server
 
     mac.tell({ message: { title: 'Backend', body: 'Done.', tag: 'a1', url: '/#/s/a1' }, options: { urgent: true } });

@@ -70,6 +70,7 @@ function createMacLink(settings, onChange, onNotice = () => {}, canNotify = () =
     link.sessions = snapshot.sessions || [];
     link.limits = snapshot.limits || null;
     link.projectsFolder = snapshot.projectsFolder || null;
+    link.prefs = snapshot.prefs || null;
     link.connected = true;
     onChange();
   }
@@ -155,6 +156,8 @@ function createMacLink(settings, onChange, onNotice = () => {}, canNotify = () =
     // projectsFolder: where the Mac's Projects page reads, for the phone to say ("~/Projects").
     status: () => ({ connected: link.connected, since: link.since, projectsFolder: link.projectsFolder }),
     limits: () => link.limits,
+    // The Mac's settings as last seen, or null: the phone wears the theme picked on the Mac.
+    prefs: () => link.prefs || null,
     call,
     waitForSession,
     // The server's phones changed: the stream opens again at once, so the Mac hears whether to send its notices.

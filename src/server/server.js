@@ -30,7 +30,7 @@ const PHONE_PORT = Number(process.env.ORKESTRA_PORT) || 7457;
 // what is there was put there on purpose. Anywhere else the question waits, as on the Mac.
 const PROJECTS_ROOT = process.env.ORKESTRA_PROJECTS || path.join(os.homedir(), 'projects');
 const TRANSCRIPTS_ROOT = path.join(os.homedir(), '.claude', 'projects'); // where Claude Code keeps conversations
-// Only what the phone reads (theme, context warning, voice language); the rest of the window's preferences
+// Only what the phone reads and its Settings page changes (phonePrefs.js); the rest of the window's preferences
 // (vault, keep awake, Mac notifications...) mean nothing here.
 const PREF_DEFAULTS = { theme: 'orkestra', warnCtx: 50, autoResume: true, voiceLanguage: 'auto', language: 'tr' };
 const SAVE_DELAY_MS = 800;
@@ -68,7 +68,7 @@ function createServer(dataDir) {
 
 function snapshot(server) {
   const snap = server.mgr.snapshot();
-  snap.prefs = { ...PREF_DEFAULTS, ...server.ws.prefs };
+  snap.prefs = { ...PREF_DEFAULTS, ...server.ws.prefs, ...macLookPrefs(server) };
   snap.lang = I18n.language();
   snap.build = server.build;
   snap.categories = [];
@@ -87,6 +87,27 @@ function addMacSessions(server, snap) {
   snap.sessions = [...snap.sessions.map((s) => ({ ...s, place: 'server' })), ...server.mac.sessions()];
   snap.mac = server.mac.status();
   snap.limits = macLink.newestLimits(snap.limits, server.mac.limits());
+}
+
+// While the Mac answers, its theme and keep-awake are shown: the phone looks as the Mac does, and its Settings page
+// shows the Mac's own switch. With the Mac gone, the server's own copies (setServerPref) stand in.
+function macLookPrefs(server) {
+  const prefs = server.mac && server.mac.status().connected ? server.mac.prefs() : null;
+  if (!prefs) return {};
+  const shown = {};
+  for (const key of ['theme', 'keepAwake']) {
+    if (key in prefs) shown[key] = prefs[key];
+  }
+  return shown;
+}
+
+// A setting changed on the phone's Settings page (phonePrefs.js has checked it). Kept here, and passed on to a Mac
+// the server follows, so both keep the same settings; a Mac that is off misses it and keeps its own.
+function setServerPref(server, key, value) {
+  server.ws.prefs = { ...server.ws.prefs, [key]: value };
+  if (key === 'language') I18n.setLanguage(I18n.resolveLanguage(value, ['tr']));
+  if (server.mac) server.mac.call('setPhonePref', [key, value]).catch(() => {});
+  onChange(server);
 }
 
 function scheduleSave(server) {
@@ -204,6 +225,7 @@ async function startPhone(server) {
     changed: () => scheduleSave(server),
     answerPermission: (id, allow) => answerPermission(server, id, allow),
     voiceLanguage: () => server.pref('voiceLanguage'),
+    setPref: (key, value) => setServerPref(server, key, value),
   });
   let calls = { ...phoneCalls, ...projectCalls(server), ...transcriptCalls() };
   const macSettings = macLink.readMacSettings(server.dataDir);
