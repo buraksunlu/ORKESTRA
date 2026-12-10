@@ -61,12 +61,20 @@ const Keys = (() => {
     return !!event.shiftKey || /^[0-9,=+-]$/.test(event.key);
   }
 
+  // Whether a key press in a terminal is Windows' paste, plain Ctrl+V. Windows terminals paste with it, and Claude
+  // Code there pastes images with Alt+V instead, so a screenshot pasted with Ctrl+V never arrived. The app's paste
+  // takes it: text goes in as text, an image as the path of its saved copy. Read from `code`, so any layout counts.
+  function windowsPaste(event, platform) {
+    if (platform !== 'win32') return false;
+    return event.code === 'KeyV' && !!event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+  }
+
   // Whether a click adds to a selection instead of replacing it.
   function commandClick(event, platform) {
     return platform === 'win32' ? !!event.ctrlKey : !!event.metaKey;
   }
 
-  return { accelerator, windowsKeys, windowsWords, appShortcut, commandClick };
+  return { accelerator, windowsKeys, windowsWords, appShortcut, windowsPaste, commandClick };
 })();
 
 if (typeof module !== 'undefined') module.exports = Keys;

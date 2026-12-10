@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { accelerator, windowsKeys, windowsWords, appShortcut, commandClick } = require('../src/shared/keys');
+const { accelerator, windowsKeys, windowsWords, appShortcut, windowsPaste, commandClick } = require('../src/shared/keys');
 
 test('menu shortcuts: ⌘+letter becomes Ctrl+Shift+letter, ⌘⇧+letter Ctrl+Alt+Shift+letter, digits and signs stay on Ctrl', () => {
   assert.equal(accelerator('CmdOrCtrl+N', 'win32'), 'Ctrl+Shift+N');
@@ -72,4 +72,12 @@ test('on Windows the texts say computer (bilgisayar / PC) where they say Mac, wi
   assert.equal(windowsWords('Mac bağlı', 'tr'), 'Bilgisayar bağlı');
   assert.equal(windowsWords("The Mac has to be on. Podium listens only inside this Mac; the Mac's screen", 'en'), "The PC has to be on. Podium listens only inside this PC; the PC's screen");
   assert.equal(windowsWords('macOS and Machine stay', 'en'), 'macOS and Machine stay');
+});
+
+test("on Windows plain Ctrl+V in a terminal is the app's paste, so screenshots arrive; elsewhere it stays Claude's", () => {
+  assert.equal(windowsPaste({ code: 'KeyV', ctrlKey: true }, 'win32'), true);
+  assert.equal(windowsPaste({ code: 'KeyV', ctrlKey: true, shiftKey: true }, 'win32'), false); // the menu's paste
+  assert.equal(windowsPaste({ code: 'KeyV', ctrlKey: true, altKey: true }, 'win32'), false);
+  assert.equal(windowsPaste({ code: 'KeyC', ctrlKey: true }, 'win32'), false); // Ctrl+C still interrupts Claude
+  assert.equal(windowsPaste({ code: 'KeyV', ctrlKey: true }, 'darwin'), false); // ⌃V on the Mac is Claude's
 });

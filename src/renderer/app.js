@@ -78,6 +78,11 @@ function getTerm(id) {
       return false;
     }
     if (Keys.appShortcut(e, ork.platform)) return false; // ⌘ shortcuts (Ctrl+Shift on Windows) belong to the app menu
+    if (e.type === 'keydown' && Keys.windowsPaste(e, ork.platform)) {
+      e.preventDefault(); // no browser paste as well, which would put the text in twice
+      commands.paste(); // text as text, a screenshot as its saved path (shared/keys.js)
+      return false;
+    }
     return true;
   });
   term.textarea && term.textarea.addEventListener('focus', () => setFocused(id, { fromTerm: true }));
