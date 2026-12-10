@@ -20,7 +20,7 @@ const CALL_TIMEOUT_MS = 30 * 1000;
 // How long a new session on the Mac may take to show in its list before its chat is opened anyway.
 const NEW_SESSION_WAIT_MS = 10 * 1000;
 // The phone's calls whose first argument is a session id: those for a Mac session go to the Mac.
-const SESSION_CALLS = ['chat', 'setModel', 'sendOrQueue', 'answerPermission', 'enqueue', 'configureQueued', 'moveQueuedTo', 'dequeue', 'editQueued', 'pauseQueue', 'sendQueued'];
+const SESSION_CALLS = ['chat', 'setModel', 'sendOrQueue', 'answerPermission', 'answerClaudeQuestion', 'enqueue', 'configureQueued', 'moveQueuedTo', 'dequeue', 'editQueued', 'pauseQueue', 'sendQueued'];
 
 // { url, token } from <data>/mac.json, or null when the server has no Mac to follow.
 function readMacSettings(dataDir) {

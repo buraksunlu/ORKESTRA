@@ -961,6 +961,11 @@ const I18N_EN = {
   "Bir oturum bitince ya da seni bekleyince haber verir.": "Tells you when a session finishes or waits for you.",
   "Sohbet yazı boyutu": "Chat text size",
   "Ayar kaydedilemedi: {error}": "The setting could not be saved: {error}",
+  // Claude's multiple-choice questions answered from Podium's card (src/main/questions.js)
+  "Bu oturum soru sormuyor.": "This session is not asking a question.",
+  "Her soruya bir cevap seç.": "Pick an answer for every question.",
+  "Bu soruya tek cevap verilir.": "This question takes one answer.",
+  "Cevap çok uzun.": "The answer is too long.",
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

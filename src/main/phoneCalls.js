@@ -30,6 +30,10 @@ function createPhoneCalls(deps) {
     // Allow / Deny goes through deps.answerPermission, never straight to the terminal: on the Mac the window first
     // checks that Claude Code's permission dialog is really on screen (extras.js answerPermission).
     answerPermission: (id, allow) => deps.answerPermission(id, !!allow),
+    // Claude's multiple-choice question, answered from the card (questions.js): unlike a permission, the hook
+    // takes the answer, so nothing needs to be seen on the terminal screen first.
+    // Not answerQuestion: the window has a call of that name for the Today card's question (main.js).
+    answerClaudeQuestion: (id, picked) => sessions().answerQuestion(id, picked),
     ...queueCalls(sessions),
     transcribe: (base64Audio, mimeType) => transcribe(deps, base64Audio, mimeType),
     voiceReport: (report) => keepVoiceReport(deps.dataDir, report),

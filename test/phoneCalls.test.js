@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const { createPhoneCalls } = require('../src/main/phoneCalls');
 
-const AGREED = ['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'voiceReport', 'pushKey', 'pushSubscribe', 'pushUnsubscribe', 'setPhonePref'];
+const AGREED = ['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'voiceReport', 'pushKey', 'pushSubscribe', 'pushUnsubscribe', 'setPhonePref', 'answerClaudeQuestion'];
 
 function fakeDeps(record) {
   const manager = {
@@ -68,4 +68,15 @@ test('a setting from the phone is checked before it reaches the app', () => {
   assert.deepEqual(calls.setPhonePref('theme', 'neon'), { ok: true });
   assert.ok(calls.setPhonePref('brainVault', '/tmp').error);
   assert.deepEqual(record, [['setPref', 'theme', 'neon']]);
+});
+
+// main.js spreads the phone's calls first and its own after them: a window call of the same name would quietly
+// take the phone's place, and the phone would reach it.
+test("no window call takes a phone call's name", () => {
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'main.js'), 'utf8');
+  const start = main.indexOf('const calls = {');
+  const block = main.slice(start, main.indexOf('\n};', start));
+  const windowNames = [...block.matchAll(/^  (?:async )?(\w+)[:(]/gm)].map((match) => match[1]);
+  const taken = windowNames.filter((name) => AGREED.includes(name));
+  assert.deepEqual(taken, []);
 });

@@ -9,6 +9,7 @@ const pty = require('node-pty');
 const { transition, isWaiting } = require('./states');
 const { mergeLimits } = require('./limits');
 const { cleanMessage, leadSentence, summarizeTool, parseLimit } = require('./text');
+const { questionsForScreen, cleanAnswers, hookAnswer, writeAnswer } = require('./questions');
 const { transcriptExists, interruptedSince } = require('./history');
 const { gitInfo } = require('./git');
 const worktrees = require('./worktrees');
@@ -169,6 +170,37 @@ class SessionManager extends EventEmitter {
     s.pty.write(allow ? '1' : '\x1b');
     this._apply(s, { type: allow ? 'input' : 'deny' });
     return { ok: true };
+  }
+
+  // Answers Claude's multiple-choice question from Podium's card (the phone's or the window's): the waiting hook
+  // gives Claude the answers (questions.js). `picked` maps each question's text to the labels chosen, or to one
+  // text of the user's own.
+  answerQuestion(id, picked) {
+    const s = this.sessions.get(id);
+    if (!s || !s.question) return { ok: false, reason: translate('Bu oturum soru sormuyor.') };
+    const cleaned = cleanAnswers(s.question.questions, picked);
+    if (cleaned.error) return { ok: false, reason: cleaned.error };
+    this._releaseQuestion(s, hookAnswer(s.question.input, cleaned.answers));
+    this._apply(s, { type: 'input' });
+    return { ok: true };
+  }
+
+  // "Answer in the terminal": the hook goes without an answer and Claude Code opens its own dialog.
+  questionToTerminal(id) {
+    const s = this.sessions.get(id);
+    if (!s || !s.question) return { ok: false, reason: translate('Bu oturum soru sormuyor.') };
+    this._releaseQuestion(s, '');
+    this._changed();
+    return { ok: true };
+  }
+
+  _releaseQuestion(s, answerText) {
+    try {
+      writeAnswer(this.ctx.inboxDir, s.question.stamp, answerText);
+    } catch (e) {
+      console.error('[orkestra] question answer not written', e.message);
+    }
+    s.question = null;
   }
 
   // ---- queue ---------------------------------------------------------------
@@ -604,6 +636,9 @@ class SessionManager extends EventEmitter {
     // The tool that asked for permission is no longer waiting once the prompt is left or the turn moves on.
     // (PermissionRequest arrives seconds before the orange notification; a click in between must keep it.)
     if (change && s.state !== 'ask' && (before === 'ask' || ['prompt', 'stop', 'exit', 'spawn'].includes(ev.type))) s.pending = null;
+    // A question the card did not answer (the pane was typed into, the turn stopped): the waiting hook is let go,
+    // so it never holds Claude past the moment.
+    if (s.question && s.state !== 'ask') this._releaseQuestion(s, '');
     if (change && s.state !== before && isWaiting(s.state)) this.emit('waiting', s);
     if (ev.type === 'stop') this.refreshGit(s);
     this._changed();
@@ -642,7 +677,7 @@ class SessionManager extends EventEmitter {
   }
 
   // One event from the hook inbox.
-  handleEvent({ session, kind, data }) {
+  handleEvent({ session, kind, data, stamp }) {
     const s = this.sessions.get(session);
     if (!s) return;
     if (kind !== 'status') this.emit('hookTrace', s, kind, data); // kept for a while to find why a finished session can look busy
@@ -724,6 +759,9 @@ class SessionManager extends EventEmitter {
       }
       case 'askq': {
         const pending = summarizeTool('AskUserQuestion', data && data.tool_input);
+        // The hook waits on `stamp` for the answer from Podium's card (questions.js).
+        const input = (data && data.tool_input) || {};
+        if (stamp) s.question = { stamp, input, questions: questionsForScreen(input) };
         this._apply(s, { type: 'askq', message: translate('Claude bir soru soruyor') });
         s.pending = pending;
         break;
@@ -1067,6 +1105,7 @@ class SessionManager extends EventEmitter {
       askMsg: s.askMsg,
       askKind: s.askKind || null,
       pending: s.pending || null,
+      question: s.question ? s.question.questions : null, // Claude's question, for the card that answers it
       lastMsg: s.lastMsg || null,
       lastAt: s.lastAt || null,
       usedAt: s.usedAt || null,

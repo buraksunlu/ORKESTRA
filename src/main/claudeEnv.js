@@ -98,15 +98,17 @@ function stopProcess(child, platform = process.platform) {
 }
 
 // Runs for the status line and for every hook. Copies Claude Code's JSON into the inbox and prints nothing,
-// so the terminal shows no status line and the hooks never change Claude's behaviour. Two deliberate exceptions,
-// both context Claude Code adds to the conversation:
+// so the terminal shows no status line and the hooks never change Claude's behaviour. Three deliberate exceptions:
 // - when a new conversation starts (startup, /clear), the project summary Podium prepared in the file
 //   ORKESTRA_CONTEXT names (sessionContext.js); resume and compact get nothing, their conversation has it;
 // - with a typed message, what other sessions on the same project finished since the last one, from the file
-//   ORKESTRA_SHARED names (sharedLog.js). The file is taken away as it is printed, so each line comes once.
+//   ORKESTRA_SHARED names (sharedLog.js). The file is taken away as it is printed, so each line comes once;
+// - Claude's multiple-choice question is held until Podium's card is answered, and the answer printed for Claude
+//   Code (questions.js); an empty answer, or none in ASK_HOLD_SECONDS, opens Claude Code's own dialog instead.
+const ASK_HOLD_SECONDS = 8 * 60 * 60;
 const HOOK_SCRIPT = `#!/bin/bash
 # Podium: forwards Claude Code status line and hook JSON to the app. Prints nothing (except a new
-# conversation's project summary and other sessions' finished turns), always exits 0.
+# conversation's project summary, other sessions' finished turns and the answer to a question), always exits 0.
 kind="$1"
 if [ -z "$ORKESTRA_SESSION" ] || [ -z "$ORKESTRA_INBOX" ] || [ ! -d "$ORKESTRA_INBOX" ]; then
   cat >/dev/null 2>&1
@@ -122,7 +124,20 @@ if [ "$kind" = "prompt" ] && [ -n "$ORKESTRA_SHARED" ] && mv "$ORKESTRA_SHARED" 
   rm -f "$ORKESTRA_SHARED.taken.$$"
 fi
 ms=$(perl -MTime::HiRes=time -e 'printf "%d", time*1000' 2>/dev/null || echo "$(date +%s)000")
-mv "$tmp" "$ORKESTRA_INBOX/\${ms}_$$_\${RANDOM}__\${ORKESTRA_SESSION}__\${kind}.json" 2>/dev/null
+stamp="\${ms}_$$_\${RANDOM}"
+mv "$tmp" "$ORKESTRA_INBOX/\${stamp}__\${ORKESTRA_SESSION}__\${kind}.json" 2>/dev/null
+if [ "$kind" = "askq" ]; then
+  answer="$ORKESTRA_INBOX/.answer-$stamp.json"
+  ticks=0
+  while [ ! -f "$answer" ] && [ "$ticks" -lt ${ASK_HOLD_SECONDS * 2} ]; do
+    sleep 0.5
+    ticks=$((ticks + 1))
+  done
+  if [ -f "$answer" ]; then
+    cat "$answer"
+    rm -f "$answer"
+  fi
+fi
 exit 0
 `;
 
@@ -151,7 +166,8 @@ function buildSettings(hookPath, { platform = process.platform, bashPath = null 
     hooks: {
       SessionStart: [{ hooks: [cmd('start')] }],
       UserPromptSubmit: [{ hooks: [cmd('prompt')] }],
-      PreToolUse: [{ matcher: 'AskUserQuestion', hooks: [cmd('askq')] }],
+      // Held while Podium's question card waits for an answer (HOOK_SCRIPT), so Claude Code must not cut it short.
+      PreToolUse: [{ matcher: 'AskUserQuestion', hooks: [{ ...cmd('askq'), timeout: ASK_HOLD_SECONDS + 60 }] }],
       PostToolUse: [{ matcher: '*', hooks: [cmd('posttool')] }],
       // Fires as soon as a tool needs approval, with the tool and its input (the notification only says
       // "Claude needs your permission"). Only remembered: the orange state still waits for the notification.

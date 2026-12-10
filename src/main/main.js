@@ -1172,6 +1172,8 @@ const calls = {
   search: (q) => searchConversations(q),
   // ⑂ on a queued job: the job runs now in a copy of the conversation (sessions.js forkQueued). Window only for now.
   forkQueued: (id, itemId) => mgr.forkQueued(id, itemId),
+  // The question card's "answer in the terminal": Claude Code's own dialog opens (sessions.js). Window only.
+  questionToTerminal: (id) => mgr.questionToTerminal(id),
   // The queue window's "See all": every prompt of the session's current conversation (promptHistory.js).
   sessionPrompts: (id) => {
     const session = mgr.sessions.get(id);

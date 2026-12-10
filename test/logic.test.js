@@ -111,10 +111,11 @@ test('next waiting: prompts first, then finished, oldest first, skipping the cur
   assert.equal(nextWaiting([{ id: 'd', state: 'running', since: 0 }], null), null);
 });
 
-test('inbox file names carry time, session and kind', () => {
+test('inbox file names carry time, stamp, session and kind', () => {
   const id = '3f1c2a7e-1111-2222-3333-444455556666';
-  assert.deepEqual(parseName(`1764230000123_812_9921__${id}__stop.json`), { ts: 1764230000123, session: id, kind: 'stop' });
+  assert.deepEqual(parseName(`1764230000123_812_9921__${id}__stop.json`), { ts: 1764230000123, stamp: '1764230000123_812_9921', session: id, kind: 'stop' });
   assert.equal(parseName('.tmp-1-2'), null);
+  assert.equal(parseName('.answer-1764230000123_812_9921.json'), null); // a question's answer, for the hook
   assert.equal(parseName('junk.json'), null);
 });
 

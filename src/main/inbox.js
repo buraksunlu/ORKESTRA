@@ -11,7 +11,7 @@ function parseName(name) {
   const [stamp, session, kind] = parts;
   const ts = Number(stamp.split('_')[0]);
   if (!session || !kind || !Number.isFinite(ts)) return null;
-  return { ts, session, kind };
+  return { ts, stamp, session, kind }; // stamp: the hook waits on it for a question's answer (questions.js)
 }
 
 class Inbox {
