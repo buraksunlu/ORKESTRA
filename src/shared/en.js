@@ -943,6 +943,13 @@ const I18N_EN = {
   "Claude kapanıp aynı konuşmayla açılır": "Claude closes and opens again on the same conversation",
   "Ekrandaki bütün oturumları yeniden başlat: her biri aynı konuşmayla açılır": "Restart every session on screen: each opens again on the same conversation",
   "Ekrandaki bütün oturumları yeniden başlat": "Restart every session on screen",
+  // The six newer themes (themes.js)
+  "Synthwave gecesi: ızgara ufuk, macenta ve camgöbeği ışıma, dar büyük harfler.": "A synthwave night: a grid horizon, magenta and cyan glow, condensed capitals.",
+  "Tek açık tema: kâğıt zemin, mürekkep yazı, serif ve kıl çizgiler; terminal koyu kart.": "The one light theme: paper, ink, a serif and hairlines; the terminal is a dark card.",
+  "Yeşil fosfor ekran: siyah üstüne yeşil, tarama çizgileri, her yer Monaco.": "A green phosphor screen: green on black, scanlines, Monaco everywhere.",
+  "Kutup ışığı üstünde buzlu cam; bölmeler aralıklı ve havada, köşeler büyük.": "Frosted glass over an aurora; panes float apart, with large corners.",
+  "Ham ve yüksek sesli: kalın çerçeve, sert gölge, kare köşe, kalın büyük harfler.": "Raw and loud: thick frames, hard shadows, square corners, heavy capitals.",
+  "Teknik çizim: mavi zemin, çizim ızgarası, kesikli çerçeveler, DIN harfler.": "A technical drawing: blueprint blue, a drafting grid, dashed frames, DIN lettering.",
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

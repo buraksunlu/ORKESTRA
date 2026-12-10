@@ -22,6 +22,7 @@
   --red: #ff6366;
   --accent: #a28fff;
   --term-bg: #110f17;
+  --term-text: #e2e0ee; /* the terminal's text: --text, unless the terminal is darker than the window (Paper) */
   --mono: Menlo, 'SF Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
   --r-small: 4px;
@@ -34,12 +35,14 @@
 /* ---------------------------------------------------------------- themes (themes.js)
    Each block sets every token, its type and its corners, so a theme is a whole look and not only a palette. The
    default (Podium) is the :root block at the top. A block applies to the element that carries the attribute,
-   which is <html> for the window and a preview card in the settings. The accents stay clear of the state colors. */
+   which is <html> for the window and a preview card in the settings. The accents stay clear of the state colors.
+   The six themes after Mono also have style rules of their own (../renderer/theme-styles.css): texture, frames,
+   shadows and headings, so they differ in more than these values. */
 
 /* Graphite: neutral steel greys, a blue accent, sharp corners and a compact list. */
 [data-theme="graphite"] {
   --bg: #0b0c0e; --panel: #131417; --panel-2: #1a1c20; --panel-3: #1f2126; --hover: #2a2d33;
-  --line: #24272c; --line-strong: #31353c; --input: #0d0e10; --term-bg: #0f1012;
+  --line: #24272c; --line-strong: #31353c; --input: #0d0e10; --term-bg: #0f1012; --term-text: #e6e8eb;
   --text: #e6e8eb; --text-2: #b3b8c0; --muted: #868c96; --faint: #5d636c;
   --accent: #6aa6ff;
   --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
@@ -51,7 +54,7 @@
 /* Lagoon: deep sea blues, a sky-blue accent, rounded type and corners, an airy list. */
 [data-theme="lagoon"] {
   --bg: #071216; --panel: #0c1a1f; --panel-2: #112329; --panel-3: #15292f; --hover: #1d363d;
-  --line: #183037; --line-strong: #234049; --input: #081418; --term-bg: #0a171b;
+  --line: #183037; --line-strong: #234049; --input: #081418; --term-bg: #0a171b; --term-text: #dff3f1;
   --text: #dff3f1; --text-2: #a6c8c5; --muted: #7aa09d; --faint: #557673;
   --accent: #48c7f0;
   --sans: ui-rounded, 'SF Pro Rounded', -apple-system, 'Segoe UI', sans-serif;
@@ -63,7 +66,7 @@
 /* Dusk: warm plum darks, a rose accent, Avenir Next and soft corners. */
 [data-theme="dusk"] {
   --bg: #120c10; --panel: #1a1117; --panel-2: #22171e; --panel-3: #281b23; --hover: #34242e;
-  --line: #2e1f28; --line-strong: #3d2a35; --input: #140d11; --term-bg: #160e13;
+  --line: #2e1f28; --line-strong: #3d2a35; --input: #140d11; --term-bg: #160e13; --term-text: #f2e4ea;
   --text: #f2e4ea; --text-2: #cdb3bf; --muted: #9c8290; --faint: #6f5966;
   --accent: #ff8cc6;
   --sans: 'Avenir Next', -apple-system, 'Segoe UI', sans-serif;
@@ -76,11 +79,90 @@
    the states, so a glance at the list shows only what is working, waiting or done. */
 [data-theme="mono"] {
   --bg: #000000; --panel: #0a0a0a; --panel-2: #121212; --panel-3: #181818; --hover: #232323;
-  --line: #1f1f1f; --line-strong: #2e2e2e; --input: #050505; --term-bg: #050505;
+  --line: #1f1f1f; --line-strong: #2e2e2e; --input: #050505; --term-bg: #050505; --term-text: #f5f5f5;
   --text: #f5f5f5; --text-2: #bdbdbd; --muted: #8a8a8a; --faint: #5c5c5c;
   --accent: #f2f2f2;
   --sans: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
   --mono: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
   --r-small: 0; --r-control: 2px; --r-row: 2px; --r-card: 3px;
   --row-pad: 6px;
+}
+
+/* Neon: synthwave night, a magenta accent with cyan beside it (theme-styles.css), condensed capitals, glow. */
+[data-theme="neon"] {
+  --bg: #0a0614; --panel: #120a22; --panel-2: #1a0f31; --panel-3: #21143d; --hover: #2c1a50;
+  --line: #2a1a48; --line-strong: #43287a; --input: #0c0719; --term-bg: #0d0819; --term-text: #f1e8ff;
+  --text: #f1e8ff; --text-2: #c7b3ee; --muted: #9179bf; --faint: #654f91;
+  --accent: #ff4fd8;
+  --sans: 'Avenir Next', -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
+  --r-small: 3px; --r-control: 5px; --r-row: 6px; --r-card: 8px;
+  --row-pad: 7px;
+}
+
+/* Paper: the one light theme. Warm paper, ink text, a serif, hairlines and no shadows. The terminal stays a dark
+   ink card, because Claude Code colours its text for a dark background; the state colours are deepened to read
+   on paper. */
+[data-theme="paper"] {
+  --bg: #efe9dc; --panel: #f8f4ea; --panel-2: #ede6d6; --panel-3: #e6dcc8; --hover: #ddd1b9;
+  --line: #dcd2bd; --line-strong: #c4b597; --input: #fffcf5; --term-bg: #211e1a; --term-text: #ece4d6;
+  --text: #29241d; --text-2: #574d40; --muted: #81745f; --faint: #a69a84;
+  --green: #3e8f2b; --yellow: #b07f00; --orange: #c4621a; --red: #cc3a3d;
+  --accent: #2d5bc4;
+  --sans: Charter, 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
+  --r-small: 2px; --r-control: 3px; --r-row: 3px; --r-card: 4px;
+  --row-pad: 8px;
+}
+
+/* Phosphor: an old green-screen terminal. Green on black, Monaco everywhere, scanlines and a faint glow; the
+   accent is the white-hot green of a lit phosphor, so focus does not look like a finished session. */
+[data-theme="phosphor"] {
+  --bg: #010702; --panel: #030c05; --panel-2: #06140a; --panel-3: #0a1d0f; --hover: #0f2a16;
+  --line: #0f2c17; --line-strong: #1b4a28; --input: #020904; --term-bg: #020904; --term-text: #8af5a6;
+  --text: #8af5a6; --text-2: #5fc77d; --muted: #3f9659; --faint: #2b6a3e;
+  --accent: #d9ffe0;
+  --sans: Monaco, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace;
+  --mono: Monaco, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace;
+  --r-small: 0; --r-control: 0; --r-row: 0; --r-card: 0;
+  --row-pad: 6px;
+}
+
+/* Glass: frosted panels over an aurora. The side bar and bar are see-through, the panes float apart with soft
+   shadows and large corners (theme-styles.css). */
+[data-theme="glass"] {
+  --bg: #070a14; --panel: rgba(20, 26, 46, 0.62); --panel-2: rgba(38, 46, 74, 0.62); --panel-3: rgba(52, 62, 96, 0.55); --hover: rgba(72, 84, 124, 0.55);
+  --line: rgba(160, 180, 255, 0.14); --line-strong: rgba(170, 190, 255, 0.26); --input: rgba(8, 12, 24, 0.6); --term-bg: #0b1020; --term-text: #eef2ff;
+  --text: #eef2ff; --text-2: #bcc6e6; --muted: #8e99bf; --faint: #66708f;
+  --accent: #6ff0e6;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
+  --r-small: 8px; --r-control: 11px; --r-row: 12px; --r-card: 18px;
+  --row-pad: 9px;
+}
+
+/* Brutalist: raw and loud. Thick light frames, hard offset shadows with no blur, square corners, heavy capitals
+   and an electric-blue accent (theme-styles.css). */
+[data-theme="brutalist"] {
+  --bg: #0e0e0e; --panel: #161616; --panel-2: #222222; --panel-3: #2b2b2b; --hover: #353535;
+  --line: #3a3a3a; --line-strong: #ededed; --input: #0a0a0a; --term-bg: #101010; --term-text: #f4f4f4;
+  --text: #f4f4f4; --text-2: #cfcfcf; --muted: #9a9a9a; --faint: #6c6c6c;
+  --accent: #3b5bff;
+  --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mono: Menlo, 'SF Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --r-small: 0; --r-control: 0; --r-row: 0; --r-card: 0;
+  --row-pad: 8px;
+}
+
+/* Blueprint: a technical drawing. Blueprint blue with a drafting grid, white line work, dashed frames and DIN
+   lettering in capitals (theme-styles.css). */
+[data-theme="blueprint"] {
+  --bg: #0b2a5e; --panel: #0d3069; --panel-2: #12397a; --panel-3: #174185; --hover: #1d4c96;
+  --line: #2d5a9c; --line-strong: #6f97d1; --input: #0a2756; --term-bg: #082150; --term-text: #eaf3ff;
+  --text: #eaf3ff; --text-2: #bcd3f2; --muted: #8eaedb; --faint: #6488bd;
+  --accent: #9fe7ff;
+  --sans: 'DIN Alternate', 'Avenir Next Condensed', 'Avenir Next', 'Segoe UI', sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
+  --r-small: 1px; --r-control: 2px; --r-row: 2px; --r-card: 2px;
+  --row-pad: 7px;
 }

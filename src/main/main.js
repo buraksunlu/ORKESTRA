@@ -79,7 +79,7 @@ let quitConfirmed = false;
 // ---------------------------------------------------------------- window
 
 // Each theme's --bg (styles.css): the window's colour before the page has drawn, and behind it while resizing.
-const WINDOW_BACKGROUNDS = { orkestra: '#0d0c12', graphite: '#0b0c0e', lagoon: '#071216', dusk: '#120c10', mono: '#000000' };
+const WINDOW_BACKGROUNDS = { orkestra: '#0d0c12', graphite: '#0b0c0e', lagoon: '#071216', dusk: '#120c10', mono: '#000000', neon: '#0a0614', paper: '#efe9dc', phosphor: '#010702', glass: '#070a14', brutalist: '#0e0e0e', blueprint: '#0b2a5e' };
 function windowBackground(themeId) {
   return WINDOW_BACKGROUNDS[themeId] || WINDOW_BACKGROUNDS.orkestra;
 }

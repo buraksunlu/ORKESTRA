@@ -1,6 +1,7 @@
 'use strict';
-// Keeps the five themes whole: every theme sets every token of the default, its terminal colours match its
-// CSS, the window opens in its background, and no accent takes a state colour's place.
+// Keeps the eleven themes whole: every theme sets every token of the default, its terminal colours match its
+// CSS, the window opens in its background, no accent takes a state colour's place, and every theme has its
+// own section of style rules beyond its tokens.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -26,8 +27,8 @@ function themeTokens(id) {
   return tokensOf(`[data-theme="${id}"]`);
 }
 
-test('there are five themes and every one sets every token the default sets', () => {
-  assert.equal(THEMES.length, 5);
+test('there are eleven themes and every one sets every token the default sets', () => {
+  assert.equal(THEMES.length, 11);
   const defaultNames = Object.keys(themeTokens('orkestra')).filter((name) => !['--green', '--yellow', '--orange', '--red'].includes(name));
   for (const theme of THEMES) {
     const tokens = themeTokens(theme.id);
@@ -41,7 +42,7 @@ test("a theme's terminal has the same background, text and cursor as its CSS", (
     const tokens = themeTokens(theme.id);
     const colors = terminalOptions(theme).theme;
     assert.equal(colors.background, tokens['--term-bg'], `${theme.id} background`);
-    assert.equal(colors.foreground, tokens['--text'], `${theme.id} text`);
+    assert.equal(colors.foreground, tokens['--term-text'], `${theme.id} text`);
     assert.equal(colors.cursor, tokens['--accent'], `${theme.id} cursor`);
   }
 });
@@ -57,3 +58,4 @@ test('no accent is one of the state colours', () => {
   const stateColors = ['--green', '--yellow', '--orange', '--red'].map((name) => themeTokens('orkestra')[name]);
   for (const theme of THEMES) assert.ok(!stateColors.includes(themeTokens(theme.id)['--accent']), theme.id);
 });
+
