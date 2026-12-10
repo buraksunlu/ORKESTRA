@@ -72,7 +72,7 @@
 :root[data-theme="paper"] .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
 /* Labels drawn on dark backgrounds in styles.css, redrawn as tints on the light themes (Paper, Liquid). */
 :root:is([data-theme="paper"], [data-theme="liquid"]) :is(.pane.st-done .chip, .fr-badge.done, .pbtn.ok, .pane-head .rc.on) { background: color-mix(in srgb, var(--green) 14%, var(--panel)); border-color: color-mix(in srgb, var(--green) 40%, var(--panel)); }
-:root:is([data-theme="paper"], [data-theme="liquid"]) :is(.pane.st-ask .chip, .fr-badge.ask, .np-warn, .row .pend, .pane-head .cbtn.warm, .q-head-btn.on) { background: color-mix(in srgb, var(--orange) 13%, var(--panel)); border-color: color-mix(in srgb, var(--orange) 40%, var(--panel)); }
+:root:is([data-theme="paper"], [data-theme="liquid"]) :is(.pane.st-ask .chip, .fr-badge.ask, .np-warn, .row .pend, .pane-head .cbtn.warm, .q-text-btn.on:not(.q-gear)) { background: color-mix(in srgb, var(--orange) 13%, var(--panel)); border-color: color-mix(in srgb, var(--orange) 40%, var(--panel)); }
 :root:is([data-theme="paper"], [data-theme="liquid"]) .row .pend { color: #7a3d0c; }
 :root:is([data-theme="paper"], [data-theme="liquid"]) :is(.pbtn.no, .pane-head .cbtn.hot) { background: color-mix(in srgb, var(--red) 12%, var(--panel)); border-color: color-mix(in srgb, var(--red) 40%, var(--panel)); color: var(--red); }
 :root:is([data-theme="paper"], [data-theme="liquid"]) :is(.pane-head .advice.new, .wt-blocked, .pane-head .wt-landing.blocked) { color: var(--red); }
