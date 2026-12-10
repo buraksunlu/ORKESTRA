@@ -429,7 +429,7 @@ Run several agents on one project, each in its own git worktree and branch.
   - **The daily round.** If the vault has `90-AI/scripts/round_marker.py`, Podium asks it every 15 minutes (and at start) whether the vault's daily round is due; the script alone decides. A new vault's round is due once a day, from 06:00, and closes the previous day, so the notes of the evening and of the night after midnight are filed together. When it is due, Podium starts the round headless in the vault (`claude -p` on Sonnet, only the tools the round needs, without Podium's hooks). Each round also moves the lessons that carry over to other projects into the wiki's concepts and tech pages. The round records its own start and finish; Podium marks it failed only when it broke and left it "running". Never two rounds at once, and none while the 5-hour limit is more than 85% used. The weekly check (`/kontrol`) starts the same way when the vault says it is due.
 - **Bugün / Today card (📅 at the bottom left).** Opens as a popover from the 📅 button, which appears once a vault is chosen; a click outside closes it. It reads the newest filled day note's summary and plans for tomorrow (shown with its date), the open questions from `90-AI/memory/working/Open Questions.md` grouped by project, and the daily round's state. Each question has a one-line answer box: an answer becomes a new `type: answer` note in the inbox for the daily round, and the question shows as answered. The card writes nothing else.
 - **Sessions on one project see each other.** When a session finishes a turn, one line (time, session name, the start of Claude's reply) goes into that project's log in Podium's own data folder. The project's other running sessions get the lines written since their last message with their next one, at most five, as context; with nothing new they get nothing. Lines are kept two days; Settings can turn it off.
-- **Shortcuts (? at the bottom left).** One window that lists Podium's shortcuts, the keys for typing in a terminal pane, and Claude Code's own shortcuts, message prefixes (`/`, `!`, `@`) and common commands.
+- **Shortcuts (⚙ Settings → Shortcuts, or ? at the bottom left).** Podium's shortcuts, each one changed by clicking its key and pressing new keys (with ⌘, so Claude's own keys in the terminal stay free; a key already in use is named, ↺ brings back the default), then the keys for typing in a terminal pane and Claude Code's own shortcuts, message prefixes (`/`, `!`, `@`) and common commands.
 - **Turkish and English.** The whole interface, menus and notifications come in both languages. "System language" (the default) picks Turkish when macOS is in Turkish and English otherwise; switching takes effect at once and leaves running sessions alone.
 
 </details>
@@ -450,6 +450,8 @@ Run several agents on one project, each in its own git worktree and branch.
 ## ⌨️ Shortcuts
 
 On Windows read **Ctrl+Shift** for ⌘ and **Ctrl+Alt+Shift** for ⌘⇧; ⌘ with a digit, comma, plus or minus is plain **Ctrl** ([why](#-windows-beta)).
+
+These are the defaults: change any of Podium's own in **⚙ Settings → Shortcuts**.
 
 <table>
 <tr>
