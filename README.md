@@ -197,6 +197,7 @@ Podium is three pieces that work alone or together:
 | 🎙 **Speak** | Record a voice message; whisper.cpp writes it out on your own Mac or server, you correct it and send. The audio never leaves your machines. |
 | ＋ **Start** | A new session in any project, with its branch and last commit. On a server, paste a GitHub link to clone a repo and open a session in it. |
 | 🔔 **Get notified** | On the lock screen when a session is done or needs you (iPhone: iOS 16.4+, from the Home Screen app). |
+| ⚙ **Set up** | The phone wears the Mac's theme, styles included. Its Settings page changes the theme, language, voice language, context warning, auto-resume and keep-awake on the Mac, plus this phone's notifications and chat text size. |
 
 <details>
 <summary><b>📲 Pair your phone with the Mac</b></summary>
