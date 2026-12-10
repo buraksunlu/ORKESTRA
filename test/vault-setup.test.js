@@ -106,7 +106,7 @@ test("Podium reads an English vault's day notes, questions and session notes", (
   fs.appendFileSync(questions, `\n- q-20260102-reply | Any reply? | ${words.Q_PROJECT}: Alpha | ${words.Q_OPEN}: 2026-01-01\n`);
   fs.writeFileSync(path.join(inbox, `2026-01-03-${words.ANSWER}-q-20260102-reply.md`), 'yes');
   const card = todayCard(vault, inbox);
-  assert.deepEqual(card.daily, {
+  assert.deepEqual(card.days[0], {
     date: '2026-01-02',
     projects: [{ name: 'Alpha', done: ['shipped'], next: [] }],
     other: { done: [], next: ['test it'] },

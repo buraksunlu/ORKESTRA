@@ -1,13 +1,16 @@
 'use strict';
-// The sidebar's "Bugün" card, read from the second-brain vault: the newest daily note's summary and plans for
-// tomorrow grouped by project, the day's decisions in each project's block, its system notes, every open
-// question, and the evening round's state. An answer to a question is written as a
+// The sidebar's "Bugün" card, read from the second-brain vault: the newest daily notes' summaries and plans for
+// tomorrow grouped by project, each day's decisions (the user's and Claude's) in its project's block, the system
+// notes, every open question, and the evening round's state. An answer to a question is written as a
 // new note in the vault's inbox; nothing else in the vault is changed.
 const fs = require('fs');
 const path = require('path');
 const { lastRun } = require('./eveningRound');
 
 const DAILY_NAME = /^\d{4}-\d{2}-\d{2}\.md$/; // 50-Daily also holds weekly reviews; only day notes count
+// How many day notes the card carries: a morning round can start today's note with one project while yesterday's
+// work sits in yesterday's note, so a single day hides most of it.
+const DAYS_SHOWN = 7;
 const QUESTION_ID = /^q-[a-z0-9-]+$/;
 // The day note headings the card shows, exactly as the vault's daily notes write them: a vault set up in
 // Turkish or in English (vaultTemplate/words.json).
@@ -121,7 +124,7 @@ function decisionsOn(text, date) {
 }
 
 // The day's decisions per project, from the vault's decision logs: { <project>: { mine, others } }, where mine
-// holds the user's own decisions (tag taken off) and others counts Claude's. Empty for a vault without logs.
+// holds the user's own decisions (tag taken off) and others Claude's. Empty for a vault without logs.
 function decisionsOfDay(vault, date) {
   const found = {};
   let folders = [];
@@ -140,7 +143,8 @@ function decisionsOfDay(vault, date) {
       const bullets = decisionsOn(readText(path.join(dir, name)), date);
       if (!bullets.length) continue;
       const mine = bullets.filter((bullet) => USER_TAG.test(bullet)).map((bullet) => bullet.replace(USER_TAG, ''));
-      found[folder.name] = { mine, others: bullets.length - mine.length };
+      const others = bullets.filter((bullet) => !USER_TAG.test(bullet));
+      found[folder.name] = { mine, others };
     }
   }
   return found;
@@ -156,34 +160,45 @@ function addDecisions(projects, decisions) {
       projects.push(block);
     }
     block.decisions = mine;
-    block.otherDecisions = others;
+    block.claudeDecisions = others;
   }
   return projects;
 }
 
-// The newest day note with a summary or plans for tomorrow: { date, projects, other, system }, or null. Today's
-// note stays nearly empty until the evening round fills it, so the day before is shown until then.
-function latestDaily(vault) {
+// The newest `count` day notes with a summary or plans for tomorrow, newest first: [{ date, projects, other,
+// system }]. A day note without either (today's, before the round fills it) is skipped.
+function recentDays(vault, count) {
   const folder = path.join(vault, '50-Daily');
   let names = [];
   try {
     names = fs.readdirSync(folder).filter((name) => DAILY_NAME.test(name));
   } catch {
-    return null;
+    return [];
   }
   names.sort().reverse();
+  const days = [];
   for (const name of names) {
-    const text = readText(path.join(folder, name));
-    const summary = section(text, DAILY_SECTIONS.summary);
-    const tomorrow = section(text, DAILY_SECTIONS.tomorrow);
-    if (!summary.length && !tomorrow.length) continue;
-    const sessions = sessionProjects(section(text, DAILY_SECTIONS.sessions));
-    const system = section(text, DAILY_SECTIONS.system).map(bulletText);
-    const date = name.slice(0, 10);
-    const { projects, other } = groupByProject(sessions, summary, tomorrow);
-    return { date, projects: addDecisions(projects, decisionsOfDay(vault, date)), other, system };
+    if (days.length >= count) break;
+    const day = readDay(vault, name.slice(0, 10), readText(path.join(folder, name)));
+    if (day) days.push(day);
   }
-  return null;
+  return days;
+}
+
+// One day note as the card shows it, or null when it has no summary and no plans yet.
+function readDay(vault, date, text) {
+  const summary = section(text, DAILY_SECTIONS.summary);
+  const tomorrow = section(text, DAILY_SECTIONS.tomorrow);
+  if (!summary.length && !tomorrow.length) return null;
+  const sessions = sessionProjects(section(text, DAILY_SECTIONS.sessions));
+  const system = section(text, DAILY_SECTIONS.system).map(bulletText);
+  const { projects, other } = groupByProject(sessions, summary, tomorrow);
+  return { date, projects: addDecisions(projects, decisionsOfDay(vault, date)), other, system };
+}
+
+// The newest day note with a summary or plans, or null.
+function latestDaily(vault) {
+  return recentDays(vault, 1)[0] || null;
 }
 
 // Answered when the inbox holds an answer note for it ("<any date>-cevap-<id>.md" or "-answer-", or a "-2" copy).
@@ -225,7 +240,7 @@ function todayCard(vault, inbox) {
   if (!vault) return null;
   const run = lastRun(vault);
   const round = run ? { status: run.status, at: run.finished || run.started || null } : null;
-  return { daily: latestDaily(vault), questions: openQuestions(vault, inbox), round, canAnswer: !!inbox && fs.existsSync(inbox) };
+  return { days: recentDays(vault, DAYS_SHOWN), questions: openQuestions(vault, inbox), round, canAnswer: !!inbox && fs.existsSync(inbox) };
 }
 
 function localDate(ms) {
@@ -248,4 +263,4 @@ function writeAnswer(inbox, id, answer, now = Date.now(), language = 'tr') {
   return name;
 }
 
-module.exports = { todayCard, latestDaily, openQuestions, writeAnswer, section };
+module.exports = { todayCard, latestDaily, recentDays, openQuestions, writeAnswer, section };
