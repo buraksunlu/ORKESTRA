@@ -166,3 +166,19 @@
   --r-small: 1px; --r-control: 2px; --r-row: 2px; --r-card: 2px;
   --row-pad: 7px;
 }
+
+/* Liquid: the light glass of current macOS. Clear panels over a soft, colourful wallpaper, bright rims where the
+   light catches an edge, capsule buttons and large round corners (theme-styles.css). The terminal is smoked dark
+   glass, because Claude Code colours its text for a dark background; the state colours are deepened to read on
+   the light glass. */
+[data-theme="liquid"] {
+  --bg: #e4e9f4; --panel: rgba(255, 255, 255, 0.42); --panel-2: rgba(255, 255, 255, 0.56); --panel-3: rgba(255, 255, 255, 0.62); --hover: rgba(255, 255, 255, 0.8);
+  --line: rgba(30, 40, 70, 0.1); --line-strong: rgba(30, 40, 70, 0.2); --input: rgba(255, 255, 255, 0.6); --term-bg: #1c1e26; --term-text: #eef1f7;
+  --text: #12151d; --text-2: #3b4253; --muted: #5e6679; --faint: #8b92a4;
+  --green: #1f9a3a; --yellow: #a87600; --orange: #cf5f10; --red: #d92d3a;
+  --accent: #0a7aff;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, 'Cascadia Mono', Consolas, monospace;
+  --r-small: 8px; --r-control: 12px; --r-row: 12px; --r-card: 22px;
+  --row-pad: 8px;
+}

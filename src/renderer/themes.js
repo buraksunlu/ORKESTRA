@@ -1,10 +1,10 @@
 'use strict';
-// The window's eleven themes. A theme's colours, type, corners and density are the CSS tokens in its
-// [data-theme] block (../shared/theme-tokens.css); the six newer ones also have style rules of their own
+// The window's twelve themes. A theme's colours, type, corners and density are the CSS tokens in its
+// [data-theme] block (../shared/theme-tokens.css); the seven newer ones also have style rules of their own
 // (theme-styles.css). Its terminal settings are here, so the panes change with the rest of the window. Loaded before app.js; applyTheme uses terms, fitTerm and S from app.js when it is called.
 
 // The sixteen terminal colours stay the same in every theme: Claude Code draws its own colours with them, and
-// every terminal is dark (Paper's too, though the window around it is light), so they read on each.
+// every terminal is dark (Paper's and Liquid's too, though the window around them is light), so they read on each.
 const ANSI_COLORS = {
   black: '#1b1f24', red: '#ff6366', green: '#85df5e', yellow: '#f1c655',
   blue: '#5fb9ff', magenta: '#cea5ff', cyan: '#3addc4', white: '#dce3ed',
@@ -179,6 +179,21 @@ const THEMES = [
       foreground: '#eaf3ff',
       cursor: '#9fe7ff',
       selection: '#2b5a9a',
+    },
+  },
+  {
+    id: 'liquid',
+    name: 'Liquid',
+    about: () => translate('macOS\'un sıvı camı: renkli zemin üstünde şeffaf, parlak kenarlı paneller ve kapsül düğmeler.'),
+    terminal: {
+      fontFamily: "'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace",
+      lineHeight: 1.35,
+      cursorStyle: 'bar',
+      cursorBlink: true,
+      background: '#1c1e26',
+      foreground: '#eef1f7',
+      cursor: '#0a7aff',
+      selection: '#24426e',
     },
   },
 ];

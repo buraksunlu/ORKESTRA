@@ -1,5 +1,5 @@
 'use strict';
-// Keeps the eleven themes whole: every theme sets every token of the default, its terminal colours match its
+// Keeps the twelve themes whole: every theme sets every token of the default, its terminal colours match its
 // CSS, the window opens in its background, no accent takes a state colour's place, and every theme has its
 // own section of style rules beyond its tokens.
 const test = require('node:test');
@@ -27,8 +27,8 @@ function themeTokens(id) {
   return tokensOf(`[data-theme="${id}"]`);
 }
 
-test('there are eleven themes and every one sets every token the default sets', () => {
-  assert.equal(THEMES.length, 11);
+test('there are twelve themes and every one sets every token the default sets', () => {
+  assert.equal(THEMES.length, 12);
   const defaultNames = Object.keys(themeTokens('orkestra')).filter((name) => !['--green', '--yellow', '--orange', '--red'].includes(name));
   for (const theme of THEMES) {
     const tokens = themeTokens(theme.id);
@@ -59,10 +59,10 @@ test('no accent is one of the state colours', () => {
   for (const theme of THEMES) assert.ok(!stateColors.includes(themeTokens(theme.id)['--accent']), theme.id);
 });
 
-// The six newer themes change more than tokens: the window's texture, frames, shadows and headings.
+// The seven newer themes change more than tokens: the window's texture, frames, shadows and headings.
 test('each newer theme has its own style rules for the window and its preview card', () => {
   const rules = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'theme-styles.css'), 'utf8');
-  for (const id of ['neon', 'paper', 'phosphor', 'glass', 'brutalist', 'blueprint']) {
+  for (const id of ['neon', 'paper', 'phosphor', 'glass', 'brutalist', 'blueprint', 'liquid']) {
     assert.ok(THEMES.some((theme) => theme.id === id), `${id} is in the list`);
     assert.match(rules, new RegExp(`:root\\[data-theme="${id}"\\]`), `${id} window rules`);
     assert.match(rules, new RegExp(`\\.st-theme\\[data-theme="${id}"\\]`), `${id} preview rules`);

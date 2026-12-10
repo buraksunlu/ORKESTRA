@@ -948,6 +948,7 @@ const I18N_EN = {
   "Tek açık tema: kâğıt zemin, mürekkep yazı, serif ve kıl çizgiler; terminal koyu kart.": "The one light theme: paper, ink, a serif and hairlines; the terminal is a dark card.",
   "Yeşil fosfor ekran: siyah üstüne yeşil, tarama çizgileri, her yer Monaco.": "A green phosphor screen: green on black, scanlines, Monaco everywhere.",
   "Kutup ışığı üstünde buzlu cam; bölmeler aralıklı ve havada, köşeler büyük.": "Frosted glass over an aurora; panes float apart, with large corners.",
+  "macOS'un sıvı camı: renkli zemin üstünde şeffaf, parlak kenarlı paneller ve kapsül düğmeler.": "The liquid glass of macOS: clear panels with bright rims and capsule buttons over a colourful backdrop.",
   "Ham ve yüksek sesli: kalın çerçeve, sert gölge, kare köşe, kalın büyük harfler.": "Raw and loud: thick frames, hard shadows, square corners, heavy capitals.",
   "Teknik çizim: mavi zemin, çizim ızgarası, kesikli çerçeveler, DIN harfler.": "A technical drawing: blueprint blue, a drafting grid, dashed frames, DIN lettering.",
 };

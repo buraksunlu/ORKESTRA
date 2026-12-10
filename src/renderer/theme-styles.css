@@ -1,4 +1,4 @@
-/* Style rules of the six newer themes, on top of their tokens (../shared/theme-tokens.css): each one changes the
+/* Style rules of the seven newer themes, on top of their tokens (../shared/theme-tokens.css): each one changes the
    window's texture, frames, shadows and headings, so a theme feels different and not only coloured differently.
    Window rules start with :root[data-theme=…], so they follow the window's theme and never reach the preview
    cards in the settings, which carry their own data-theme; each theme's card has a small rule set of its own.
@@ -54,8 +54,8 @@
 :root[data-theme="paper"] body { background-image: radial-gradient(rgba(110, 90, 55, 0.07) 1px, transparent 1px); background-size: 4px 4px; }
 :root[data-theme="paper"] .modal { background: rgba(60, 45, 20, 0.22); }
 :root[data-theme="paper"] .brand { font-family: Charter, Georgia, serif; letter-spacing: 1.2px; }
-/* The logo is a white figure: inked dark, so it shows on paper. */
-:root[data-theme="paper"] .brand-logo { filter: brightness(0.25); }
+/* The logo is a white figure: inked dark, so it shows on the light themes (Paper, Liquid). */
+:root:is([data-theme="paper"], [data-theme="liquid"]) .brand-logo { filter: brightness(0.25); }
 /* Small capitals: lowered first, then drawn as small capitals, as a printed page sets its running heads. */
 :root[data-theme="paper"] :is(.sp-head, .pop-title, .np-sec, .fr-group) { font-variant: small-caps; text-transform: lowercase; letter-spacing: 0.08em; font-size: 12.5px; color: var(--text-2); }
 :root[data-theme="paper"] :is(.st-title, .modal-title, .empty-title) { font-style: italic; font-weight: 600; font-size: 17px; }
@@ -70,15 +70,15 @@
 :root[data-theme="paper"] .btn { background: var(--input); border-color: var(--line-strong); }
 :root[data-theme="paper"] .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 :root[data-theme="paper"] .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
-/* Labels drawn on dark backgrounds in styles.css, redrawn as tints on paper. */
-:root[data-theme="paper"] :is(.pane.st-done .chip, .fr-badge.done, .pbtn.ok, .pane-head .rc.on) { background: color-mix(in srgb, var(--green) 14%, var(--panel)); border-color: color-mix(in srgb, var(--green) 40%, var(--panel)); }
-:root[data-theme="paper"] :is(.pane.st-ask .chip, .fr-badge.ask, .np-warn, .row .pend, .pane-head .cbtn.warm, .q-head-btn.on) { background: color-mix(in srgb, var(--orange) 13%, var(--panel)); border-color: color-mix(in srgb, var(--orange) 40%, var(--panel)); }
-:root[data-theme="paper"] .row .pend { color: #7a3d0c; }
-:root[data-theme="paper"] :is(.pbtn.no, .pane-head .cbtn.hot) { background: color-mix(in srgb, var(--red) 12%, var(--panel)); border-color: color-mix(in srgb, var(--red) 40%, var(--panel)); color: var(--red); }
-:root[data-theme="paper"] :is(.pane-head .advice.new, .wt-blocked, .pane-head .wt-landing.blocked) { color: var(--red); }
-:root[data-theme="paper"] .row .mark.cache { color: #a65a12; }
-:root[data-theme="paper"] .row .mark.cache.cold, :root[data-theme="paper"] .pane-head .coldbtn { color: #2f6aa6; }
-:root[data-theme="paper"] .pane-head .coldbtn { background: rgba(47, 106, 166, 0.1); border-color: rgba(47, 106, 166, 0.35); }
+/* Labels drawn on dark backgrounds in styles.css, redrawn as tints on the light themes (Paper, Liquid). */
+:root:is([data-theme="paper"], [data-theme="liquid"]) :is(.pane.st-done .chip, .fr-badge.done, .pbtn.ok, .pane-head .rc.on) { background: color-mix(in srgb, var(--green) 14%, var(--panel)); border-color: color-mix(in srgb, var(--green) 40%, var(--panel)); }
+:root:is([data-theme="paper"], [data-theme="liquid"]) :is(.pane.st-ask .chip, .fr-badge.ask, .np-warn, .row .pend, .pane-head .cbtn.warm, .q-head-btn.on) { background: color-mix(in srgb, var(--orange) 13%, var(--panel)); border-color: color-mix(in srgb, var(--orange) 40%, var(--panel)); }
+:root:is([data-theme="paper"], [data-theme="liquid"]) .row .pend { color: #7a3d0c; }
+:root:is([data-theme="paper"], [data-theme="liquid"]) :is(.pbtn.no, .pane-head .cbtn.hot) { background: color-mix(in srgb, var(--red) 12%, var(--panel)); border-color: color-mix(in srgb, var(--red) 40%, var(--panel)); color: var(--red); }
+:root:is([data-theme="paper"], [data-theme="liquid"]) :is(.pane-head .advice.new, .wt-blocked, .pane-head .wt-landing.blocked) { color: var(--red); }
+:root:is([data-theme="paper"], [data-theme="liquid"]) .row .mark.cache { color: #a65a12; }
+:root:is([data-theme="paper"], [data-theme="liquid"]) .row .mark.cache.cold, :root:is([data-theme="paper"], [data-theme="liquid"]) .pane-head .coldbtn { color: #2f6aa6; }
+:root:is([data-theme="paper"], [data-theme="liquid"]) .pane-head .coldbtn { background: rgba(47, 106, 166, 0.1); border-color: rgba(47, 106, 166, 0.35); }
 
 .st-theme[data-theme="paper"] .tp { background-image: radial-gradient(rgba(110, 90, 55, 0.1) 1px, transparent 1px); background-size: 4px 4px; }
 .st-theme[data-theme="paper"] .tp-term { margin: 6px; border-radius: var(--r-card); }
@@ -221,3 +221,73 @@
 .st-theme[data-theme="blueprint"] .tp { background-image: linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px); background-size: 10px 10px; gap: 6px; padding: 6px; }
 .st-theme[data-theme="blueprint"] .tp-side { background: color-mix(in srgb, var(--panel) 75%, transparent); }
 .st-theme[data-theme="blueprint"] .tp-term { outline: 1px dashed var(--line-strong); outline-offset: 2px; }
+
+/* ================================================================ Liquid */
+
+/* A soft, colourful wallpaper, so the clear glass above it has something to bend and tint. */
+:root[data-theme="liquid"] body {
+  background:
+    radial-gradient(55% 50% at 12% 8%, rgba(120, 200, 255, 0.85), transparent 70%),
+    radial-gradient(50% 50% at 88% 12%, rgba(255, 170, 215, 0.8), transparent 70%),
+    radial-gradient(60% 55% at 75% 100%, rgba(255, 205, 130, 0.8), transparent 70%),
+    radial-gradient(55% 60% at 8% 100%, rgba(175, 160, 255, 0.8), transparent 70%),
+    #e4e9f4;
+}
+/* Everything floats: the side bar, the bar and the panes are separate pieces of glass with room between them. */
+:root[data-theme="liquid"] #app { padding: 10px; gap: 10px; }
+:root[data-theme="liquid"] #grid { padding: 0; }
+:root[data-theme="liquid"] .split > .gutter.v { width: 14px; }
+:root[data-theme="liquid"] .split > .gutter.h { height: 14px; }
+:root[data-theme="liquid"] :is(#sidebar, #bar) {
+  position: relative;
+  background: rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(30px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(255, 255, 255, 0.35), 0 12px 32px rgba(30, 40, 80, 0.14);
+  overflow: hidden;
+}
+:root[data-theme="liquid"] #bar { border-radius: 999px; }
+/* The rim: a thin ring lit at the top-left and bottom-right corners, the way light runs round the edge of glass.
+   The mask keeps only the ring (the padding), not the face. */
+:root[data-theme="liquid"] :is(#sidebar, #bar, .popover, .modal-card)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.15) 35%, rgba(255, 255, 255, 0.1) 65%, rgba(255, 255, 255, 0.85));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+:root[data-theme="liquid"] .side-foot { background: transparent; }
+:root[data-theme="liquid"] .row.onscreen { background: rgba(255, 255, 255, 0.28); }
+:root[data-theme="liquid"] .row.focused { background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 1px 0 #fff, 0 3px 10px rgba(30, 40, 80, 0.1); }
+/* The pane: smoked glass for the terminal under a light, frosted header. */
+:root[data-theme="liquid"] .pane { box-shadow: 0 16px 40px rgba(30, 40, 80, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+:root[data-theme="liquid"] .pane.focused { box-shadow: 0 0 0 3px rgba(10, 122, 255, 0.22), 0 20px 50px rgba(30, 40, 80, 0.28); }
+/* The header sits on the pane's own dark face, so it is drawn light here rather than see-through. */
+:root[data-theme="liquid"] .pane-head { background: linear-gradient(180deg, #fbfcff, #e8ecf4); color: var(--muted); }
+:root[data-theme="liquid"] .pane-head .pname { font-family: var(--sans); font-size: 13px; font-weight: 600; color: var(--text); }
+:root[data-theme="liquid"] .pane-exited { background: var(--panel-2); }
+:root[data-theme="liquid"] :is(.popover, .modal-card) {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(40px) saturate(190%);
+  border-color: rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  box-shadow: inset 0 1px 0 #fff, 0 24px 60px rgba(30, 40, 80, 0.25);
+}
+:root[data-theme="liquid"] .modal-card { position: relative; }
+:root[data-theme="liquid"] .modal { background: rgba(220, 228, 245, 0.3); backdrop-filter: blur(8px); }
+/* Capsule buttons: glass with a lit top edge; the main one is solid accent blue. */
+:root[data-theme="liquid"] .btn { border-radius: 999px; background: rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.75); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(30, 40, 80, 0.12); }
+:root[data-theme="liquid"] .btn:hover { background: rgba(255, 255, 255, 0.85); }
+:root[data-theme="liquid"] .btn.primary { background: linear-gradient(180deg, #3d9bff, #0a7aff); border-color: transparent; color: #fff; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 12px rgba(10, 122, 255, 0.35); }
+:root[data-theme="liquid"] .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+:root[data-theme="liquid"] :is(.input, .side-q):focus { box-shadow: 0 0 0 3px rgba(10, 122, 255, 0.25); }
+
+.st-theme[data-theme="liquid"] .tp { background: radial-gradient(70% 80% at 10% 0%, rgba(120, 200, 255, 0.9), transparent 65%), radial-gradient(70% 80% at 100% 10%, rgba(255, 170, 215, 0.9), transparent 65%), radial-gradient(70% 70% at 70% 100%, rgba(255, 205, 130, 0.9), transparent 65%), var(--bg); gap: 5px; padding: 5px; }
+.st-theme[data-theme="liquid"] :is(.tp-side, .tp-term) { border-radius: 12px; }
+.st-theme[data-theme="liquid"] .tp-side { border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: inset 0 1px 0 #fff; }
