@@ -422,7 +422,14 @@ function saveSessionToBrain(s, reason, file) {
   if (!pref('brainInbox') || !file) return;
   if (reason === 'done' && !brainExport.saveIsDue(s.brainWork, Date.now())) return;
   if (file === s.transcriptPath) s.brainWork = null; // counting starts again for the conversation it stays in
-  saveDayToBrain({ onlyFiles: [file] }).then(reportBackgroundSave);
+  saveDayToBrain({ onlyFiles: [file] }).then((result) => reportBackgroundSave(result, s, reason));
+}
+
+// /clear on a conversation whose work was all saved already: nothing to write, but the user still hears that it
+// is in the vault (a /clear with no word after it looked like the save had been skipped).
+function reportUpToDate(s) {
+  if (!pref('brainInbox')) return;
+  send('notice', translate('🧠 {name}: bu sohbet zaten kayıtlıydı, yeni iş yoktu.', { name: s.name }));
 }
 
 // Every hook event of every session, one line each, to see what leaves a finished session looking busy.
@@ -494,8 +501,15 @@ function shareFinishedTurn(s, lastReply) {
   }
 }
 
-function reportBackgroundSave(result) {
-  if (!result.notes || !result.notes.length) return;
+// The notice after a background save. A save with no notes is quiet, except when the user left the conversation
+// (/clear): then they are told it was read and held nothing worth a note, or that it could not be written.
+function reportBackgroundSave(result, s, reason) {
+  if (!result.notes || !result.notes.length) {
+    if (reason !== 'leave') return;
+    if (result.error) send('notice', translate('🧠 {name}: kaydedilemedi, bir sonraki kayda kaldı.', { name: s.name }));
+    else send('notice', translate('🧠 {name}: kaydedildi, kayda değer yeni iş yoktu.', { name: s.name }));
+    return;
+  }
   const names = [...new Set(result.notes.map((note) => note.project))].join(', ');
   send('notice', translate('🧠 Arka planda {count} not yazıldı: {names}', { count: result.notes.length, names }));
 }
@@ -1449,6 +1463,7 @@ app.whenReady().then(() => {
   mgr.on('waiting', onWaiting);
   mgr.on('notice', (text) => send('notice', text));
   mgr.on('brainSave', saveSessionToBrain);
+  mgr.on('brainUpToDate', reportUpToDate);
   mgr.on('hookTrace', logHookTrace);
   mgr.on('turnDone', shareFinishedTurn);
   mgr.on('promptSent', (s) => (s.sharedWaiting = null));

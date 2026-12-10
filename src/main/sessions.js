@@ -665,6 +665,7 @@ class SessionManager extends EventEmitter {
     const left = s.transcriptPath;
     s.transcriptPath = file;
     if (left && s.brainWork) this.emit('brainSave', s, 'leave', left);
+    else if (left) this.emit('brainUpToDate', s); // saved already, nothing new since: the window still says so
     s.brainWork = null; // the new conversation's own work is counted from here
   }
 

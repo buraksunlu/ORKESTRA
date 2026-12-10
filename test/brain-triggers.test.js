@@ -47,6 +47,16 @@ test('leaving a conversation (/clear) saves the one left and counts the new one 
   assert.equal(s.transcriptPath, '/records/new.jsonl');
 });
 
+test('leaving a conversation with nothing new since its last save says so instead of saving', () => {
+  const { m, saves } = managerWith('t1');
+  const upToDate = [];
+  m.on('brainUpToDate', (session) => upToDate.push(session.id));
+  m.handleEvent({ session: 't1', kind: 'start', data: { transcript_path: '/records/old.jsonl', source: 'resume' } });
+  m.handleEvent({ session: 't1', kind: 'start', data: { transcript_path: '/records/new.jsonl', source: 'clear' } });
+  assert.deepEqual(saves, []);
+  assert.deepEqual(upToDate, ['t1']);
+});
+
 test('closing a session saves the work it has not saved yet, once', () => {
   const { m, saves } = managerWith('t1');
   m.handleEvent({ session: 't1', kind: 'prompt', data: { transcript_path: '/records/a.jsonl' } });
