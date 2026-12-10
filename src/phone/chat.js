@@ -69,7 +69,7 @@ function closeChat() {
   app.openId = null;
   closeSheet();
   closeQueue();
-  stopRecording(true);
+  stopVoice(true); // recorder.js
   clearInterval(chat.timer);
   chat.timer = null;
 }
@@ -367,7 +367,7 @@ function composer() {
   mic.id = 'mic-button';
   mic.type = 'button';
   mic.setAttribute('aria-label', translate('Sesli mesaj'));
-  mic.onclick = startRecording; // recorder.js
+  mic.onclick = startVoice; // recorder.js
   const queueAdd = setIcon(el('button', 'queue-add-button'), 'queue');
   queueAdd.id = 'queue-add-button';
   queueAdd.type = 'button';
