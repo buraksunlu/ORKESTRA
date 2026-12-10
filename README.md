@@ -195,8 +195,8 @@ Podium is three pieces that work alone or together:
 | ✅ **Answer** | Permission prompts with **Allow / Deny**, pressed only after checking the dialog is really on the session's screen. |
 | ☑️ **Choose** | When Claude asks a multiple-choice question, its options come as a card to tick, with Other for an answer of your own. The Mac's pane shows the same card; whichever answers first wins. |
 | ✍️ **Send** | A prompt goes out at once, or into the queue when Claude is busy. Switch model and effort, `/clear` or `/compact`. |
-| ≡ **Queue** | The desktop's queue in full: reorder, edit, wait for a time or the limit reset, switch the model first, pause. |
-| 🎙 **Speak** | Record a voice message; whisper.cpp writes it out on your own Mac or server, you correct it and send. The audio never leaves your machines. |
+| ≡ **Queue** | The desktop's queue in full: reorder, edit, wait for a time or the limit reset, switch the model first, pause. **⑂ Fork** runs a waiting job, or one of the last prompts you sent, now in a copy of the conversation. |
+| 🎙 **Speak** | Speak a message and the words show as you talk; you correct them and send. It uses the phone's own speech recognition (on iPhone the keyboard's dictation, so Apple may hear the audio). Where that is not available, the recording is written out by whisper.cpp on your own Mac or server, and the audio never leaves your machines. |
 | ＋ **Start** | A new session in any project, with its branch and last commit. On a server, paste a GitHub link to clone a repo and open a session in it. |
 | 🔔 **Get notified** | On the lock screen when a session is done or needs you (iPhone: iOS 16.4+, from the Home Screen app). |
 | ⚙ **Set up** | The phone wears the Mac's theme, styles included. Its Settings page changes the theme, language, voice language, context warning, auto-resume and keep-awake on the Mac, plus this phone's notifications and chat text size. |
