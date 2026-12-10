@@ -1193,7 +1193,7 @@ const calls = {
   },
   setPref: (k, v) => {
     if (!(k in PREF_DEFAULTS)) return;
-    if (k === 'shortcuts') v = Shortcuts.cleanCustom(v, process.platform); // a bad or clashing key is dropped
+    if (k === 'shortcuts') v = Shortcuts.cleanSaved(v); // a bad or clashing key is dropped, on each system
     ws.prefs = { ...(ws.prefs || {}), [k]: v };
     scheduleSave();
     if (k === 'language') {
@@ -1343,8 +1343,8 @@ let recordingShortcut = false; // Settings → Shortcuts is waiting for a key (b
 function menu() {
   const cmd = (name, arg) => () => send('command', name, arg);
   const key = (macAccelerator) => Keys.accelerator(macAccelerator, process.platform); // Windows: shared/keys.js
-  // A command's key: the one set in Settings → Shortcuts, or its default (shared/shortcuts.js).
-  const shortcut = (id) => key(Shortcuts.acceleratorFor(id, pref('shortcuts')));
+  // A command's key: the one set in Settings → Shortcuts for this system, or its default (shared/shortcuts.js).
+  const shortcut = (id) => key(Shortcuts.acceleratorFor(id, Shortcuts.customFor(pref('shortcuts'), process.platform)));
   const macOnly = (items) => (process.platform === 'darwin' ? items : []); // Hide and Hide Others exist only there
   const focusItems = [];
   for (let i = 1; i <= 9; i++) {

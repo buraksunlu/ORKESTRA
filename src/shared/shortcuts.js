@@ -134,6 +134,25 @@ const Shortcuts = (() => {
     }
   }
 
+  // prefs.shortcuts keeps one set of keys per system: { darwin: {...}, win32: {...} }, both written the Mac's way
+  // (keys.js turns the Windows set into Windows' keys). Settings shows either set, whichever computer it runs on.
+  const PLATFORMS = ['darwin', 'win32'];
+
+  // The keys the user set for `platform`. An older save holds one flat set for both systems; it counts for each.
+  function customFor(saved, platform) {
+    if (!saved || typeof saved !== 'object') return {};
+    const isPerPlatform = PLATFORMS.some((name) => name in saved);
+    if (!isPerPlatform) return saved;
+    return saved[platform] || {};
+  }
+
+  // A saved prefs.shortcuts cleaned for both systems, each against its own fixed keys.
+  function cleanSaved(value) {
+    const cleaned = {};
+    for (const platform of PLATFORMS) cleaned[platform] = cleanCustom(customFor(value, platform), platform);
+    return cleaned;
+  }
+
   // 'CmdOrCtrl+Shift+N' → '⌘⇧N', the way Podium's texts write keys (keys.js turns them into Windows' names).
   function display(accelerator) {
     const parts = accelerator.split('+');
@@ -160,7 +179,7 @@ const Shortcuts = (() => {
 
   const escapeForPattern = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  return { COMMANDS, fixedKeys, acceleratorFor, fromKeyEvent, conflictOf, cleanCustom, display, renameKeys };
+  return { COMMANDS, PLATFORMS, fixedKeys, acceleratorFor, fromKeyEvent, conflictOf, cleanCustom, customFor, cleanSaved, display, renameKeys };
 })();
 
 if (typeof module !== 'undefined') module.exports = Shortcuts;

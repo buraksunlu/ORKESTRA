@@ -94,3 +94,22 @@ test('translated texts name the keys the user chose', () => {
   I18n.setUserKeys({});
   assert.equal(I18n.translate('Ekrandan kaldır (⌘W)'), 'Ekrandan kaldır (⌘W)');
 });
+
+test('each system keeps its own keys, and an older flat save counts for both', () => {
+  const saved = { darwin: { queue: 'CmdOrCtrl+Shift+Q' }, win32: { queue: 'CmdOrCtrl+Shift+U' } };
+  assert.deepEqual(Shortcuts.customFor(saved, 'darwin'), { queue: 'CmdOrCtrl+Shift+Q' });
+  assert.deepEqual(Shortcuts.customFor(saved, 'win32'), { queue: 'CmdOrCtrl+Shift+U' });
+  assert.deepEqual(Shortcuts.customFor({ darwin: { queue: 'CmdOrCtrl+Shift+Q' } }, 'win32'), {});
+  const flat = { queue: 'CmdOrCtrl+Shift+Q' };
+  assert.deepEqual(Shortcuts.customFor(flat, 'darwin'), flat);
+  assert.deepEqual(Shortcuts.customFor(flat, 'win32'), flat);
+  assert.deepEqual(Shortcuts.customFor(null, 'darwin'), {});
+});
+
+test('a save is cleaned per system, against that system\'s fixed keys', () => {
+  // ⌘Q quits on the Mac, so it is dropped there; on Windows the same key (Ctrl+Shift+Q) is free.
+  const saved = { darwin: { finder: 'CmdOrCtrl+Q' }, win32: { finder: 'CmdOrCtrl+Q' } };
+  assert.deepEqual(Shortcuts.cleanSaved(saved), { darwin: {}, win32: { finder: 'CmdOrCtrl+Q' } });
+  assert.deepEqual(Shortcuts.cleanSaved({ queue: 'CmdOrCtrl+Shift+Q' }), { darwin: { queue: 'CmdOrCtrl+Shift+Q' }, win32: { queue: 'CmdOrCtrl+Shift+Q' } });
+  assert.deepEqual(Shortcuts.cleanSaved(undefined), { darwin: {}, win32: {} });
+});
