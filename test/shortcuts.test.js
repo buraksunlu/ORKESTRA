@@ -87,12 +87,14 @@ test('the menu asks Shortcuts for every changeable command', () => {
 
 test('translated texts name the keys the user chose', () => {
   const I18n = require('../src/shared/i18n');
+  // On Windows translate() names Windows' keys (keys.js), so the expected text is named the same way there.
+  const asThisSystemNamesIt = (text) => (process.platform === 'win32' ? Keys.windowsKeys(text) : text);
   I18n.setLanguage('tr');
   assert.equal(I18n.setUserKeys({ hidePane: 'CmdOrCtrl+Shift+H' }), true);
   assert.equal(I18n.setUserKeys({ hidePane: 'CmdOrCtrl+Shift+H' }), false); // nothing changed
-  assert.equal(I18n.translate('Ekrandan kaldır (⌘W)'), 'Ekrandan kaldır (⌘⇧H)');
+  assert.equal(I18n.translate('Ekrandan kaldır (⌘W)'), asThisSystemNamesIt('Ekrandan kaldır (⌘⇧H)'));
   I18n.setUserKeys({});
-  assert.equal(I18n.translate('Ekrandan kaldır (⌘W)'), 'Ekrandan kaldır (⌘W)');
+  assert.equal(I18n.translate('Ekrandan kaldır (⌘W)'), asThisSystemNamesIt('Ekrandan kaldır (⌘W)'));
 });
 
 test('each system keeps its own keys, and an older flat save counts for both', () => {
