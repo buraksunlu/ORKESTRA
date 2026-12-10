@@ -599,6 +599,8 @@ const I18N_EN = {
   'Bu işin ayarları: model, effort, önce /clear ya da /compact, sonra duraklat': 'This job\'s settings: model, effort, /clear or /compact first, pause after',
   'Bu oturumun terminali açık değil.': 'This session\'s terminal is not open.',
   'Bu prompt terminal geçmişinde artık yok.': 'This prompt is no longer in the terminal history.',
+  'Prompt aranıyor…': 'Looking for the prompt…',
+  "Bu prompt Claude'un ekran geçmişinde bulunamadı.": "This prompt was not found in Claude's scrollback.",
   'İşin ayarları: zaman, model, önce /clear ya da /compact, sonra duraklat': 'Job settings: time, model, /clear or /compact first, pause after',
   'Claude yeni modelle açılıyor.': 'Claude is starting with the new model.',
   'Günü kaydet: bugünkü işleri ikinci beyne not olarak yaz': 'Save the day: write today\'s work as notes into your second brain',

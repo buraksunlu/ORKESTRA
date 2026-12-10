@@ -402,17 +402,47 @@ function promptHistory(id, prompts) {
   return section;
 }
 
-// Scrolls the session's terminal to the prompt and lights its line for a moment.
+// Claude Code's full-screen mode ("tui": "fullscreen") draws on the terminal's alternate screen: the terminal
+// holds only what is on screen, and the conversation scrolls inside Claude, page by page with PgUp.
+const PAGE_UP = '\x1b[5~';
+const PAGE_DOWN = '\x1b[6~';
+const MOST_PAGES = 60; // how far back a prompt is looked for before giving up
+const PAGE_REDRAW_MS = 180; // time for Claude to draw the page before it is searched
+
+// Scrolls the session's terminal to the prompt and lights its line for a moment. In full-screen mode a prompt
+// that is not on screen is looked for by paging Claude's own view up.
 function jumpToPrompt(id, text) {
   const t = terms.get(id);
   if (!t) return toast(translate('Bu oturumun terminali açık değil.'));
-  const line = findPromptLine(t.term.buffer.active, text);
-  if (line === null) return toast(translate('Bu prompt terminal geçmişinde artık yok.'));
+  const buffer = t.term.buffer.active;
+  const line = findPromptLine(buffer, text);
+  if (line !== null) {
+    closeModelMenu();
+    return lightPromptLine(t, line);
+  }
+  if (buffer.type !== 'alternate') return toast(translate('Bu prompt terminal geçmişinde artık yok.'));
   closeModelMenu();
+  pageUpToPrompt(id, t, text);
+}
+
+function lightPromptLine(t, line) {
   const linesAbove = Math.floor(t.term.rows / 3); // the prompt lands a third of the way down, with its context above
   t.term.scrollToLine(Math.max(0, line - linesAbove));
   t.term.selectLines(line, line);
   setTimeout(() => t.term.clearSelection(), 1500);
+}
+
+// Pages Claude's view up until the prompt is on screen. Not found: pages back down to where the view was.
+async function pageUpToPrompt(id, t, text) {
+  toast(translate('Prompt aranıyor…'), 2000);
+  for (let page = 1; page <= MOST_PAGES; page++) {
+    ork.write(id, PAGE_UP);
+    await new Promise((resolve) => setTimeout(resolve, PAGE_REDRAW_MS));
+    const line = findPromptLine(t.term.buffer.active, text);
+    if (line !== null) return lightPromptLine(t, line);
+  }
+  ork.write(id, PAGE_DOWN.repeat(MOST_PAGES));
+  toast(translate('Bu prompt Claude\'un ekran geçmişinde bulunamadı.'));
 }
 
 // The buffer line of the newest place the prompt shows, searched from the bottom up. A line with Claude Code's
