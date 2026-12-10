@@ -971,6 +971,22 @@ const I18N_EN = {
   "Birden çok seçebilirsin.": "You can pick more than one.",
   "Diğer": "Other",
   "Kendi cevabını yaz": "Write your own answer",
+  // Settings → Shortcuts (src/renderer/help.js, src/shared/shortcuts.js)
+  "Küçült": "Minimize",
+  "Hepsini varsayılana döndür": "Reset all to defaults",
+  "Tuşlara bas…": "Press keys…",
+  "Esc vazgeçer": "Esc cancels",
+  "Değiştirmek için tıkla": "Click to change",
+  "Varsayılana dön ({key})": "Back to the default ({key})",
+  "Harf, rakam ya da virgül kullan.": "Use a letter, a digit or the comma.",
+  "Ctrl+Shift ya da Ctrl+Alt+Shift ile bas: öteki tuşlar terminalde Claude'a gider.": "Press it with Ctrl+Shift or Ctrl+Alt+Shift: other keys go to Claude in the terminal.",
+  "⌘ ile birlikte bas: ⌘ olmadan basılan tuşlar terminalde Claude'a gider.": "Press it with ⌘: keys without ⌘ go to Claude in the terminal.",
+  "{key} zaten kullanılıyor: {name}": "{key} is already in use: {name}",
+  "Podium kısayolları": "Podium shortcuts",
+  "Değiştirmek için tuşuna tıkla, sonra yeni tuşlara bas: Ctrl+Shift ya da Ctrl+Alt+Shift ile. Esc vazgeçer.": "To change one, click its key, then press the new keys: with Ctrl+Shift or Ctrl+Alt+Shift. Esc cancels.",
+  "Değiştirmek için tuşuna tıkla, sonra yeni tuşlara bas: ⌘ ile birlikte. Esc vazgeçer.": "To change one, click its key, then press the new keys: together with ⌘. Esc cancels.",
+  "Terminal ve Claude Code": "Terminal and Claude Code",
+  "Claude Code’un kendi tuşları ve komutları. Podium bunları değiştirmez.": "Claude Code's own keys and commands. Podium does not change them.",
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

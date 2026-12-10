@@ -8,6 +8,7 @@
 const SETTING_SECTIONS = [
   { id: 'appearance', title: () => translate('Tema ve görünüm'), icon: 'palette' },
   { id: 'general', title: () => translate('Genel'), icon: 'settings' },
+  { id: 'shortcuts', title: () => translate('Kısayollar'), icon: 'keyboard' }, // help.js
   { id: 'learn', title: () => translate('Öğren'), icon: 'help' }, // the guided tour (tour.js)
   { id: 'brain', title: () => translate('İkinci beyin'), icon: 'saveDay' },
   { id: 'phone', title: () => translate('Telefon'), icon: 'remote' },
@@ -25,6 +26,20 @@ const SETTINGS = [
     label: () => translate('Tema'),
     help: () => translate('Renkler, yazı, köşeler, liste sıklığı ve terminal birlikte değişir. Durum renkleri her temada aynı anlamdadır.'),
     kind: 'theme',
+  },
+  {
+    section: 'shortcuts',
+    label: () => translate('Podium kısayolları'),
+    help: () => (IS_WINDOWS
+      ? translate('Değiştirmek için tuşuna tıkla, sonra yeni tuşlara bas: Ctrl+Shift ya da Ctrl+Alt+Shift ile. Esc vazgeçer.')
+      : translate('Değiştirmek için tuşuna tıkla, sonra yeni tuşlara bas: ⌘ ile birlikte. Esc vazgeçer.')),
+    kind: 'shortcuts',
+  },
+  {
+    section: 'shortcuts',
+    label: () => translate('Terminal ve Claude Code'),
+    help: () => translate('Claude Code’un kendi tuşları ve komutları. Podium bunları değiştirmez.'),
+    kind: 'shortcutReference',
   },
   {
     section: 'learn',
@@ -237,13 +252,16 @@ const SETTINGS = [
 const modalSettings = {
   open: false,
   section: SETTING_SECTIONS[0].id,
-  show() {
+  // `section`: open at that section (the ? button opens Shortcuts).
+  show(section) {
     closeModelMenu();
+    if (section) this.section = section;
     this.open = true;
     $('#modal-settings').hidden = false;
     this.render();
   },
   hide() {
+    stopShortcutRecording(); // help.js
     this.open = false;
     $('#modal-settings').hidden = true;
     const entry = S.focused && terms.get(S.focused);
@@ -266,6 +284,7 @@ function renderSettingsMenu() {
   for (const section of SETTING_SECTIONS.filter((item) => !(item.macOnly && IS_WINDOWS))) {
     const button = setIcon(el('button', `st-nav-item${section.id === modalSettings.section ? ' sel' : ''}`), section.icon, section.title());
     button.onclick = () => {
+      stopShortcutRecording(); // help.js
       modalSettings.section = section.id;
       modalSettings.render();
       $('#st-list').scrollTop = 0;
@@ -277,7 +296,7 @@ function renderSettingsMenu() {
 // A setting's label and help on the left and its control on the right; the theme cards take the full width
 // under the text.
 function settingRow(setting) {
-  const wide = setting.kind === 'theme' || setting.kind === 'tour';
+  const wide = ['theme', 'tour', 'shortcuts', 'shortcutReference'].includes(setting.kind);
   const row = el('div', `st-row${wide ? ' wide' : ''}`);
   row.dataset.kind = setting.kind; // the tour points at a setting by its kind (tourChapters.js)
   const text = el('div', 'st-text');
@@ -300,6 +319,8 @@ function settingControl(setting) {
   if (setting.kind === 'folderAccess') return folderAccessControl();
   if (setting.kind === 'tourWelcome') return tourWelcomeControl();
   if (setting.kind === 'tour') return tourActsControl();
+  if (setting.kind === 'shortcuts') return shortcutsControl(); // help.js
+  if (setting.kind === 'shortcutReference') return shortcutReferenceControl(); // help.js
   return choiceControl(setting);
 }
 

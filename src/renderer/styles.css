@@ -786,8 +786,20 @@ select.input { appearance: auto; padding: 6px 8px; }
 .tp-cursor { display: block; width: 6px; height: 10px; margin-top: 2px; border-radius: 1px; background: var(--accent); }
 
 /* Shortcuts window (help.js): a scrolling list of sections, each row a key and what it does */
-.help-card { width: 640px; max-height: 82vh; }
-.hp-list { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-right: 4px; }
+.hp-list { display: flex; flex-direction: column; gap: 16px; }
+/* Settings → Shortcuts (help.js): Podium's keys, each one a button that listens for a new key when clicked. */
+.sc-box { display: flex; flex-direction: column; }
+.sc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.sc-name { flex: 1; min-width: 0; font-size: 12.5px; }
+.sc-key { flex: none; min-width: 92px; padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--panel-2); color: var(--text); font: 12px var(--mono); cursor: pointer; }
+.sc-key:hover { border-color: var(--accent); }
+.sc-row.recording .sc-key { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel-2)); color: var(--accent); }
+.sc-reset { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-control); background: transparent; color: var(--muted); cursor: pointer; }
+.sc-reset:hover { color: var(--text); background: var(--panel-2); }
+.sc-note { flex: 1 1 100%; font-size: 11.5px; color: var(--red); text-align: right; }
+.sc-row.fixed .sc-name { color: var(--muted); }
+.sc-fixed-key { flex: none; min-width: 92px; padding: 3px 10px; font-size: 12px; color: var(--muted); text-align: center; }
+.sc-reset-all { align-self: flex-end; margin-top: 10px; }
 .hp-legend { font-size: 11.5px; }
 .hp-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; color: var(--accent) /* keep */; }
 .hp-row { display: flex; align-items: baseline; gap: 12px; padding: 5px 2px; border-bottom: 1px solid var(--line); }

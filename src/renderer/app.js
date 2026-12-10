@@ -1447,6 +1447,7 @@ function applySnapshot(snap) {
   S.categories = snap.categories || [];
   S.spaces = snap.spaces || [];
   S.prefs = snap.prefs || {};
+  if (I18n.setUserKeys(S.prefs.shortcuts)) translateStaticTexts(); // keys changed in Settings → Shortcuts
   applyTheme(S.prefs.theme); // themes.js
   S.awake = !!snap.awake;
   const updateChanged = JSON.stringify(S.appUpdate || null) !== JSON.stringify(snap.appUpdate || null);

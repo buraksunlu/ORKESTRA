@@ -1,34 +1,59 @@
 'use strict';
-// The shortcuts window (? at the bottom left): Podium's own shortcuts, the keys for typing in a terminal pane, and
-// Claude Code's keys, message prefixes and common commands. Loaded after settings.js; uses $, el, S, terms and
-// closeModelMenu from app.js.
+// Settings → Shortcuts (also the ? at the bottom left): Podium's own shortcuts, each one changed by clicking its key
+// and pressing new keys, then the keys for typing in a terminal pane and Claude Code's keys, message prefixes and
+// common commands. Loaded after settings.js; uses $, el, S, ork, toast and translateStaticTexts from app.js and
+// translate.js, Shortcuts (shared/shortcuts.js) and modalSettings (settings.js).
 
 // Claude Code's ⌥ shortcuts (⌥P, ⌥T, ⌥B ...) are left out on purpose: the terminal has macOptionIsMeta off so the
 // Turkish keyboard can type @ # { [ with ⌥, which means those shortcuts never reach Claude in Podium.
 
 const KEY_LEGEND = '⌘ Command · ⌃ Control · ⌥ Option · ⇧ Shift';
 
-// Same order and wording as the Shortcuts table in README.md, plus the mouse actions.
-function orkestraShortcuts() {
+// What each changeable command does (the ids of Shortcuts.COMMANDS), as the list names it.
+function commandNames() {
+  return {
+    newSession: translate('Yeni oturum, worktree ya da eski bir konuşmaya devam'),
+    temporarySession: translate('Masaüstünde geçici oturum (listeye eklenmez, kaydedilmez)'),
+    settings: translate('Ayarlar'),
+    nextWaiting: translate('Seni bekleyen sıradaki oturum (önce izinler, sonra bitenler)'),
+    modelMenu: translate('Odaktaki sohbetin modeli ve effort\'u'),
+    broadcast: translate('Toplu mesaj'),
+    diff: translate('Odaktaki oturumun değişiklikleri (diff)'),
+    queue: translate('Odaktaki oturumun kuyruğu'),
+    compact: translate('Odaktaki oturumu sıkıştır (/compact)'),
+    dictate: translate('Odaktaki oturuma sesli mesaj: konuş, tekrar bas, yazı prompt kutusuna gelir'),
+    finder: translate('Hızlı geçiş: çalışma alanı, oturum, proje'),
+    search: translate('Bütün konuşmalarda ara'),
+    saveSpace: translate('Oturumları çalışma alanı olarak kaydet'),
+    hidePane: translate('Bölmeyi ekrandan kaldır'),
+    closeSession: translate('Oturumu kapat'),
+    toggleSidebar: translate('Kenar çubuğunu aç/kapat'),
+  };
+}
+
+// The keys that stay fixed (Shortcuts.fixedKeys), named when a new key would take one of them.
+function fixedKeyNames() {
+  return {
+    focusIndex: translate('Listedeki oturuma geç'),
+    openSpace: translate('Çalışma alanını aç'),
+    copy: translate('Kopyala'),
+    paste: translate('Yapıştır'),
+    selectAll: translate('Tümünü seç'),
+    fontSize: translate('Yazı boyutunu sıfırla'),
+    devTools: translate('Geliştirici araçları'),
+    quit: translate('Çık'),
+    hide: translate('Gizle'),
+    minimize: translate('Küçült'),
+    reload: translate('Arayüzü yenile'),
+    fullScreen: translate('Tam ekran'),
+  };
+}
+
+// Podium's keys that can't be changed: ranges, text size and the mouse.
+function fixedShortcuts() {
   return [
-    { keys: '⌘N', text: translate('Yeni oturum, worktree ya da eski bir konuşmaya devam') },
-    { keys: '⌘⇧N', text: translate('Masaüstünde geçici oturum (listeye eklenmez, kaydedilmez)') },
-    { keys: '⌘,', text: translate('Ayarlar') },
-    { keys: '⌘J', text: translate('Seni bekleyen sıradaki oturum (önce izinler, sonra bitenler)') },
     { keys: '⌘1 – ⌘9', text: translate('Listedeki oturuma geç') },
-    { keys: '⌘⇧M', text: translate('Odaktaki sohbetin modeli ve effort\'u') },
-    { keys: '⌘⇧B', text: translate('Toplu mesaj') },
-    { keys: '⌘⇧D', text: translate('Odaktaki oturumun değişiklikleri (diff)') },
-    { keys: '⌘⇧L', text: translate('Odaktaki oturumun kuyruğu') },
-    { keys: '⌘⇧K', text: translate('Odaktaki oturumu sıkıştır (/compact)') },
-    { keys: '⌘⇧R', text: translate('Odaktaki oturuma sesli mesaj: konuş, tekrar bas, yazı prompt kutusuna gelir') },
-    { keys: '⌘K', text: translate('Hızlı geçiş: çalışma alanı, oturum, proje') },
-    { keys: '⌘⇧F', text: translate('Bütün konuşmalarda ara') },
-    { keys: '⌘⇧S', text: translate('Oturumları çalışma alanı olarak kaydet') },
     { keys: '⌘⌥1 – ⌘⌥9', text: translate('Çalışma alanını aç') },
-    { keys: '⌘W', text: translate('Bölmeyi ekrandan kaldır') },
-    { keys: '⌘⇧W', text: translate('Oturumu kapat') },
-    { keys: '⌘B', text: translate('Kenar çubuğunu aç/kapat') },
     { keys: '⌘+ / ⌘− / ⌘0', text: translate('Odaktaki bölmenin yazı boyutu (terminal ya da diff)') },
     { keys: translate('⌘-tık'), text: translate('Toplu mesaj için oturum seç') },
     { keys: translate('Sağ tık'), text: translate('Oturumu yeniden adlandır ya da çalışma alanından çıkar') },
@@ -107,10 +132,9 @@ function claudeCommands() {
   ];
 }
 
-// Built each time the window opens, so the texts come in the current language.
-function helpSections() {
+// Built each time the page is drawn, so the texts come in the current language.
+function referenceSections() {
   return [
-    { title: 'Podium', rows: orkestraShortcuts() },
     { title: translate('Terminalde yazarken'), rows: terminalShortcuts() },
     { title: translate('Claude Code: kısayollar'), rows: claudeShortcuts() },
     { title: translate('Claude Code: mesajın başına'), rows: claudePrefixes() },
@@ -118,28 +142,137 @@ function helpSections() {
   ];
 }
 
-const modalHelp = {
-  open: false,
-  show() {
-    closeModelMenu();
-    this.open = true;
-    $('#modal-help').hidden = false;
-    this.render();
-  },
-  hide() {
-    this.open = false;
-    $('#modal-help').hidden = true;
-    const entry = S.focused && terms.get(S.focused);
-    if (entry) entry.term.focus();
-  },
-  render() {
-    const list = $('#hp-list');
-    list.textContent = '';
-    list.appendChild(el('div', 'hp-legend muted', keyNames(KEY_LEGEND)));
-    for (const section of helpSections()) list.appendChild(helpSection(section));
-    list.scrollTop = 0;
-  },
-};
+// ---- Podium's shortcuts, changed in place
+
+// The command whose new key is awaited, and what was wrong with the last key pressed.
+const shortcutRecorder = { id: null, note: '', list: null };
+
+function userShortcuts() {
+  return (S.prefs && S.prefs.shortcuts) || {};
+}
+
+// The Shortcuts setting's control: one row per changeable command, then the fixed ones.
+function shortcutsControl() {
+  const box = el('div', 'sc-box');
+  shortcutRecorder.list = box;
+  drawShortcuts(box);
+  return box;
+}
+
+function drawShortcuts(box) {
+  box.textContent = '';
+  const names = commandNames();
+  for (const command of Shortcuts.COMMANDS) box.appendChild(shortcutRow(command, names[command.id]));
+  for (const row of fixedShortcuts()) box.appendChild(fixedShortcutRow(row));
+  if (!Object.keys(userShortcuts()).length) return;
+  const resetAll = el('button', 'btn sc-reset-all', translate('Hepsini varsayılana döndür'));
+  resetAll.onclick = () => saveShortcuts({});
+  box.appendChild(resetAll);
+}
+
+function shortcutRow(command, name) {
+  const recording = shortcutRecorder.id === command.id;
+  const row = el('div', `sc-row${recording ? ' recording' : ''}`);
+  const accelerator = Shortcuts.acceleratorFor(command.id, userShortcuts());
+  const keyButton = el('button', 'sc-key', recording ? translate('Tuşlara bas…') : keyNames(Shortcuts.display(accelerator)));
+  keyButton.title = recording ? translate('Esc vazgeçer') : translate('Değiştirmek için tıkla');
+  keyButton.onclick = () => (recording ? stopShortcutRecording() : startShortcutRecording(command.id));
+  row.append(el('div', 'sc-name', name), keyButton);
+  if (command.id in userShortcuts()) row.appendChild(resetButton(command));
+  if (recording && shortcutRecorder.note) row.appendChild(el('div', 'sc-note', shortcutRecorder.note));
+  return row;
+}
+
+// ↺: the command goes back to its default key.
+function resetButton(command) {
+  const button = el('button', 'sc-reset', '↺');
+  button.title = translate('Varsayılana dön ({key})', { key: keyNames(Shortcuts.display(command.accelerator)) });
+  button.onclick = () => {
+    const next = { ...userShortcuts() };
+    delete next[command.id];
+    saveShortcuts(next);
+  };
+  return button;
+}
+
+function fixedShortcutRow(row) {
+  const line = el('div', 'sc-row fixed');
+  line.append(el('div', 'sc-name', row.text), el('kbd', 'sc-fixed-key', keyNames(row.keys)));
+  return line;
+}
+
+// While a command listens, the main process sends every key here instead of to the menu (main.js).
+function startShortcutRecording(id) {
+  shortcutRecorder.id = id;
+  shortcutRecorder.note = '';
+  ork.call('recordShortcut', true);
+  redrawShortcuts();
+}
+
+function stopShortcutRecording() {
+  if (!shortcutRecorder.id) return;
+  shortcutRecorder.id = null;
+  shortcutRecorder.note = '';
+  ork.call('recordShortcut', false);
+  redrawShortcuts();
+}
+
+function redrawShortcuts() {
+  if (shortcutRecorder.list && shortcutRecorder.list.isConnected) drawShortcuts(shortcutRecorder.list);
+}
+
+const MODIFIER_CODE = /^(Meta|OS|Control|Alt|Shift)/;
+
+function onShortcutKey(pressed) {
+  const id = shortcutRecorder.id;
+  if (!id || MODIFIER_CODE.test(pressed.code)) return; // ⌘ or ⇧ alone: the key itself is still coming
+  const plain = !pressed.metaKey && !pressed.ctrlKey && !pressed.altKey && !pressed.shiftKey;
+  if (pressed.code === 'Escape' && plain) return stopShortcutRecording();
+  const result = Shortcuts.fromKeyEvent(pressed, ork.platform);
+  if (result.error) return showShortcutNote(shortcutKeyProblem(result.error));
+  const clash = Shortcuts.conflictOf(result.accelerator, id, userShortcuts(), ork.platform);
+  if (clash) return showShortcutNote(clashNote(clash, result.accelerator));
+  const next = { ...userShortcuts() };
+  const command = Shortcuts.COMMANDS.find((item) => item.id === id);
+  if (result.accelerator === command.accelerator) delete next[id];
+  else next[id] = result.accelerator;
+  shortcutRecorder.id = null;
+  ork.call('recordShortcut', false);
+  saveShortcuts(next);
+}
+
+function shortcutKeyProblem(error) {
+  if (error === 'key') return translate('Harf, rakam ya da virgül kullan.');
+  if (IS_WINDOWS) return translate('Ctrl+Shift ya da Ctrl+Alt+Shift ile bas: öteki tuşlar terminalde Claude\'a gider.');
+  return translate('⌘ ile birlikte bas: ⌘ olmadan basılan tuşlar terminalde Claude\'a gider.');
+}
+
+function clashNote(clash, accelerator) {
+  const names = clash.fixed ? fixedKeyNames() : commandNames();
+  return translate('{key} zaten kullanılıyor: {name}', { key: keyNames(Shortcuts.display(accelerator)), name: names[clash.id] || clash.id });
+}
+
+function showShortcutNote(note) {
+  shortcutRecorder.note = note;
+  redrawShortcuts();
+}
+
+// Saves the keys; the menu is built again with them and every text that names a key names the new one.
+async function saveShortcuts(next) {
+  S.prefs = { ...S.prefs, shortcuts: next };
+  if (I18n.setUserKeys(next)) translateStaticTexts();
+  redrawShortcuts();
+  await ork.call('setPref', 'shortcuts', next);
+}
+
+// ---- the reference lists under it
+
+function shortcutReferenceControl() {
+  const box = el('div', 'hp-list');
+  box.appendChild(el('div', 'hp-legend muted', keyNames(KEY_LEGEND)));
+  for (const section of referenceSections()) box.appendChild(helpSection(section));
+  return box;
+}
 
 function helpSection(section) {
   const box = el('div', 'hp-section');
@@ -156,13 +289,5 @@ function helpRow(row) {
   return line;
 }
 
-$('#btn-help').onclick = () => modalHelp.show();
-$('#hp-close').onclick = () => modalHelp.hide();
-$('#modal-help').addEventListener('mousedown', (event) => {
-  if (event.target.id === 'modal-help') modalHelp.hide();
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || !modalHelp.open) return;
-  event.preventDefault();
-  modalHelp.hide();
-});
+ork.on('shortcut-key', onShortcutKey);
+$('#btn-help').onclick = () => modalSettings.show('shortcuts');
