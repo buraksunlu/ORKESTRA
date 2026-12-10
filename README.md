@@ -101,7 +101,7 @@ brew install --cask podium
 
 > **The Windows build is new.** It runs the same code as the Mac, and its tests pass on Windows, but it has not been tried on many real machines yet. If something does not work, please [open an issue](https://github.com/buraksunlu/podium/issues): it helps a lot.
 
-On Windows, shortcuts use **Ctrl+Shift** where the Mac uses **⌘** (⌘N → Ctrl+Shift+N, ⌘⇧D → Ctrl+Alt+Shift+D), so plain Ctrl+C and the other Ctrl keys stay with Claude in the terminal. Digits stay on Ctrl (Ctrl+1 … Ctrl+9). Voice messages download what they need from **⚙ Settings → Phone**. Your data lives in `%APPDATA%\Podium`.
+On Windows, shortcuts use **Ctrl+Shift** where the Mac uses **⌘** (⌘N → Ctrl+Shift+N, ⌘⇧D → Ctrl+Alt+Shift+D), so plain Ctrl+C and the other Ctrl keys stay with Claude in the terminal. Ctrl+V pastes text and screenshots into the terminal, as in Windows Terminal. Digits stay on Ctrl (Ctrl+1 … Ctrl+9). Voice messages download what they need from **⚙ Settings → Phone**. Your data lives in `%APPDATA%\Podium`.
 
 <details>
 <summary><b>Coming from Orkestra?</b></summary>
