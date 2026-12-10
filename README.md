@@ -192,6 +192,7 @@ Podium is three pieces that work alone or together:
 |:---:|---|
 | 👀 **Follow** | Every session as a chat: Claude's replies in Markdown, one quiet line per tool, live state, model and context %. |
 | ✅ **Answer** | Permission prompts with **Allow / Deny**, pressed only after checking the dialog is really on the session's screen. |
+| ☑️ **Choose** | When Claude asks a multiple-choice question, its options come as a card to tick, with Other for an answer of your own. The Mac's pane shows the same card; whichever answers first wins. |
 | ✍️ **Send** | A prompt goes out at once, or into the queue when Claude is busy. Switch model and effort, `/clear` or `/compact`. |
 | ≡ **Queue** | The desktop's queue in full: reorder, edit, wait for a time or the limit reset, switch the model first, pause. |
 | 🎙 **Speak** | Record a voice message; whisper.cpp writes it out on your own Mac or server, you correct it and send. The audio never leaves your machines. |
