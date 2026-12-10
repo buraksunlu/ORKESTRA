@@ -1023,6 +1023,8 @@ const I18N_EN = {
   "Değiştirmek için tuşuna tıkla, sonra yeni tuşlara bas: ⌘ ile birlikte. Esc vazgeçer.": "To change one, click its key, then press the new keys: together with ⌘. Esc cancels.",
   "Terminal ve Claude Code": "Terminal and Claude Code",
   "Claude Code’un kendi tuşları ve komutları. Podium bunları değiştirmez.": "Claude Code's own keys and commands. Podium does not change them.",
+  // The new-vault guide (renderer/brainGuide.js, main.js brainGuideStep).
+  "Projelerinin durduğu klasörü seç; içindeki her git deposu takip edilir.": "Choose the folder your projects are in; every git repository in it is followed.",
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

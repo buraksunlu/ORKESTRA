@@ -27,6 +27,7 @@ const eveningRound = require('./eveningRound');
 const todayCard = require('./todayCard');
 const sharedLog = require('./sharedLog');
 const vaultSetup = require('./vaultSetup');
+const brainGuide = require('./brainGuide');
 const appUpdate = require('./appUpdate');
 const { projectDir, isInside } = require('./dayDigest');
 const phoneServer = require('./phoneServer');
@@ -45,7 +46,7 @@ const releaseUpdate = require('./releaseUpdate');
 // compactWindow: 'auto' (Claude Code's own) or the token count at which Claude compacts (sessions.js --autocompact).
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto', compactWindow: 'auto', askedFolders: [], tourWelcomed: false, tourDone: [], shortcuts: {} };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto', compactWindow: 'auto', brainGuide: null, askedFolders: [], tourWelcomed: false, tourDone: [], shortcuts: {} };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -468,6 +469,108 @@ function sessionContextFile(id, cwd) {
   } catch {
     return '';
   }
+}
+
+// ---------------------------------------------------------------- the new-vault guide
+
+let roundChecks = null; // the evening round's checks (eveningRound.js), made once the app is ready
+let guideHoldsRound = false; // the guide's window is open: no round starts by itself meanwhile
+let guideNotesRunning = false;
+
+// What the guide shows: the vault, then each step with its state ('done', 'todo', 'running', 'skipped',
+// 'failed') and what the step needs to say. null when no vault is set.
+function brainGuideState() {
+  const vault = pref('brainVault');
+  if (!vault) return null;
+  const guide = brainGuide.guideFor(pref('brainGuide'), vault);
+  const folder = brainGuide.scanFolders(vault)[0] || '';
+  const count = folder ? brainGuide.projectCount(folder) : 0;
+  return {
+    vault: brainGuide.withTilde(vault),
+    steps: [
+      { id: 'vault', status: 'done' },
+      { id: 'projects', status: count ? 'done' : 'todo', folder, count },
+      { id: 'obsidian', status: guide.steps.obsidian || 'todo', installed: !!brainGuide.obsidianApp() },
+      { id: 'notes', status: guideNotesRunning ? 'running' : guide.steps.notes || 'todo' },
+      { id: 'round', status: roundStatus(vault, guide) },
+      { id: 'today', status: guide.steps.today || 'todo' },
+    ],
+  };
+}
+
+function roundStatus(vault, guide) {
+  const run = eveningRound.lastRun(vault);
+  if ((roundChecks && roundChecks.running()) || (run && run.status === 'running')) return 'running';
+  if (run && run.status === 'ok') return 'done';
+  if (guide.steps.round === 'skipped') return 'skipped';
+  if (run && run.status === 'failed') return 'failed';
+  return 'todo';
+}
+
+function markGuideStep(step, mark) {
+  const vault = pref('brainVault');
+  calls.setPref('brainGuide', brainGuide.markStep(brainGuide.guideFor(pref('brainGuide'), vault), step, mark));
+}
+
+// action: 'run' (do the step), 'skip', 'change' (another projects folder) or 'show' (the vault in Finder).
+// Answers what the renderer needs to tell the user; the new state comes from brainGuideState.
+async function brainGuideStep(step, action) {
+  const vault = pref('brainVault');
+  if (!vault) return { error: 'no-vault' };
+  if (action === 'skip') {
+    markGuideStep(step, 'skipped');
+    return { ok: true };
+  }
+  if (step === 'vault') return { ok: !(await shell.openPath(vault)) };
+  if (step === 'projects') return pickScanFolder(vault);
+  if (step === 'obsidian') return openInObsidian(vault);
+  if (step === 'notes') return writeFirstNotes();
+  if (step === 'round') return startFirstRound();
+  if (step === 'today') markGuideStep('today', 'done');
+  return { ok: true };
+}
+
+async function pickScanFolder(vault) {
+  const r = await dialog.showOpenDialog(win, {
+    message: translate('Projelerinin durduğu klasörü seç; içindeki her git deposu takip edilir.'),
+    properties: ['openDirectory'],
+    defaultPath: os.homedir(),
+  });
+  if (r.canceled) return { ok: false };
+  return { ok: brainGuide.setScanFolder(vault, r.filePaths[0]) };
+}
+
+// Obsidian opens the folder as a vault. Without Obsidian its download page opens, and the step stays to do.
+async function openInObsidian(vault) {
+  const obsidian = brainGuide.obsidianApp();
+  if (!obsidian) {
+    shell.openExternal('https://obsidian.md/download');
+    return { ok: true, download: true };
+  }
+  if (process.platform === 'darwin') execFile('open', ['-a', obsidian, vault]);
+  else shell.openExternal(`obsidian://open?path=${encodeURIComponent(vault)}`);
+  markGuideStep('obsidian', 'done');
+  return { ok: true };
+}
+
+// The first notes, from the last week's conversations when notes were never saved before. The guide's bar
+// follows the note calls ('brain-guide' events).
+async function writeFirstNotes() {
+  if (guideNotesRunning) return { ok: false };
+  if (!fs.existsSync(BRAIN_STATE_FILE)) writeBrainState(brainGuide.firstSaveRecord(null));
+  guideNotesRunning = true;
+  const result = await saveDayToBrain({ onProgress: (progress) => send('brain-guide', progress) });
+  guideNotesRunning = false;
+  if (!result.error) markGuideStep('notes', 'done');
+  return result;
+}
+
+// The first daily round now, if the vault says one is due. It answers 'started', 'not-due', 'limit',
+// 'no-python' or 'skipped' (eveningRound.js check).
+async function startFirstRound() {
+  guideHoldsRound = false;
+  if (!roundChecks) return { started: 'skipped' };
+  return { started: await roundChecks.check() };
 }
 
 // ---------------------------------------------------------------- shared record between sessions
@@ -1107,7 +1210,15 @@ const calls = {
     calls.setPref('brainVault', result.vault);
     calls.setPref('brainInbox', result.inbox);
     calls.setPref('brainRules', result.rules);
+    calls.setPref('brainGuide', brainGuide.guideFor(null, result.vault)); // the guide starts with this vault
     return result;
+  },
+  // The "your second brain is ready" guide (renderer/brainGuide.js): its steps, one step's action, and whether
+  // its window is open.
+  brainGuideState: () => brainGuideState(),
+  brainGuideStep: (step, action) => brainGuideStep(step, action),
+  brainGuideOpen: (open) => {
+    guideHoldsRound = !!open;
   },
   pickFolder: async () => {
     const r = await dialog.showOpenDialog(win, {
@@ -1489,8 +1600,9 @@ app.whenReady().then(() => {
   // The vault's evening round, when its own scheduled task missed it (eveningRound.js decides with the vault).
   startUpdateChecks();
   startServerSaves();
-  eveningRound.startRoundChecks({
-    vault: () => pref('brainVault'),
+  roundChecks = eveningRound.startRoundChecks({
+    // While the new-vault guide is open, the round waits for it: the guide writes the first notes before it.
+    vault: () => (guideHoldsRound ? '' : pref('brainVault')),
     limits: () => mgr.limits,
     tools: { claude: env.claude, PATH: env.PATH, env: process.env },
     onChange: () => send('today-changed'),
