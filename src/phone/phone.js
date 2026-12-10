@@ -17,6 +17,7 @@ const app = {
   sessions: [],
   limits: null, // the 5-hour and 7-day usage windows Claude Code reports
   warnCtx: 50, // context % from which bars turn orange, as in the window (Settings)
+  prefs: {}, // the Mac's settings, as the Settings page shows them (settings.js)
   build: null, // the Mac app's build this page came with
   filter: 'all',
   search: '',
@@ -155,7 +156,8 @@ function onState(snapshot) {
   if (reloadForNewBuild(snapshot.build)) return;
   app.paired = true;
   I18n.setLanguage(snapshot.lang);
-  document.documentElement.dataset.theme = (snapshot.prefs && snapshot.prefs.theme) || 'orkestra';
+  app.prefs = snapshot.prefs || {};
+  applyPhoneTheme(app.prefs.theme || 'orkestra');
   app.sessions = snapshot.sessions || [];
   app.limits = snapshot.limits || null;
   app.projectsFolder = snapshot.projectsFolder || null;
@@ -168,6 +170,14 @@ function onState(snapshot) {
   if (snapshot.prefs && typeof snapshot.prefs.warnCtx === 'number') app.warnCtx = snapshot.prefs.warnCtx;
   renderList();
   if (app.openId) chatOnState();
+  renderSettingsIfOpen(); // settings.js
+}
+
+// The Mac's theme on this page, and its background as the colour of the phone's own bar above the page.
+function applyPhoneTheme(id) {
+  document.documentElement.dataset.theme = id;
+  const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', background);
 }
 
 // The Mac app was updated while this page stayed open (an app on the Home Screen keeps its page for days): its
@@ -182,18 +192,21 @@ function reloadForNewBuild(build) {
 
 // ---------------------------------------------------------------- screens
 
-// #/s/<id> shows that session's chat, #/projects and #/clone the Projects pages (projects.js), anything else the
-// list. The phone's back gesture goes back in history.
+// #/s/<id> shows that session's chat, #/projects and #/clone the Projects pages (projects.js), #/settings the
+// Settings page (settings.js), anything else the list. The phone's back gesture goes back in history.
 function route() {
   const match = location.hash.match(/^#\/s\/(.+)$/);
   const id = match ? decodeURIComponent(match[1]) : null;
   const projectsPage = !id && /^#\/(projects|clone)$/.test(location.hash);
-  $('#list-screen').hidden = !!id || projectsPage;
+  const settingsPage = location.hash === '#/settings';
+  $('#list-screen').hidden = !!id || projectsPage || settingsPage;
   $('#chat-screen').hidden = !id;
   $('#projects-screen').hidden = !projectsPage;
+  $('#settings-screen').hidden = !settingsPage;
   if (id) openChat(id);
   else closeChat();
   if (projectsPage) openProjectsPage(location.hash);
+  if (settingsPage) renderSettingsPage(); // settings.js
 }
 
 function showUnpaired() {
@@ -246,6 +259,7 @@ function listHeader() {
   const right = el('div', 'head-right');
   right.append(status, bellButton()); // notify.js
   if (app.projectsFolder) right.append(projectsButton()); // projects.js
+  right.append(settingsButton()); // settings.js
   header.append(el('h1', '', translate('Oturumlar')), right);
   return header;
 }

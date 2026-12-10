@@ -951,6 +951,16 @@ const I18N_EN = {
   "macOS'un sıvı camı: renkli zemin üstünde şeffaf, parlak kenarlı paneller ve kapsül düğmeler.": "The liquid glass of macOS: clear panels with bright rims and capsule buttons over a colourful backdrop.",
   "Ham ve yüksek sesli: kalın çerçeve, sert gölge, kare köşe, kalın büyük harfler.": "Raw and loud: thick frames, hard shadows, square corners, heavy capitals.",
   "Teknik çizim: mavi zemin, çizim ızgarası, kesikli çerçeveler, DIN harfler.": "A technical drawing: blueprint blue, a drafting grid, dashed frames, DIN lettering.",
+  // The phone's Settings page (src/phone/settings.js)
+  "Küçük": "Small",
+  "Normal": "Normal",
+  "Büyük": "Large",
+  "Mac’le aynı tema; buradan değiştirmek Mac’i de değiştirir.": "The same theme as the Mac; changing it here changes the Mac too.",
+  "Bu telefon": "This phone",
+  "Bildirimler": "Notifications",
+  "Bir oturum bitince ya da seni bekleyince haber verir.": "Tells you when a session finishes or waits for you.",
+  "Sohbet yazı boyutu": "Chat text size",
+  "Ayar kaydedilemedi: {error}": "The setting could not be saved: {error}",
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;

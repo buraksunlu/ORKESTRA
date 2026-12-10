@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- The phone app's page: the session list, one session's chat and, on a server, the Projects page, filled in by
-     phone.js, chat.js and projects.js. Served by src/main/phoneServer.js; added to the home screen it opens like an app. -->
+<!-- The phone app's page: the session list, one session's chat, the Projects page and the Settings page, filled in
+     by phone.js, chat.js, projects.js and settings.js. Served by src/main/phoneServer.js; added to the home screen it opens like an app. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -20,6 +20,7 @@
   <section id="list-screen" class="screen"></section>
   <section id="chat-screen" class="screen" hidden></section>
   <section id="projects-screen" class="screen" hidden></section>
+  <section id="settings-screen" class="screen" hidden></section>
   <div id="toast" class="toast" hidden></div>
   <script src="/shared/en.js"></script>
   <script src="/shared/i18n.js"></script>
@@ -34,5 +35,7 @@
   <script src="/recorder.js"></script>
   <script src="/notify.js"></script>
   <script src="/projects.js"></script>
+  <script src="/renderer/themes.js"></script>
+  <script src="/settings.js"></script>
 </body>
 </html>
