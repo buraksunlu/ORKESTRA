@@ -980,6 +980,8 @@ const I18N_EN = {
   "Varsayılana dön ({key})": "Back to the default ({key})",
   "Harf, rakam ya da virgül kullan.": "Use a letter, a digit or the comma.",
   "Ctrl+Shift ya da Ctrl+Alt+Shift ile bas: öteki tuşlar terminalde Claude'a gider.": "Press it with Ctrl+Shift or Ctrl+Alt+Shift: other keys go to Claude in the terminal.",
+  'Windows tuşları Ctrl+Shift ya da Ctrl+Alt+Shift ile çalışır; burada ⌃ (Control) ile bas.': "Windows keys use Ctrl+Shift or Ctrl+Alt+Shift; here, press them with ⌃ (Control).",
+  'Command tuşunun yerine burada Ctrl ile bas; Shift ve Alt aynı kalır.': 'Press Ctrl here in place of Command; Shift and Alt stay as they are.',
   "⌘ ile birlikte bas: ⌘ olmadan basılan tuşlar terminalde Claude'a gider.": "Press it with ⌘: keys without ⌘ go to Claude in the terminal.",
   "{key} zaten kullanılıyor: {name}": "{key} is already in use: {name}",
   "Podium kısayolları": "Podium shortcuts",

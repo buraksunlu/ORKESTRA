@@ -1,8 +1,9 @@
 'use strict';
-// Settings → Shortcuts (also the ? at the bottom left): Podium's own shortcuts, each one changed by clicking its key
-// and pressing new keys, then the keys for typing in a terminal pane and Claude Code's keys, message prefixes and
-// common commands. Loaded after settings.js; uses $, el, S, ork, toast and translateStaticTexts from app.js and
-// translate.js, Shortcuts (shared/shortcuts.js) and modalSettings (settings.js).
+// Settings → Shortcuts (also the ? at the bottom left): Podium's own shortcuts for the Mac or for Windows (a switch
+// picks which), each one changed by clicking its key and pressing new keys, then the keys for typing in a terminal
+// pane and Claude Code's keys, message prefixes and common commands. Loaded after settings.js; uses $, el, S, ork,
+// toast and translateStaticTexts from app.js and translate.js, Keys (shared/keys.js), Shortcuts
+// (shared/shortcuts.js) and modalSettings (settings.js).
 
 // Claude Code's ⌥ shortcuts (⌥P, ⌥T, ⌥B ...) are left out on purpose: the terminal has macOptionIsMeta off so the
 // Turkish keyboard can type @ # { [ with ⌥, which means those shortcuts never reach Claude in Podium.
@@ -144,11 +145,18 @@ function referenceSections() {
 
 // ---- Podium's shortcuts, changed in place
 
-// The command whose new key is awaited, and what was wrong with the last key pressed.
-const shortcutRecorder = { id: null, note: '', list: null };
+// The command whose new key is awaited, what was wrong with the last key pressed, and the system whose keys are
+// shown ('darwin' or 'win32'; this computer's at first, the Mac / Windows switch changes it).
+const shortcutRecorder = { id: null, note: '', list: null, platform: ork.platform };
 
+// The keys the user set for the system shown.
 function userShortcuts() {
-  return (S.prefs && S.prefs.shortcuts) || {};
+  return Shortcuts.customFor(S.prefs && S.prefs.shortcuts, shortcutRecorder.platform);
+}
+
+// A key label as the system shown names it: Windows' keys can be looked at on a Mac and the other way round.
+function shownKeyNames(text) {
+  return shortcutRecorder.platform === 'win32' ? Keys.windowsKeys(text) : text;
 }
 
 // The Shortcuts setting's control: one row per changeable command, then the fixed ones.
@@ -161,6 +169,9 @@ function shortcutsControl() {
 
 function drawShortcuts(box) {
   box.textContent = '';
+  box.appendChild(platformSwitch());
+  const hint = otherSystemHint();
+  if (hint) box.appendChild(el('div', 'sc-hint muted', hint));
   const names = commandNames();
   for (const command of Shortcuts.COMMANDS) box.appendChild(shortcutRow(command, names[command.id]));
   for (const row of fixedShortcuts()) box.appendChild(fixedShortcutRow(row));
@@ -170,11 +181,43 @@ function drawShortcuts(box) {
   box.appendChild(resetAll);
 }
 
+// Mac | Windows: which system's keys the list shows and changes. The names are not translated: they are names.
+function platformSwitch() {
+  const control = el('div', 'seg-ctl sc-platform');
+  for (const [platform, name] of [['darwin', 'Mac'], ['win32', 'Windows']]) {
+    const button = el('button', platform === shortcutRecorder.platform ? 'sel' : '', name);
+    button.onclick = () => showPlatform(platform);
+    control.appendChild(button);
+  }
+  return control;
+}
+
+function showPlatform(platform) {
+  stopShortcutRecording();
+  shortcutRecorder.platform = platform;
+  redrawShortcuts();
+}
+
+// How to press the other system's keys on this keyboard, or '' while this computer's own keys are shown.
+// Recording a Mac key on Windows takes Ctrl for ⌘ (keysAsShownSystem), since Windows keeps the Windows key.
+function otherSystemHint() {
+  if (shortcutRecorder.platform === ork.platform) return '';
+  if (shortcutRecorder.platform === 'win32') return translate('Windows tuşları Ctrl+Shift ya da Ctrl+Alt+Shift ile çalışır; burada ⌃ (Control) ile bas.');
+  return translate('Command tuşunun yerine burada Ctrl ile bas; Shift ve Alt aynı kalır.');
+}
+
+// A pressed key as the system shown reads it: on Windows, Ctrl stands for the Mac's ⌘.
+function keysAsShownSystem(pressed) {
+  const recordsMacOnWindows = shortcutRecorder.platform === 'darwin' && ork.platform === 'win32';
+  if (!recordsMacOnWindows) return pressed;
+  return { ...pressed, metaKey: pressed.ctrlKey, ctrlKey: false };
+}
+
 function shortcutRow(command, name) {
   const recording = shortcutRecorder.id === command.id;
   const row = el('div', `sc-row${recording ? ' recording' : ''}`);
   const accelerator = Shortcuts.acceleratorFor(command.id, userShortcuts());
-  const keyButton = el('button', 'sc-key', recording ? translate('Tuşlara bas…') : keyNames(Shortcuts.display(accelerator)));
+  const keyButton = el('button', 'sc-key', recording ? translate('Tuşlara bas…') : shownKeyNames(Shortcuts.display(accelerator)));
   keyButton.title = recording ? translate('Esc vazgeçer') : translate('Değiştirmek için tıkla');
   keyButton.onclick = () => (recording ? stopShortcutRecording() : startShortcutRecording(command.id));
   row.append(el('div', 'sc-name', name), keyButton);
@@ -186,7 +229,7 @@ function shortcutRow(command, name) {
 // ↺: the command goes back to its default key.
 function resetButton(command) {
   const button = el('button', 'sc-reset', '↺');
-  button.title = translate('Varsayılana dön ({key})', { key: keyNames(Shortcuts.display(command.accelerator)) });
+  button.title = translate('Varsayılana dön ({key})', { key: shownKeyNames(Shortcuts.display(command.accelerator)) });
   button.onclick = () => {
     const next = { ...userShortcuts() };
     delete next[command.id];
@@ -197,7 +240,7 @@ function resetButton(command) {
 
 function fixedShortcutRow(row) {
   const line = el('div', 'sc-row fixed');
-  line.append(el('div', 'sc-name', row.text), el('kbd', 'sc-fixed-key', keyNames(row.keys)));
+  line.append(el('div', 'sc-name', row.text), el('kbd', 'sc-fixed-key', shownKeyNames(row.keys)));
   return line;
 }
 
@@ -228,9 +271,10 @@ function onShortcutKey(pressed) {
   if (!id || MODIFIER_CODE.test(pressed.code)) return; // ⌘ or ⇧ alone: the key itself is still coming
   const plain = !pressed.metaKey && !pressed.ctrlKey && !pressed.altKey && !pressed.shiftKey;
   if (pressed.code === 'Escape' && plain) return stopShortcutRecording();
-  const result = Shortcuts.fromKeyEvent(pressed, ork.platform);
+  const platform = shortcutRecorder.platform;
+  const result = Shortcuts.fromKeyEvent(keysAsShownSystem(pressed), platform);
   if (result.error) return showShortcutNote(shortcutKeyProblem(result.error));
-  const clash = Shortcuts.conflictOf(result.accelerator, id, userShortcuts(), ork.platform);
+  const clash = Shortcuts.conflictOf(result.accelerator, id, userShortcuts(), platform);
   if (clash) return showShortcutNote(clashNote(clash, result.accelerator));
   const next = { ...userShortcuts() };
   const command = Shortcuts.COMMANDS.find((item) => item.id === id);
@@ -243,13 +287,13 @@ function onShortcutKey(pressed) {
 
 function shortcutKeyProblem(error) {
   if (error === 'key') return translate('Harf, rakam ya da virgül kullan.');
-  if (IS_WINDOWS) return translate('Ctrl+Shift ya da Ctrl+Alt+Shift ile bas: öteki tuşlar terminalde Claude\'a gider.');
+  if (shortcutRecorder.platform === 'win32') return translate('Ctrl+Shift ya da Ctrl+Alt+Shift ile bas: öteki tuşlar terminalde Claude\'a gider.');
   return translate('⌘ ile birlikte bas: ⌘ olmadan basılan tuşlar terminalde Claude\'a gider.');
 }
 
 function clashNote(clash, accelerator) {
   const names = clash.fixed ? fixedKeyNames() : commandNames();
-  return translate('{key} zaten kullanılıyor: {name}', { key: keyNames(Shortcuts.display(accelerator)), name: names[clash.id] || clash.id });
+  return translate('{key} zaten kullanılıyor: {name}', { key: shownKeyNames(Shortcuts.display(accelerator)), name: names[clash.id] || clash.id });
 }
 
 function showShortcutNote(note) {
@@ -257,12 +301,17 @@ function showShortcutNote(note) {
   redrawShortcuts();
 }
 
-// Saves the keys; the menu is built again with them and every text that names a key names the new one.
+// Saves the shown system's keys next to the other system's; the menu is built again with this computer's set and
+// every text that names a key names the new one.
 async function saveShortcuts(next) {
-  S.prefs = { ...S.prefs, shortcuts: next };
-  if (I18n.setUserKeys(next)) translateStaticTexts();
+  const saved = S.prefs && S.prefs.shortcuts;
+  const all = {};
+  for (const platform of Shortcuts.PLATFORMS) all[platform] = Shortcuts.customFor(saved, platform);
+  all[shortcutRecorder.platform] = next;
+  S.prefs = { ...S.prefs, shortcuts: all };
+  if (I18n.setUserKeys(all[ork.platform])) translateStaticTexts();
   redrawShortcuts();
-  await ork.call('setPref', 'shortcuts', next);
+  await ork.call('setPref', 'shortcuts', all);
 }
 
 // ---- the reference lists under it
