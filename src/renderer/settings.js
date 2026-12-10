@@ -154,6 +154,22 @@ const SETTINGS = [
   },
   {
     section: 'general',
+    label: () => translate('Otomatik sıkıştırma'),
+    help: () => translate('Context bu kadar token dolunca Claude sohbeti sıkıştırır; %100 bu sayıdır. Varsayılan Opus\'ta 400K. Yeni açılan oturumlarda geçerli.'),
+    kind: 'choice',
+    choices: () => [
+      { value: 'auto', label: translate('Varsayılan') },
+      { value: 200000, label: '200K' },
+      { value: 400000, label: '400K' },
+      { value: 600000, label: '600K' },
+      { value: 800000, label: '800K' },
+      { value: 1000000, label: '1M' },
+    ],
+    read: () => S.prefs.compactWindow || 'auto',
+    write: (value) => ork.call('setPref', 'compactWindow', value),
+  },
+  {
+    section: 'general',
     label: () => translate('Limit dolunca devam et'),
     help: () => translate('Kullanım limiti sıfırlanınca bekleyen oturum kendiliğinden devam eder.'),
     kind: 'toggle',

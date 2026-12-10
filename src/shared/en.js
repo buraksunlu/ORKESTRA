@@ -299,6 +299,8 @@ const I18N_EN = {
   'Sistem dili': 'System language',
   'Sıkıştırma uyarısı': 'Compact warning',
   'Context bu orana gelince 🗜 düğmesi turuncu yanar.': 'The 🗜 button turns orange when the context reaches this level.',
+  'Otomatik sıkıştırma': 'Auto-compact',
+  "Context bu kadar token dolunca Claude sohbeti sıkıştırır; %100 bu sayıdır. Varsayılan Opus'ta 400K. Yeni açılan oturumlarda geçerli.": "Claude compacts the conversation once the context holds this many tokens; 100% is this number. The default on Opus is 400K. Applies to sessions opened from now on.",
   '%50 (varsayılan)': '50% (default)',
   'Limit dolunca devam et': 'Continue after the limit',
   'Kullanım limiti sıfırlanınca bekleyen oturum kendiliğinden devam eder.': 'When the usage limit resets, a waiting session carries on by itself.',

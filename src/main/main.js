@@ -42,9 +42,10 @@ const projects = require('./projects');
 const releaseUpdate = require('./releaseUpdate');
 
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
+// compactWindow: 'auto' (Claude Code's own) or the token count at which Claude compacts (sessions.js --autocompact).
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto', askedFolders: [], tourWelcomed: false, tourDone: [], shortcuts: {} };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto', compactWindow: 'auto', askedFolders: [], tourWelcomed: false, tourDone: [], shortcuts: {} };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -1206,6 +1207,7 @@ const calls = {
   setPref: (k, v) => {
     if (!(k in PREF_DEFAULTS)) return;
     if (k === 'shortcuts') v = Shortcuts.cleanSaved(v); // a bad or clashing key is dropped, on each system
+    if (k === 'compactWindow' && v !== 'auto' && !(Number.isInteger(v) && v >= 100000)) v = 'auto'; // Claude Code takes no less than 100K
     ws.prefs = { ...(ws.prefs || {}), [k]: v };
     scheduleSave();
     if (k === 'language') {
@@ -1445,6 +1447,7 @@ app.whenReady().then(() => {
   env.remoteFor = (cwd) => !!ws.remoteProjects[cwd];
 
   env.autoResume = () => pref('autoResume');
+  env.compactWindow = () => pref('compactWindow');
   env.sessionContext = sessionContextFile;
   env.sharedPendingFile = (id) => sharedLog.pendingPath(SHARED_DIR, id);
   mgr = new SessionManager(env);

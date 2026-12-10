@@ -511,6 +511,9 @@ class SessionManager extends EventEmitter {
     // Command-line flags apply to this session only; /model and /effort would save a new global default.
     if (s.model) args.push('--model', s.model);
     if (s.effort) args.push('--effort', s.effort);
+    // When Claude compacts on its own (Settings → auto-compact): the context % it reports is measured against it.
+    const compactWindow = this.ctx.compactWindow ? this.ctx.compactWindow() : 'auto';
+    if (compactWindow !== 'auto') args.push('--autocompact', String(compactWindow));
     // Remote Control is remembered per project: start connected when the project has it on.
     if (this.ctx.remoteFor && this.ctx.remoteFor(s.cwd)) args.push('--remote-control', s.name);
 
