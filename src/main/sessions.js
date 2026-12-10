@@ -252,11 +252,23 @@ class SessionManager extends EventEmitter {
     const s = this.sessions.get(id);
     const item = s && s.queue.find((q) => q.id === itemId);
     if (!item) return { ok: false, reason: translate('İş kuyrukta yok.') };
+    const result = this.forkWithPrompt(id, item.text, { model: item.model, effort: item.effort });
+    if (!result.ok) return result;
+    s.queue = s.queue.filter((q) => q.id !== itemId);
+    this._changed();
+    return result;
+  }
+
+  // A prompt run in a copy of this conversation: a queued one (forkQueued) or one sent before, to try again
+  // beside the original. The copy is a new session with the prompt as its first queued job.
+  forkWithPrompt(id, text, { model = null, effort = null } = {}) {
+    const s = this.sessions.get(id);
+    if (!s) return { ok: false, reason: translate('Oturum kapalı.') };
+    if (typeof text !== 'string' || !text.trim()) return { ok: false, reason: translate('Çalıştırılacak prompt boş.') };
     // Claude names the record as it starts but writes it only with the first message.
     if (!s.transcriptPath || !fs.existsSync(s.transcriptPath)) return { ok: false, reason: translate('Bu oturumda henüz konuşma yok; kopyalanacak bir şey yok.') };
-    const forkId = this.create({ cwd: s.liveCwd || s.cwd, forkOf: s.claudeId, name: `${s.name} ⑂`, model: item.model || s.model, effort: item.effort || s.effort });
-    this.sessions.get(forkId).queue = [{ id: crypto.randomUUID(), text: item.text }];
-    s.queue = s.queue.filter((q) => q.id !== itemId);
+    const forkId = this.create({ cwd: s.liveCwd || s.cwd, forkOf: s.claudeId, name: `${s.name} ⑂`, model: model || s.model, effort: effort || s.effort });
+    this.sessions.get(forkId).queue = [{ id: crypto.randomUUID(), text: text.trim() }];
     this._changed();
     return { ok: true, id: forkId };
   }

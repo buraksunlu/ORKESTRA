@@ -579,6 +579,7 @@ const I18N_EN = {
   'Fork: bu işi şimdi, konuşmanın bir kopyasında yap (bu oturum kendi işine devam eder)': 'Fork: run this job now in a copy of the conversation (this session carries on with its own work)',
   '⑂ Fork açıldı; iş, Claude hazır olunca hemen gönderilir.': '⑂ Fork opened; the job goes out as soon as Claude is ready.',
   'İş kuyrukta yok.': 'The job is no longer in the queue.',
+  'Çalıştırılacak prompt boş.': 'The prompt to run is empty.',
   'Bu oturumda henüz konuşma yok; kopyalanacak bir şey yok.': 'This session has no conversation yet; there is nothing to copy.',
   'Bütün promptlar': 'All prompts',
   'Bütün promptlar: {name}': 'All prompts: {name}',

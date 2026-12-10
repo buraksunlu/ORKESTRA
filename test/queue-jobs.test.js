@@ -224,6 +224,23 @@ test('queue: fork starts a copy of the conversation that runs the job now, and t
   clearTimeout(m._pending);
 });
 
+test('queue: a prompt sent before runs again in a copy of the conversation', () => {
+  const { m, s } = managerWith('t10');
+  const spawned = [];
+  m._spawn = (session, mode) => spawned.push({ mode, forkOf: session.forkOf });
+  s.claudeId = 'conversation-2';
+  s.transcriptPath = recordFile();
+  s.name = 'Beta';
+  const result = m.forkWithPrompt('t10', '  add a dark theme  ');
+  assert.equal(result.ok, true);
+  assert.deepEqual(spawned, [{ mode: 'fork', forkOf: 'conversation-2' }]);
+  assert.deepEqual(m.sessions.get(result.id).queue.map((q) => q.text), ['add a dark theme']);
+  assert.equal(s.queue.length, 0, 'this session is left as it was');
+  assert.equal(m.forkWithPrompt('t10', '   ').ok, false, 'an empty prompt is not run');
+  assert.equal(m.forkWithPrompt('no-such-session', 'x').ok, false);
+  clearTimeout(m._pending);
+});
+
 test('queue: a session with no conversation yet, or a job already gone, cannot be forked', () => {
   const { m, s } = managerWith('t9');
   m._spawn = () => assert.fail('spawned');
