@@ -964,6 +964,7 @@ const phoneCalls = createPhoneCalls({
     return { ok: true };
   },
   voiceLanguage: () => pref('voiceLanguage'),
+  setPref: (key, value) => calls.setPref(key, value), // the window's own, so the window and the phone change together
 });
 
 const calls = {

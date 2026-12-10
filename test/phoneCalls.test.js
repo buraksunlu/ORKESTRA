@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const { createPhoneCalls } = require('../src/main/phoneCalls');
 
-const AGREED = ['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'voiceReport', 'pushKey', 'pushSubscribe', 'pushUnsubscribe'];
+const AGREED = ['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'voiceReport', 'pushKey', 'pushSubscribe', 'pushUnsubscribe', 'setPhonePref'];
 
 function fakeDeps(record) {
   const manager = {
@@ -27,6 +27,7 @@ function fakeDeps(record) {
     changed: () => record.push(['changed']),
     answerPermission: (id, allow) => record.push(['answer', id, allow]) && { ok: true },
     voiceLanguage: () => 'tr',
+    setPref: (key, value) => record.push(['setPref', key, value]),
   };
 }
 
@@ -59,4 +60,12 @@ test('the voice report is kept privately next to the recordings', () => {
   const file = path.join(deps.dataDir, 'whisper', 'last-voice-report.json');
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).seconds, 2);
   if (CHECKS_FILE_MODES) assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+});
+
+test('a setting from the phone is checked before it reaches the app', () => {
+  const record = [];
+  const calls = createPhoneCalls(fakeDeps(record));
+  assert.deepEqual(calls.setPhonePref('theme', 'neon'), { ok: true });
+  assert.ok(calls.setPhonePref('brainVault', '/tmp').error);
+  assert.deepEqual(record, [['setPref', 'theme', 'neon']]);
 });

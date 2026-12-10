@@ -7,9 +7,11 @@ const path = require('path');
 const voice = require('./voice');
 const { chatLog } = require('./chatLog');
 const { translate } = require('../shared/i18n');
+const { cleanPhonePref } = require('./phonePrefs');
 
 // deps: sessions() → the SessionManager (made after the app starts, hence a function), dataDir, push (phonePush.js),
-// snapshot(), changed() (the workspace is saved soon), answerPermission(id, allow), voiceLanguage().
+// snapshot(), changed() (the workspace is saved soon), answerPermission(id, allow), voiceLanguage(),
+// setPref(key, value) (a setting the phone's Settings page changed, already checked by phonePrefs.js).
 function createPhoneCalls(deps) {
   const sessions = () => deps.sessions();
   return {
@@ -34,6 +36,13 @@ function createPhoneCalls(deps) {
     pushKey: () => deps.push.publicKey(),
     pushSubscribe: (subscription, origin, greet) => deps.push.subscribe(subscription, origin, greet !== false),
     pushUnsubscribe: (endpoint) => deps.push.unsubscribe(endpoint),
+    // Named apart from the window's own setPref, which takes any setting: this one takes only what phonePrefs.js allows.
+    setPhonePref: (key, value) => {
+      const cleaned = cleanPhonePref(key, value);
+      if (cleaned.error) return { error: cleaned.error };
+      deps.setPref(key, cleaned.value);
+      return { ok: true };
+    },
   };
 }
 
