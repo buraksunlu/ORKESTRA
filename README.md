@@ -291,7 +291,7 @@ A colored diff of each session's uncommitted work. Comment on a line and it goes
 <td valign="top">
 
 ### ⇕ Context & /compact
-Context % on every pane, a badge that tells you when to `/clear` or start fresh, one-click `/compact`, and 🧹 to `/clear` one pane or every pane on screen.
+Context % on every pane, a badge that tells you when to `/clear` or start fresh, one-click `/compact`, and 🧹 to `/clear` one pane or every pane on screen. The % counts toward Claude's auto-compact point (400K on Opus by default); **⚙ Settings → General → Auto-compact** moves it, from 200K up to 1M.
 
 </td>
 <td valign="top">
@@ -417,7 +417,7 @@ Run several agents on one project, each in its own git worktree and branch.
 
 <br>
 
-- **Settings (⚙ at the bottom left / ⌘,).** One window for the app's preferences: language, the compact warning threshold, continuing after a usage limit, preventing sleep while Claude works, the default terminal font size, and the second brain (vault folders, saving on quit, the project summary for new sessions, the note model).
+- **Settings (⚙ at the bottom left / ⌘,).** One window for the app's preferences: language, the compact warning threshold, the auto-compact window, continuing after a usage limit, preventing sleep while Claude works, the default terminal font size, and the second brain (vault folders, saving on quit, the project summary for new sessions, the note model).
 - **Second brain (🧠 at the bottom left).** Keeps a notes vault (e.g. an Obsidian vault) up to date with your Claude Code work, and gives new sessions what the vault knows. Choose the vault, its inbox folder and an optional rules file in Settings.
   - **Start one from Settings.** "Set up a new second brain" builds a ready vault in a new folder where you point ("Second Brain", or "İkinci Beyin" in Turkish): PARA folders plus an LLM wiki, the note rules, the daily round and its helper skills, five agents (as Claude Code subagents and slash commands too), the project scan and the scripts the round uses, a weekly check of open items (`/kontrol`) with a layer health table, and a local git history where every round is one commit (secrets are refused). Note headings follow Podium's language. It starts empty: the daily rounds fill it from your conversations and from the projects in `~/Projects`. The three vault settings are filled in for you. Optionally (on by default) one import line in `~/.claude/CLAUDE.md` loads the vault's "for Claude" page, which the round keeps up to date from your corrections and preferences, into every Claude Code session.
   - **What is read.** Claude Code's own records, read locally: the messages you typed (kept whole: your corrections and preferences are in them), Claude's closing reply of each turn and the commit subjects, cut short. Tool output and code never leave the machine.
