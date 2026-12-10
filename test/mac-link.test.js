@@ -197,9 +197,22 @@ test("the server's own address is read from Tailscale's status", () => {
 test('the newer limits win: the ones whose windows reset later', () => {
   const stale = { five_hour: { used_percentage: 49, resets_at: 100 }, seven_day: { used_percentage: 97, resets_at: 500 } };
   const fresh = { five_hour: { used_percentage: 28, resets_at: 900 }, seven_day: { used_percentage: 3, resets_at: 1200 } };
-  assert.equal(newestLimits(stale, fresh), fresh);
-  assert.equal(newestLimits(fresh, stale), fresh);
+  assert.deepEqual(newestLimits(stale, fresh), fresh);
+  assert.deepEqual(newestLimits(fresh, stale), fresh);
   assert.equal(newestLimits(null, stale), stale);
   assert.equal(newestLimits(stale, null), stale);
   assert.equal(newestLimits(null, null), null);
+});
+
+// 10 Dec: the server still said 87 % for a 5-hour window that had ended, the Mac 8 % for the new one; both had the
+// same weekly window. Each window is compared on its own: the newer 5-hour window wins, and in the same weekly
+// window the higher number wins, as usage only grows within a window.
+test('the server and the Mac are compared window by window', () => {
+  const server = { five_hour: { used_percentage: 87, resets_at: 1000 }, seven_day: { used_percentage: 61, resets_at: 9000 } };
+  const mac = { five_hour: { used_percentage: 8, resets_at: 19000 }, seven_day: { used_percentage: 63, resets_at: 9000 } };
+  const shown = { five_hour: mac.five_hour, seven_day: mac.seven_day };
+  assert.deepEqual(newestLimits(server, mac), shown);
+  assert.deepEqual(newestLimits(mac, server), shown);
+  // A window only one side knows is kept.
+  assert.deepEqual(newestLimits({ five_hour: mac.five_hour }, { seven_day: server.seven_day }), { five_hour: mac.five_hour, seven_day: server.seven_day });
 });

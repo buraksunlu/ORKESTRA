@@ -218,17 +218,25 @@ function urlFromStatus(statusText) {
 }
 
 // The same account's usage limits as the server and the Mac last saw them. Claude Code repeats its last figures in
-// every status line, days later too, so a server whose sessions sit idle keeps old ones. Each new window moves its
-// reset time forward, so the report whose windows reset latest is the newest.
+// every status line, days later too, so a server whose sessions sit idle keeps old ones. Each window (5-hour,
+// weekly) is compared on its own, since one side can be in a newer 5-hour window while both share the weekly one.
 function newestLimits(first, second) {
   if (!first) return second || null;
   if (!second) return first;
-  return latestReset(second) > latestReset(first) ? second : first;
+  return { ...first, five_hour: newerWindow(first.five_hour, second.five_hour), seven_day: newerWindow(first.seven_day, second.seven_day) };
 }
 
-function latestReset(limits) {
-  const windows = [limits.five_hour, limits.seven_day].filter(Boolean);
-  return Math.max(0, ...windows.map((usageWindow) => usageWindow.resets_at || 0));
+const SAME_WINDOW_S = 600; // reset times this close are the same window (as in main/limits.js)
+
+// A new window moves its reset time forward, so the later reset is the newer window. In the same window usage only
+// grows, so the higher number is the newer one.
+function newerWindow(first, second) {
+  if (!first) return second || null;
+  if (!second) return first;
+  const firstReset = first.resets_at || 0;
+  const secondReset = second.resets_at || 0;
+  if (Math.abs(firstReset - secondReset) > SAME_WINDOW_S) return secondReset > firstReset ? second : first;
+  return second.used_percentage > first.used_percentage ? second : first;
 }
 
 // The phone's calls with those for a Mac session sent to the Mac, its own id given back to it.
