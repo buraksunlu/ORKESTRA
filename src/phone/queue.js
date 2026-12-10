@@ -2,10 +2,11 @@
 // The queue panel of one session, with what the window's queue offers: each job's text, when it may go out
 // (in turn, at a clock time, or once the usage limit resets), the model and effort to switch to, /clear or
 // /compact before it and a pause after it; moving jobs up and down, editing, removing, sending the first one
-// now, pausing the queue, and adding a job with all of these. The Mac's window sends the jobs (flow.js); this
-// only changes the list. Loaded after sheet.js; uses app, el, $, call, sessionById, showToast and hhmm from
-// phone.js, sheetPanel / removeSheet / choiceRow / MODEL_CHOICES / EFFORT_CHOICES from sheet.js, and Schedule
-// from the window's schedule.js.
+// now, pausing the queue, and adding a job with all of these. ⑂ runs a queued job, or a prompt sent before
+// (the last few, under the queue), now in a copy of the conversation. The Mac's window sends the jobs (flow.js);
+// this only changes the list. Loaded after chat.js and sheet.js; uses app, el, $, call, sessionById, showToast
+// and hhmm from phone.js, chat from chat.js, sheetPanel / removeSheet / choiceRow / MODEL_CHOICES /
+// EFFORT_CHOICES from sheet.js, and Schedule from the window's schedule.js.
 
 const queueSheet = {
   open: false,
@@ -43,7 +44,7 @@ function queueOnState() {
 }
 
 function queueKey(s) {
-  return JSON.stringify([s.queuePaused, s.state, s.queue]);
+  return JSON.stringify([s.queuePaused, s.state, s.queue, recentSent()]);
 }
 
 function renderQueue() {
@@ -55,6 +56,8 @@ function renderQueue() {
   if (!s.queue.length) panel.appendChild(el('div', 'sheet-note', translate('Kuyruk boş.')));
   s.queue.forEach((item, index) => panel.appendChild(jobCard(s, item, index)));
   panel.appendChild(newJobBox(s));
+  const sent = recentSent();
+  if (sent.length) panel.appendChild(sentPart(s, sent));
 }
 
 function queueHead(s) {
@@ -106,6 +109,7 @@ function jobActions(s, item, index) {
   // The app's own "continue after the limit" job keeps its text and timing.
   if (item.kind !== 'resume') {
     actions.append(actionButton('pencil', translate('Düzenle'), false, () => startEditing(item)), actionButton('settings', translate('Ayarlar'), false, () => toggleConfigure(item)));
+    actions.appendChild(actionButton('fork', translate('Fork: kopyada şimdi çalıştır'), false, () => forkAndOpen(s, 'forkQueued', item.id)));
   }
   actions.appendChild(actionButton('close', translate('Kuyruktan çıkar'), false, () => call('dequeue', s.id, item.id)));
   if (index === 0) actions.appendChild(sendNowButton(s));
@@ -131,6 +135,53 @@ function sendNowButton(s) {
     if (!result.ok) showToast(result.reason);
   };
   return button;
+}
+
+// ---------------------------------------------------------------- ⑂ fork
+
+// The prompts sent last in this chat, newest first, as the chat read them (chat.js). Slash commands are left
+// out: /clear or /compact in a copy does nothing worth a new session.
+function recentSent() {
+  const SHOWN = 3;
+  const sent = [];
+  for (let index = chat.items.length - 1; index >= 0 && sent.length < SHOWN; index--) {
+    const item = chat.items[index];
+    if (item.kind === 'user' && !item.text.startsWith('/')) sent.push(item.text);
+  }
+  return sent;
+}
+
+function sentPart(s, sent) {
+  const part = el('div', 'sent-part');
+  part.appendChild(el('div', 'sheet-label', translate('Son gönderilenler')));
+  for (const text of sent) {
+    const row = el('div', 'sent-row');
+    const run = el('button', 'sent-fork', translate('⑂ Fork'));
+    run.type = 'button';
+    run.setAttribute('aria-label', translate('Fork: kopyada şimdi çalıştır'));
+    run.onclick = () => forkAndOpen(s, 'forkPrompt', text, run);
+    row.append(el('span', 'sent-text', text), run);
+    part.appendChild(row);
+  }
+  part.appendChild(el('div', 'sheet-note', translate('Fork, sohbetin bir kopyasını açar ve promptu orada hemen çalıştırır; bu oturum kendi işine devam eder. İkisi aynı klasörde çalışır.')));
+  return part;
+}
+
+// callName: forkQueued (what is a queued job's id) or forkPrompt (what is the prompt's text). The new
+// session's chat opens once the Mac has started it.
+async function forkAndOpen(s, callName, what, button) {
+  if (button) button.disabled = true;
+  try {
+    const result = await call(callName, s.id, what);
+    if (!result.ok) return showToast(result.reason);
+    closeQueue();
+    location.hash = `#/s/${encodeURIComponent(result.id)}`;
+    showToast(translate('Fork açıldı; prompt orada çalışıyor.'));
+  } catch {
+    showToast(translate('Fork açılamadı.'));
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 // ---------------------------------------------------------------- editing a job's text
