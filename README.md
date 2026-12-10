@@ -96,6 +96,7 @@ brew install --cask podium
 
 1. Download **`Podium-Setup-x.y.z.exe`** from [the latest release](https://github.com/buraksunlu/podium/releases/latest) and run it. It installs for your user only; no administrator rights.
 2. **First launch.** The installer is not signed yet, so Windows says **"Windows protected your PC"**. Click **More info → Run anyway**. Once.
+   If that window hangs and its buttons do not react, close it (<kbd>Alt+F4</kbd>, or end **Windows Defender SmartScreen** in Task Manager), then right-click the installer → **Properties** → tick **Unblock** at the bottom of the **General** tab → **OK**, and run it again: the warning no longer appears. The same from PowerShell: `Unblock-File "$env:USERPROFILE\Downloads\Podium-Setup-x.y.z.exe"`.
 3. **Updates.** When a new version is out, the bottom bar says so. Click it: the new version downloads in the background and installs as soon as no session is working, then Podium opens again.
 
 > **The Windows build is new.** It runs the same code as the Mac, and its tests pass on Windows, but it has not been tried on many real machines yet. If something does not work, please [open an issue](https://github.com/buraksunlu/podium/issues): it helps a lot.
