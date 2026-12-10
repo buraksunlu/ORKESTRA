@@ -276,9 +276,10 @@ function messageView(item) {
 function renderLiveEnd(s) {
   const end = document.querySelector('#messages .live-end');
   if (!end) return;
+  const card = s.state === 'ask' ? askCard(s) : null; // before the end is emptied: a question card is kept as it is
   end.textContent = '';
   if (s.state === 'running') end.appendChild(el('div', 'working', translate('çalışıyor')));
-  if (s.state === 'ask') end.appendChild(askCard(s));
+  if (card) end.appendChild(card);
   if (s.queue && s.queue.length) {
     const queued = el('button', 'queued', translate('Kuyrukta {count} mesaj', { count: s.queue.length }));
     queued.onclick = openQueue;
@@ -286,12 +287,38 @@ function renderLiveEnd(s) {
   }
 }
 
+// Claude's multiple-choice question gets its options to pick from (questionCard.js); the same question keeps its
+// card, so what was already ticked stays while the chat is drawn again.
+let shownQuestion = { key: null, card: null };
+
 function askCard(s) {
+  if (s.question) return questionAskCard(s);
   const card = el('div', 'ask-card');
   card.appendChild(el('div', 'ask-title', askLine(s)));
   if (s.pending && s.pending.text) card.appendChild(el('div', 'ask-detail', s.pending.text));
   if (s.askKind === 'permission') card.appendChild(answerButtons(s));
   return card;
+}
+
+function questionAskCard(s) {
+  const key = `${s.id}|${JSON.stringify(s.question)}`;
+  if (shownQuestion.key === key) return shownQuestion.card;
+  const card = el('div', 'ask-card');
+  card.appendChild(el('div', 'ask-title', translate('Claude bir soru soruyor')));
+  card.appendChild(questionCard(s.question, (picked) => answerQuestion(s.id, picked, card)));
+  shownQuestion = { key, card };
+  return card;
+}
+
+async function answerQuestion(id, picked, card) {
+  try {
+    const result = await call('answerClaudeQuestion', id, picked);
+    if (result && result.ok) return;
+    showToast((result && result.reason) || translate('Cevap gönderilemedi.'));
+  } catch (error) {
+    showToast(translate('Cevap gönderilemedi.'));
+  }
+  card.querySelector('.askq-send').disabled = false;
 }
 
 // Allow / Deny go through the Mac's window, which presses the key only when it sees Claude Code's permission
