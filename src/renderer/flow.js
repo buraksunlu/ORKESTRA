@@ -1001,6 +1001,33 @@ function rowFlow(row, s) {
   }
 }
 
+// ------------------------------------------------------------------ Claude's question, answered in the pane
+
+// Claude's multiple-choice question as a card over the bottom of the pane (questionCard.js), while Podium holds it
+// (src/main/questions.js); the terminal shows only that a hook runs. The card stays as it is while the same
+// question waits, so a click already made is not lost when the pane's head is drawn again.
+function syncPaneQuestion(body, s) {
+  const shown = body.querySelector('.askq-pane');
+  const key = s.question ? JSON.stringify(s.question) : null;
+  if (shown && shown.dataset.key === key) return;
+  if (shown) shown.remove();
+  if (!key) return;
+  const pane = el('div', 'askq-pane');
+  pane.dataset.key = key;
+  const inTerminal = el('button', 'askq-terminal', translate('Terminalde cevapla'));
+  inTerminal.title = translate('Kartı kapatır; Claude Code soruyu terminalde kendi penceresiyle sorar.');
+  inTerminal.onclick = () => ork.call('questionToTerminal', s.id);
+  pane.appendChild(questionCard(s.question, (picked) => answerPaneQuestion(s.id, picked, pane), [inTerminal]));
+  body.appendChild(pane);
+}
+
+async function answerPaneQuestion(id, picked, pane) {
+  const result = await ork.call('answerClaudeQuestion', id, picked);
+  if (result && result.ok) return;
+  toast((result && result.reason) || translate('Cevap gönderilemedi.'));
+  pane.querySelector('.askq-send').disabled = false;
+}
+
 // ------------------------------------------------------------------ search every conversation (⌘⇧F)
 
 const modalSearch = {

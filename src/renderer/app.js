@@ -672,6 +672,7 @@ function renderHead(id) {
       body.appendChild(ex);
     }
   } else if (ex) ex.remove();
+  syncPaneQuestion(body, s); // flow.js
 }
 
 // Text typed in Claude Code's prompt box but not sent yet. Read from the screen: the line that starts with ❯

@@ -966,6 +966,11 @@ const I18N_EN = {
   "Her soruya bir cevap seç.": "Pick an answer for every question.",
   "Bu soruya tek cevap verilir.": "This question takes one answer.",
   "Cevap çok uzun.": "The answer is too long.",
+  "Terminalde cevapla": "Answer in the terminal",
+  "Kartı kapatır; Claude Code soruyu terminalde kendi penceresiyle sorar.": "Closes the card; Claude Code asks the question in the terminal with its own dialog.",
+  "Birden çok seçebilirsin.": "You can pick more than one.",
+  "Diğer": "Other",
+  "Kendi cevabını yaz": "Write your own answer",
 };
 
 if (typeof module !== 'undefined') module.exports = I18N_EN;
