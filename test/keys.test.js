@@ -26,8 +26,10 @@ test('menu shortcuts on the Mac are left as they are', () => {
 
 test("no menu shortcut in main.js is a plain Ctrl+letter on Windows, and none collide", () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'main.js'), 'utf8');
-  const written = [...source.matchAll(/accelerator: (?:i < 9 \? )?key\(['`]([^'`]+)['`]\)/g)].map((match) => match[1].replace('${i}', '1').replace('${i + 1}', '1'));
-  assert.ok(written.length > 15, 'the menu was found');
+  const literal = [...source.matchAll(/accelerator: (?:i < 9 \? )?key\(['`]([^'`]+)['`]\)/g)].map((match) => match[1].replace('${i}', '1').replace('${i + 1}', '1'));
+  // The keys a user can change are written in shared/shortcuts.js; the menu takes them from there.
+  const written = [...literal, ...require('../src/shared/shortcuts').COMMANDS.map((command) => command.accelerator)];
+  assert.ok(literal.length > 5 && written.length > 15, 'the menu was found');
   const onWindows = written.map((item) => accelerator(item, 'win32'));
   for (const item of onWindows) assert.doesNotMatch(item, /^Ctrl\+[A-Z]$/, item);
   const unique = new Set(onWindows.filter((item) => item !== 'Ctrl+1' && item !== 'Ctrl+Alt+1'));

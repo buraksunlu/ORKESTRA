@@ -6,6 +6,7 @@ const os = require('os');
 const { execFile } = require('child_process');
 const claudeEnv = require('./claudeEnv');
 const Keys = require('../shared/keys');
+const Shortcuts = require('../shared/shortcuts');
 const { SessionManager } = require('./sessions');
 const { Inbox } = require('./inbox');
 const { listConversations } = require('./history');
@@ -43,7 +44,7 @@ const releaseUpdate = require('./releaseUpdate');
 // User preferences (saved in workspace.json). warnCtx: context % at which the compact button warns.
 // language: 'system' | 'tr' | 'en'. brain*: the second-brain vault "🧠 Günü kaydet" writes into (brainExport.js):
 // its folder, the inbox folder the notes go to, an optional rules file, and whether quitting saves the day.
-const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto', askedFolders: [], tourWelcomed: false, tourDone: [] };
+const PREF_DEFAULTS = { warnCtx: 50, autoResume: true, keepAwake: true, language: 'system', brainVault: '', brainInbox: '', brainRules: '', brainOnQuit: true, brainModel: 'haiku', brainContext: true, sharedLog: true, theme: 'orkestra', phone: false, voiceLanguage: 'auto', askedFolders: [], tourWelcomed: false, tourDone: [], shortcuts: {} };
 const pref = (k) => (ws.prefs && k in ws.prefs ? ws.prefs[k] : PREF_DEFAULTS[k]);
 
 // The UI language for the language preference ('system' follows the Mac's first language).
@@ -124,6 +125,13 @@ function createWindow() {
     win.webContents.on('render-process-gone', (_e, d) => console.log('[renderer gone]', JSON.stringify(d)));
     win.webContents.on('did-start-navigation', (d) => console.log('[nav]', d.url));
   }
+  // While Settings → Shortcuts listens for a new key, the key goes to the page and not to the menu, so pressing
+  // a key some command already has does not run that command (help.js).
+  win.webContents.on('before-input-event', (event, input) => {
+    if (!recordingShortcut || input.type !== 'keyDown') return;
+    event.preventDefault();
+    send('shortcut-key', { code: input.code, metaKey: input.meta, ctrlKey: input.control, altKey: input.alt, shiftKey: input.shift });
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -1172,6 +1180,10 @@ const calls = {
   search: (q) => searchConversations(q),
   // ⑂ on a queued job: the job runs now in a copy of the conversation (sessions.js forkQueued). Window only for now.
   forkQueued: (id, itemId) => mgr.forkQueued(id, itemId),
+  // Settings → Shortcuts listens for a new key (on) or stops (off): meanwhile keys skip the menu.
+  recordShortcut: (on) => {
+    recordingShortcut = !!on;
+  },
   // The question card's "answer in the terminal": Claude Code's own dialog opens (sessions.js). Window only.
   questionToTerminal: (id) => mgr.questionToTerminal(id),
   // The queue window's "See all": every prompt of the session's current conversation (promptHistory.js).
@@ -1181,12 +1193,14 @@ const calls = {
   },
   setPref: (k, v) => {
     if (!(k in PREF_DEFAULTS)) return;
+    if (k === 'shortcuts') v = Shortcuts.cleanCustom(v, process.platform); // a bad or clashing key is dropped
     ws.prefs = { ...(ws.prefs || {}), [k]: v };
     scheduleSave();
     if (k === 'language') {
       I18n.setLanguage(currentLanguage());
       menu(); // the menu bar is built with the language of the moment
     }
+    if (k === 'shortcuts') menu(); // the new keys take effect at once
     if (k === 'theme' && win) {
       win.setBackgroundColor(windowBackground(v));
       if (process.platform === 'win32') win.setTitleBarOverlay(titleBarOverlay(v));
@@ -1324,9 +1338,13 @@ ipcMain.on('clipboard-write', (_e, t) => clipboard.writeText(String(t || '')));
 
 // ---------------------------------------------------------------- menu
 
+let recordingShortcut = false; // Settings → Shortcuts is waiting for a key (before-input-event above)
+
 function menu() {
   const cmd = (name, arg) => () => send('command', name, arg);
   const key = (macAccelerator) => Keys.accelerator(macAccelerator, process.platform); // Windows: shared/keys.js
+  // A command's key: the one set in Settings → Shortcuts, or its default (shared/shortcuts.js).
+  const shortcut = (id) => key(Shortcuts.acceleratorFor(id, pref('shortcuts')));
   const macOnly = (items) => (process.platform === 'darwin' ? items : []); // Hide and Hide Others exist only there
   const focusItems = [];
   for (let i = 1; i <= 9; i++) {
@@ -1335,25 +1353,25 @@ function menu() {
   const template = [
     {
       label: 'Podium',
-      submenu: [{ role: 'about', label: translate('Podium hakkında') }, { type: 'separator' }, { label: translate('Ayarlar…'), accelerator: key('CmdOrCtrl+,'), click: cmd('settings') }, ...macOnly([{ type: 'separator' }, { role: 'hide', label: translate('Gizle') }, { role: 'hideOthers' }]), { type: 'separator' }, { role: 'quit', label: translate('Çık') }],
+      submenu: [{ role: 'about', label: translate('Podium hakkında') }, { type: 'separator' }, { label: translate('Ayarlar…'), accelerator: shortcut('settings'), click: cmd('settings') }, ...macOnly([{ type: 'separator' }, { role: 'hide', label: translate('Gizle') }, { role: 'hideOthers' }]), { type: 'separator' }, { role: 'quit', label: translate('Çık') }],
     },
     {
       label: translate('Oturum'),
       submenu: [
-        { label: translate('Yeni oturum…'), accelerator: key('CmdOrCtrl+N'), click: cmd('newSession') },
-        { label: translate('Geçici oturum (masaüstünde)'), accelerator: key('CmdOrCtrl+Shift+N'), click: cmd('temporarySession') },
-        { label: translate('Sıradaki bekleyen'), accelerator: key('CmdOrCtrl+J'), click: cmd('nextWaiting') },
-        { label: translate('Toplu mesaj…'), accelerator: key('CmdOrCtrl+Shift+B'), click: cmd('broadcast') },
-        { label: translate('Model ve effort…'), accelerator: key('CmdOrCtrl+Shift+M'), click: cmd('modelMenu') },
-        { label: translate('Değişiklikler (diff)…'), accelerator: key('CmdOrCtrl+Shift+D'), click: cmd('diff') },
-        { label: translate('Kuyruk…'), accelerator: key('CmdOrCtrl+Shift+L'), click: cmd('queue') },
-        { label: translate('Sıkıştır (/compact)'), accelerator: key('CmdOrCtrl+Shift+K'), click: cmd('compact') },
-        { label: translate('Sesli mesaj'), accelerator: key('CmdOrCtrl+Shift+R'), click: cmd('dictate') },
-        { label: translate('Hızlı geçiş (ortam, oturum, proje)…'), accelerator: key('CmdOrCtrl+K'), click: cmd('finder') },
-        { label: translate('Bütün konuşmalarda ara…'), accelerator: key('CmdOrCtrl+Shift+F'), click: cmd('search') },
+        { label: translate('Yeni oturum…'), accelerator: shortcut('newSession'), click: cmd('newSession') },
+        { label: translate('Geçici oturum (masaüstünde)'), accelerator: shortcut('temporarySession'), click: cmd('temporarySession') },
+        { label: translate('Sıradaki bekleyen'), accelerator: shortcut('nextWaiting'), click: cmd('nextWaiting') },
+        { label: translate('Toplu mesaj…'), accelerator: shortcut('broadcast'), click: cmd('broadcast') },
+        { label: translate('Model ve effort…'), accelerator: shortcut('modelMenu'), click: cmd('modelMenu') },
+        { label: translate('Değişiklikler (diff)…'), accelerator: shortcut('diff'), click: cmd('diff') },
+        { label: translate('Kuyruk…'), accelerator: shortcut('queue'), click: cmd('queue') },
+        { label: translate('Sıkıştır (/compact)'), accelerator: shortcut('compact'), click: cmd('compact') },
+        { label: translate('Sesli mesaj'), accelerator: shortcut('dictate'), click: cmd('dictate') },
+        { label: translate('Hızlı geçiş (ortam, oturum, proje)…'), accelerator: shortcut('finder'), click: cmd('finder') },
+        { label: translate('Bütün konuşmalarda ara…'), accelerator: shortcut('search'), click: cmd('search') },
         { type: 'separator' },
-        { label: translate('Ekrandan kaldır'), accelerator: key('CmdOrCtrl+W'), click: cmd('hidePane') },
-        { label: translate('Oturumu kapat…'), accelerator: key('CmdOrCtrl+Shift+W'), click: cmd('closeSession') },
+        { label: translate('Ekrandan kaldır'), accelerator: shortcut('hidePane'), click: cmd('hidePane') },
+        { label: translate('Oturumu kapat…'), accelerator: shortcut('closeSession'), click: cmd('closeSession') },
         { type: 'separator' },
         ...focusItems,
       ],
@@ -1361,7 +1379,7 @@ function menu() {
     {
       label: translate('Çalışma alanları'),
       submenu: [
-        { label: translate('Çalışma alanı kaydet…'), accelerator: key('CmdOrCtrl+Shift+S'), click: cmd('saveSpace') },
+        { label: translate('Çalışma alanı kaydet…'), accelerator: shortcut('saveSpace'), click: cmd('saveSpace') },
         { type: 'separator' },
         ...((ws.spaces || []).length
           ? ws.spaces.map((x, i) => ({
@@ -1387,7 +1405,7 @@ function menu() {
     {
       label: translate('Görünüm'),
       submenu: [
-        { label: translate('Kenar çubuğunu aç/kapat'), accelerator: key('CmdOrCtrl+B'), click: cmd('toggleSidebar') },
+        { label: translate('Kenar çubuğunu aç/kapat'), accelerator: shortcut('toggleSidebar'), click: cmd('toggleSidebar') },
         { type: 'separator' },
         { role: 'togglefullscreen', label: translate('Tam ekran') },
         { role: 'reload', label: translate('Arayüzü yenile') },

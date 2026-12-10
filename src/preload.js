@@ -1,7 +1,7 @@
 'use strict';
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-const ALLOWED_EVENTS = new Set(['state', 'pty-data', 'pty-reset', 'command', 'focus-session', 'init', 'notice', 'today-changed', 'quit-save']);
+const ALLOWED_EVENTS = new Set(['state', 'pty-data', 'pty-reset', 'command', 'focus-session', 'init', 'notice', 'today-changed', 'quit-save', 'shortcut-key']);
 
 contextBridge.exposeInMainWorld('ork', {
   platform: process.platform, // 'darwin' or 'win32': shortcuts and window chrome differ (shared/keys.js)

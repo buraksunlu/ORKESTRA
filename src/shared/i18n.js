@@ -29,9 +29,24 @@ const I18n = (() => {
     return keys.windowsWords(keys.windowsKeys(text), current);
   }
 
+  // Keys the user changed in Settings → Shortcuts: texts that name a default key ('Kuyruk (⌘⇧L)') name the new one.
+  // Only the window sets them; the phone's page has no shortcuts.js.
+  let userKeys = {};
+  function setUserKeys(custom) {
+    const next = custom || {};
+    if (JSON.stringify(next) === JSON.stringify(userKeys)) return false;
+    userKeys = next;
+    return true;
+  }
+  function withUserKeys(text) {
+    if (!Object.keys(userKeys).length) return text;
+    const shortcuts = typeof module !== 'undefined' ? require('./shortcuts') : Shortcuts; // the window's shortcuts.js
+    return shortcuts.renameKeys(text, userKeys);
+  }
+
   function translate(turkish, values) {
-    if (current === 'en' && turkish in english) return forThisSystem(fill(pickPlural(english[turkish], values), values));
-    return forThisSystem(fill(turkish, values));
+    if (current === 'en' && turkish in english) return forThisSystem(withUserKeys(fill(pickPlural(english[turkish], values), values)));
+    return forThisSystem(withUserKeys(fill(turkish, values)));
   }
 
   function setLanguage(lang) {
@@ -48,7 +63,7 @@ const I18n = (() => {
     return first.toLowerCase().startsWith('tr') ? 'tr' : 'en';
   }
 
-  return { translate, setLanguage, language, locale, resolveLanguage };
+  return { translate, setLanguage, language, locale, resolveLanguage, setUserKeys };
 })();
 
 // In the window every script shares one global scope, so UI code calls translate(...) directly.
