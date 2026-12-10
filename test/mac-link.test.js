@@ -157,6 +157,22 @@ test("the Mac's projects are listed, and one opened there is given back once its
   }
 });
 
+test("a fork of a Mac session is given back in this server's naming once it is in the list", async () => {
+  const mac = standInMac({ forkPrompt: { ok: true, id: 'a3' } });
+  const url = await mac.listen();
+  const link = createMacLink({ url, token: TOKEN }, () => {});
+  try {
+    await waitFor(() => link.status().connected);
+    const calls = routeSessionCalls({ forkPrompt: () => 'own' }, link);
+    setTimeout(() => mac.sendState({ sessions: [{ id: 'a1', name: 'Backend' }, { id: 'a3', name: 'Backend ⑂' }] }), 200);
+    assert.deepEqual(await calls.forkPrompt('mac:a1', 'try again'), { ok: true, id: 'mac:a3' });
+    assert.deepEqual(mac.received.at(-1), { name: 'forkPrompt', args: ['a1', 'try again'] });
+  } finally {
+    link.stop();
+    await mac.close();
+  }
+});
+
 test('the server says its address to the Mac', async () => {
   const mac = standInMac();
   const url = await mac.listen();

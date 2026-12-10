@@ -20,7 +20,10 @@ const CALL_TIMEOUT_MS = 30 * 1000;
 // How long a new session on the Mac may take to show in its list before its chat is opened anyway.
 const NEW_SESSION_WAIT_MS = 10 * 1000;
 // The phone's calls whose first argument is a session id: those for a Mac session go to the Mac.
-const SESSION_CALLS = ['chat', 'setModel', 'sendOrQueue', 'answerPermission', 'answerClaudeQuestion', 'enqueue', 'configureQueued', 'moveQueuedTo', 'dequeue', 'editQueued', 'pauseQueue', 'sendQueued'];
+const SESSION_CALLS = ['chat', 'setModel', 'sendOrQueue', 'answerPermission', 'answerClaudeQuestion', 'enqueue', 'configureQueued', 'moveQueuedTo', 'dequeue', 'editQueued', 'pauseQueue', 'sendQueued', 'forkQueued', 'forkPrompt'];
+// The calls among them that open a new session on the Mac: the phone gets its id in this server's naming, once
+// the shared list holds it (so the chat it opens is not closed as unknown).
+const NEW_SESSION_CALLS = ['forkQueued', 'forkPrompt'];
 
 // { url, token } from <data>/mac.json, or null when the server has no Mac to follow.
 function readMacSettings(dataDir) {
@@ -246,10 +249,20 @@ function routeSessionCalls(calls, macLink) {
     const own = calls[name];
     routed[name] = (id, ...rest) => {
       if (!isMacId(id)) return own(id, ...rest);
-      return macLink.call(name, [id.slice(ID_PREFIX.length), ...rest]);
+      const answer = macLink.call(name, [id.slice(ID_PREFIX.length), ...rest]);
+      if (NEW_SESSION_CALLS.includes(name)) return withServerId(answer, macLink);
+      return answer;
     };
   }
   return routed;
+}
+
+// A new Mac session's answer ({ ok, id }) with the id as the phone knows it, once the shared list has it.
+async function withServerId(answer, macLink) {
+  const result = await answer;
+  if (!result || !result.ok) return result;
+  await macLink.waitForSession(result.id);
+  return { ...result, id: ID_PREFIX + result.id };
 }
 
 // The phone's Projects page for the Mac: its ~/Projects, and a new session there. The session's id is given back

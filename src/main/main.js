@@ -1192,8 +1192,6 @@ const calls = {
   answer: (id, allow) => mgr.answer(id, !!allow),
   // ---- search and preferences
   search: (q) => searchConversations(q),
-  // ⑂ on a queued job: the job runs now in a copy of the conversation (sessions.js forkQueued). Window only for now.
-  forkQueued: (id, itemId) => mgr.forkQueued(id, itemId),
   // Settings → Shortcuts listens for a new key (on) or stops (off): meanwhile keys skip the menu.
   recordShortcut: (on) => {
     recordingShortcut = !!on;

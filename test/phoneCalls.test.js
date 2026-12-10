@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const { createPhoneCalls } = require('../src/main/phoneCalls');
 
-const AGREED = ['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'voiceReport', 'pushKey', 'pushSubscribe', 'pushUnsubscribe', 'setPhonePref', 'answerClaudeQuestion'];
+const AGREED = ['snapshot', 'chat', 'setModel', 'sendOrQueue', 'enqueue', 'answerPermission', 'dequeue', 'pauseQueue', 'sendQueued', 'forkQueued', 'forkPrompt', 'editQueued', 'configureQueued', 'moveQueuedTo', 'transcribe', 'voiceReport', 'pushKey', 'pushSubscribe', 'pushUnsubscribe', 'setPhonePref', 'answerClaudeQuestion'];
 
 function fakeDeps(record) {
   const manager = {

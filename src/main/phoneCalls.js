@@ -59,6 +59,9 @@ function queueCalls(sessions) {
     editQueued: (id, itemId, text) => sessions().editQueued(id, itemId, text),
     pauseQueue: (id, paused) => sessions().pauseQueue(id, paused),
     sendQueued: (id, force) => sessions().sendQueued(id, { force: !!force }),
+    // ⑂: a queued job, or a prompt sent before, runs now in a copy of the conversation (sessions.js).
+    forkQueued: (id, itemId) => sessions().forkQueued(id, itemId),
+    forkPrompt: (id, text) => sessions().forkWithPrompt(id, text),
   };
 }
 
