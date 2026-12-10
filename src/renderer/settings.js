@@ -202,6 +202,12 @@ const SETTINGS = [
   },
   {
     section: 'brain',
+    label: () => translate('Başlarken'),
+    help: () => translate('Kurulumdan sonraki adımlar: Obsidian\'da açmak, ilk notlar, ilk günlük tur ve Bugün kartı. Her adımın düğmesi var; istersen hepsini Podium yapar.'),
+    kind: 'guide',
+  },
+  {
+    section: 'brain',
     label: () => translate('İkinci beyin klasörü'),
     help: () => translate('🧠 Günü kaydet notları bu kasaya yazar. Bu klasörde açılan oturumlar notlara girmez.'),
     kind: 'path',
@@ -327,6 +333,7 @@ function settingControl(setting) {
   if (setting.kind === 'number') return numberControl(setting);
   if (setting.kind === 'path') return pathControl(setting);
   if (setting.kind === 'setup') return setupControl();
+  if (setting.kind === 'guide') return guideControl();
   if (setting.kind === 'update') return updateControl();
   if (setting.kind === 'phoneLink') return phoneLinkControl();
   if (setting.kind === 'phoneReset') return phoneResetControl();
@@ -418,6 +425,25 @@ function setupControl() {
   const start = el('button', 'btn ghost', translate('Kur…'));
   start.onclick = () => setupVault(linkBox.checked);
   wrap.append(linkLabel, start);
+  return wrap;
+}
+
+// How far the new-vault guide is, and a button that opens it (brainGuide.js). Filled in once the main
+// process answers; without a vault it says to set one up first.
+function guideControl() {
+  const wrap = el('div', 'st-setup');
+  ork.call('brainGuideState').then((state) => {
+    if (!state) {
+      wrap.appendChild(el('span', 'muted', translate('Önce bir kasa kur ya da seç.')));
+      return;
+    }
+    const behind = guideStepsBehind(state); // brainGuide.js
+    const finished = behind === state.steps.length;
+    wrap.appendChild(el('span', 'muted', `${behind} / ${state.steps.length}`));
+    const open = el('button', 'btn ghost', finished ? translate('Göster') : translate('Devam et…'));
+    open.onclick = openBrainGuide;
+    wrap.appendChild(open);
+  });
   return wrap;
 }
 
@@ -613,8 +639,8 @@ async function setupVault(linkToClaude) {
   if (!result) return;
   if (result.error === 'not-empty') return toast(translate('Orada aynı adlı dolu bir klasör var; başka bir yer seç.'), 5000);
   if (result.error) return toast(translate('Kurulamadı: {error}', { error: result.error }), 6000);
-  toast(translate('İkinci beyin kuruldu: {path}', { path: result.vault.replace(/^\/Users\/[^/]+/, '~') }), 6000);
   modalSettings.render();
+  openBrainGuide(); // brainGuide.js: what to do next, step by step
 }
 
 // Joined buttons, one per choice, the current one lit. Every choice list here has two to four entries.
