@@ -98,7 +98,7 @@ button { cursor: pointer; }
 .queued { align-self: center; padding: 6px 14px; border: 1px solid var(--line); border-radius: 15px; background: transparent; color: var(--text-2); font-size: 13px; }
 
 .composer { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
-.composer-input { flex: 1; min-width: 0; min-height: 42px; max-height: 150px; padding: 10px 15px; border: 1px solid var(--line-strong); border-radius: 21px; outline: 0; resize: none; background: var(--term-bg); font-size: 16px; line-height: 1.3; scrollbar-width: none; }
+.composer-input { flex: 1; min-width: 0; min-height: 42px; max-height: 150px; padding: 10px 15px; border: 1px solid var(--line-strong); border-radius: 21px; outline: 0; resize: none; background: var(--term-bg); color: var(--term-text); font-size: 16px; line-height: 1.3; scrollbar-width: none; }
 .composer-input:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong)); }
 .send-button { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 20px; }
 .send-button .icon { stroke-width: 2.4; }
@@ -230,7 +230,7 @@ button { cursor: pointer; }
 .job-send-now:disabled { opacity: .4; }
 .job-edit-wrap, .new-job, .job-settings { display: flex; flex-direction: column; gap: 9px; }
 .new-job { padding-top: 4px; }
-.job-edit { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-card); outline: 0; resize: none; background: var(--term-bg); font-size: 16px; line-height: 1.35; }
+.job-edit { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-card); outline: 0; resize: none; background: var(--term-bg); color: var(--term-text); font-size: 16px; line-height: 1.35; }
 .job-edit:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong)); }
 .job-buttons { display: flex; align-items: center; gap: 8px; }
 .job-summary { flex: 1; min-width: 0; font: 11.5px var(--mono); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -240,7 +240,7 @@ button { cursor: pointer; }
 .settings-panel .choice-row { flex-wrap: wrap; }
 .settings-panel .choice { flex: 0 1 auto; padding: 0 10px; height: 32px; font-size: 13px; }
 .when-control { display: flex; flex-direction: column; gap: 8px; }
-.when-time { height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--term-bg); color: var(--text); font: 16px var(--mono); }
+.when-time { height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--term-bg); color: var(--term-text); font: 16px var(--mono); }
 
 /* ---------------------------------------------------------------- the bell (notify.js) */
 
@@ -260,8 +260,8 @@ button { cursor: pointer; }
 .md-h3 { font-size: 15px; color: var(--text-2); }
 .md strong { font-weight: 700; color: var(--text); }
 .md em { font-style: italic; }
-.md-inline-code { padding: 1px 5px; border-radius: 5px; background: var(--term-bg); font: 13px var(--mono); }
-.md-code { margin: 6px 0 10px; padding: 9px 11px; border-radius: 9px; background: var(--term-bg); overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.md-inline-code { padding: 1px 5px; border-radius: 5px; background: var(--term-bg); color: var(--term-text); font: 13px var(--mono); }
+.md-code { margin: 6px 0 10px; padding: 9px 11px; border-radius: 9px; background: var(--term-bg); color: var(--term-text); overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .md-code code { font: 12.5px/1.45 var(--mono); white-space: pre; }
 .md-list { margin: 0 0 9px; padding-left: 20px; }
 .md-list li { margin: 3px 0; }
